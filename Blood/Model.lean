@@ -1,5 +1,3 @@
-import Std
-
 /-! A single mutable root with named fields. Paths in a function body are
 relative to its parameter. An empty path denotes the entire parameter. -/
 namespace Blood

@@ -16,6 +16,9 @@ lake lint Blood Tests
 lake env leanchecker --verbose Blood Tests
 ```
 
+For a full kernel replay including imported definitions, run
+`lake env leanchecker --fresh Tests`. The model only needs Lean's default imports.
+
 Open [Tests.lean](Tests.lean) to change the examples. With a live view of
 `game.name`, a call to `advance(mut game)` can write `game.score`. If the
 callee instead writes `game.name`, two different checks can reject the call.
