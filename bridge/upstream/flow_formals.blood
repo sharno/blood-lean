@@ -1,0 +1,20 @@
+/// The interned tree path of formal `input`'s `steps`, when the tree holds it.
+priv fn own_param_path(d: BodyDomains, input: u32, steps: Vec<blood.PathStep>) -> Option<OwnPathId> {
+    let local: blood.LocalId = blood.Ordinal.of(input.to_u64())
+    let root = flow_root(d, blood.cfg.Root.Local { local }) ?? return Option.None
+    flow_extend(d, root, steps)
+}
+/// Whether a borrow of formal `input`'s `steps` goes through a reference that formal already
+/// holds: the path is itself a handle (a `view`, `mut` or slice slot) or lies behind one. What a
+/// summary calls `Held` (`sg_param_source`). A path the tree never interned is not.
+priv fn own_param_path_held(d: BodyDomains, input: u32, steps: Vec<blood.PathStep>) -> bool {
+    let path = own_param_path(d, input, steps) ?? return false
+    handle_is_ref(path_handle(d, path)) || flow_behind_handle(d, path)
+}
+/// Like `own_param_path_held`, when a loan borrows the slot's own address (`flow_slot_address`):
+/// the address is forwarded (`Held`) only if a reference already lies strictly above `steps`
+/// (`flow_behind_handle`), not merely because the slot itself holds a reference.
+priv fn own_param_slot_held(d: BodyDomains, input: u32, steps: Vec<blood.PathStep>) -> bool {
+    let path = own_param_path(d, input, steps) ?? return false
+    flow_behind_handle(d, path)
+}

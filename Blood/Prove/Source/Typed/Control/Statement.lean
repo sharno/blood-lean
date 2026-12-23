@@ -7,6 +7,8 @@ typed environment, optionally producing a fresh let-bound value. -/
 structure Actions (L : Language) where
   /-- Supported collection and element kind pairs. -/
   Element : L.Kind → L.Kind → Type
+  /-- Optional wrapper and payload type. -/
+  Optional : L.Kind → L.Kind → Type
   /-- An effect either names a result kind or returns unit. -/
   Op : L.Scope → Option L.Kind → Type
   /-- Keep the syntax of each operation and its arguments. -/
@@ -15,6 +17,7 @@ structure Actions (L : Language) where
 /-- A pure local algorithm has no external mutations. -/
 abbrev pureActions (L : Language) : Actions L where
   Element := fun _ _ => Empty
+  Optional := fun _ _ => Empty
   Op := fun _ _ => Empty
   erase := Empty.elim
 
@@ -29,6 +32,8 @@ abbrev Output {K : Type} (V : K → Type) : Option K → Type
 structure Runtime (A : Actions L) extends Meaning L where
   /-- Capture the collection in iteration order. -/
   items : {a b : L.Kind} → A.Element a b → Value a → List (Value b)
+  /-- None here denotes an absent payload after a successful read. -/
+  payload : {a b : L.Kind} → A.Optional a b → Value a → Option (Value b)
   /-- An operation reads the caller's environment and supplies all
   updates together with any returned value. -/
   act : {Γ : L.Scope} → {k : Option L.Kind} → A.Op Γ k → Environment Value Γ →
@@ -38,6 +43,7 @@ structure Runtime (A : Actions L) extends Meaning L where
 abbrev localOnly (M : Meaning L) : Runtime (pureActions L) where
   toMeaning := M
   items := Empty.elim
+  payload := Empty.elim
   act := Empty.elim
 
 mutual
@@ -67,6 +73,10 @@ inductive Stmt (A : Actions L) (r : Option L.Kind) : L.Scope → Type where
   /-- Bind an immutable expression's result. -/
   | bind {Γ k} (name : String) (note : Annotation) (value : Term L Γ k)
       (tail : Stmt A r ((name, k) :: Γ)) : Stmt A r Γ
+  /-- Bind the payload on success or leave with the indicated value. -/
+  | bindOrReturn {Γ a b k} (name : String) (note : Annotation) (typed : r = some k)
+      (wrap : A.Optional a b) (value : Term L Γ a) (fallback : Term L Γ k)
+      (tail : Stmt A r ((name, b) :: Γ)) : Stmt A r Γ
   /-- Bind a mutating operation's result. -/
   | effect {Γ k} (name : String) (note : Annotation) (op : A.Op Γ (some k))
       (tail : Stmt A r ((name, k) :: Γ)) : Stmt A r Γ
@@ -74,6 +84,12 @@ inductive Stmt (A : Actions L) (r : Option L.Kind) : L.Scope → Type where
   | act {Γ} (op : A.Op Γ none) : Stmt A r Γ
   /-- Assign an expression to a resolved local. -/
   | assign {Γ name k} (dst : Ref name k Γ) (value : Term L Γ k) : Stmt A r Γ
+  /-- A failed unwrap returns before the assignment takes place. -/
+  | assignOrReturn {Γ name a b k} (typed : r = some k) (dst : Ref name b Γ)
+      (wrap : A.Optional a b) (value : Term L Γ a) (fallback : Term L Γ k) : Stmt A r Γ
+  /-- Preserve the current destination if the lookup ends the loop. -/
+  | assignOrBreak {Γ name a b} (dst : Ref name b Γ) (wrap : A.Optional a b)
+      (value : Term L Γ a) : Stmt A r Γ
   /-- Fall through only on a normal outcome. -/
   | seq {Γ} (first rest : Stmt A r Γ) : Stmt A r Γ
   /-- Conditional with an explicit else. -/
@@ -82,6 +98,9 @@ inductive Stmt (A : Actions L) (r : Option L.Kind) : L.Scope → Type where
   | whenTrue {Γ} (test : Term L Γ L.truth) (body : Stmt A r Γ) : Stmt A r Γ
   /-- Pre-test loop. -/
   | whileLoop {Γ} (test : Term L Γ L.truth) (body : Stmt A r Γ) : Stmt A r Γ
+  /-- Test a pattern and bind the successful match inside the loop. -/
+  | whileMatch {Γ k Δ} (x : Term L Γ k) (pat : L.Pattern k Δ)
+      (body : Stmt A r (Δ ++ Γ)) : Stmt A r Γ
   /-- A loop with no guard. -/
   | forever {Γ} (body : Stmt A r Γ) : Stmt A r Γ
   /-- Select the first matching alternative, retaining outer mutations. -/
@@ -125,14 +144,20 @@ def Stmt.erase {Γ : L.Scope} : Stmt A r Γ → Surface.Expr
   | .next => .next
   | @Stmt.bind _ _ _ _ k name note value tail =>
     .bind name (note.apply (L.spell k)) value.erase tail.erase
+  | @Stmt.bindOrReturn _ _ _ _ _ b _ name note _ _ value fallback tail =>
+    .bind name (note.apply (L.spell b)) (.orReturn value.erase fallback.erase) tail.erase
   | @Stmt.effect _ _ _ _ k name note op tail =>
     .bind name (note.apply (L.spell k)) (A.erase op) tail.erase
   | .act op => A.erase op
   | @Stmt.assign _ _ _ _ name _ _ value => .assign name value.erase
+  | @Stmt.assignOrReturn _ _ _ _ name _ _ _ _ _ _ value fallback =>
+    .assign name (.orReturn value.erase fallback.erase)
+  | @Stmt.assignOrBreak _ _ _ _ name _ _ _ _ value => .assign name (.orBreak value.erase)
   | .seq first rest => .sequence first.erase rest.erase
   | .branch test yes no => .branch test.erase yes.erase no.erase
   | .whenTrue test body => .branch test.erase body.erase .skip
   | .whileLoop test body => .whileLoop test.erase body.erase
+  | .whileMatch x pat body => .whileLoop (.isTag x.erase (L.pattern pat)) body.erase
   | .forever body => .forever body.erase
   | .matchOn x arms => .casesOf x.erase arms.erase
   | .each name _ xs body => .forEach name xs.erase body.erase

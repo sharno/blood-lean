@@ -1,0 +1,5 @@
+@inline
+priv fn path_handle(d: BodyDomains, path: OwnPathId) -> HandleKind {
+    let i = blood.Ordinal.index(path)
+    if i < d.path_handle.len() { d.path_handle[i] } else { HandleKind.Storage }
+}

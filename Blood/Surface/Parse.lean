@@ -239,6 +239,16 @@ private def afterStatement : Tokens → Tokens
   | .punct ';' :: tail => tail
   | tail => tail
 
+-- The early return belongs to the right-hand side, so it must be
+-- consumed before continuing with the next statement in this scope.
+private def rightHand (sub : Rules) : Parser Expr := fun input => do
+  let (x, rest) ← sub.expr .value 0 input
+  match rest with
+  | .coalesce :: .word "return" :: alt =>
+    let (value, tail) ← sub.expr .value 0 alt
+    return (.orReturn x value, tail)
+  | _ => return (x, rest)
+
 private def finalExpr (sub : Rules) : Parser Expr := fun input => do
   let (e, .punct '}' :: rest) ← sub.expr .value 0 input | none
   return (e, rest)
@@ -288,7 +298,7 @@ private def statements (sub : Rules) : Parser Expr
     return (.unpack key value fallback tail, more)
   | .word "let" :: .word name :: rest => do
     let (type, .punct '=' :: rhs) ← annotation rest | none
-    let (value, after) ← sub.expr .value 0 rhs
+    let (value, after) ← rightHand sub rhs
     match name, type, after with
     | "_", none, .coalesce :: .word "break" :: more =>
       continueBlock sub (.discardOrBreak value) more
@@ -296,8 +306,10 @@ private def statements (sub : Rules) : Parser Expr
       let (tail, more) ← sub.block (afterStatement after)
       return (.bind name type value tail, more)
   | .word name :: .punct '=' :: rest => do
-    let (value, after) ← sub.expr .value 0 rest
-    continueBlock sub (.assign name value) after
+    let (value, after) ← rightHand sub rest
+    match after with
+    | .coalesce :: .word "break" :: tail => continueBlock sub (.assign name (.orBreak value)) tail
+    | _ => continueBlock sub (.assign name value) after
   | input@(.word "if" :: _) | input@(.word "match" :: _) => do
     let (value, after) ← sub.expr .value 0 input
     continueBlock sub value after
@@ -373,6 +385,8 @@ private def withVisibility (sub : Rules) (visibility : Visibility) : Parser Func
   | _ => none
 
 private def declaration (sub : Rules) : Parser Function
+  -- Inlining changes no source-level parameter or result.
+  | .punct '@' :: .word "inline" :: .word "priv" :: rest => withVisibility sub .priv rest
   | .word "pub" :: rest => withVisibility sub .pub rest
   | .word "priv" :: rest => withVisibility sub .priv rest
   | _ => none

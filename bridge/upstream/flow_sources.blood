@@ -1,0 +1,48 @@
+/// Whether a strict prefix of `path` is a reference handle (`view`, `mut` or slice).
+priv fn flow_behind_handle(d: BodyDomains, path: OwnPathId) -> bool {
+    let at = d.tree.paths[blood.Ordinal.index(path)].up
+    while at is Option.Some(value) {
+        if handle_is_ref(path_handle(d, value)) { return true }
+        at = d.tree.paths[blood.Ordinal.index(value)].up
+    }
+    false
+}
+/// Whether a strict prefix of `path` is a `view` handle.
+priv fn flow_behind_view(d: BodyDomains, path: OwnPathId) -> bool {
+    let at = d.tree.paths[blood.Ordinal.index(path)].up
+    while at is .Some(value) {
+        if path_handle(d, value) == HandleKind.View { return true }
+        at = d.tree.paths[blood.Ordinal.index(value)].up
+    }
+    false
+}
+/// A type a read-only parameter passes by value: unit, bool, plain scalars, refined scalars, and
+/// explicit-`Copy` single-scalar newtypes or fieldless enums (matching `compiler.reads_by_value`).
+priv fn flow_by_value(g: blood.cfg.Cfg, d: BodyDomains, ty: blood.TyId) -> bool {
+    let idx = blood.Ordinal.index(ty)
+    if idx < g.types.nodes.len() && (g.types.nodes[idx] is blood.TyNode.Unit | blood.TyNode.Bool | blood.TyNode.Int | blood.TyNode.Float) { return true }
+    idx < d.type_own.len() && (d.type_own[idx].refined_scalar || d.type_own[idx].value_nominal)
+}
+/// Whether a read-only parameter of `ty` materializes its own storage cell in this frame when
+/// `!through_handle`:
+/// - `flow_by_value` scalars, chained refined scalars, and explicit-`Copy` single-scalar newtypes
+///   or fieldless enums arrive in `BirSlotKind.ParamValue` (`%slot_p`);
+/// - `may_be_value_nominal` open generic explicit-`Copy` single-field wrapper chains (e.g.
+///   `CopyWrap<T>`) can monomorphize to `ParamValue`, so taking `&c` or any inline projection
+///   `&c.v` (`SlotAddress`, any `steps_len`) stays in this frame's cell, while `through_handle`
+///   above preserves handle-backed projections and `Value` reads remain caller-backed;
+/// - `view T` (and refined `view T`) arrives as `%arg_p` in `%vcell_p` (thin) or unpacked `{ ptr, len }`
+///   spilled via `CallStage.SliceSlot` (pair), so taking `&v` (`SlotAddress`) borrows a frame cell;
+/// - an open `TyNode.Param` (`x: T`) can monomorphize to either, so taking `&x` (`SlotAddress`)
+///   cannot outlive this frame, whereas value/summary borrows (`Value`) remain caller-backed.
+/// Ordinary read aggregates (`Struct`, `Tuple`, `Enum`, `Array`, `Str`, `Buf`, `Slice`, `Simd`,
+/// `Fn`, `Closure`) arrive as `BirSlotKind.ParamBorrow` (`%arg_p` / `SsaSlice`) and are caller-backed.
+priv fn flow_param_frame_slot(g: blood.cfg.Cfg, d: BodyDomains, ty: blood.TyId, steps_len: u64, access: BorrowAccess) -> bool {
+    if flow_by_value(g, d, ty) { return true }
+    if !(access is .SlotAddress) { return false }
+    let idx = blood.Ordinal.index(ty)
+    if idx < d.type_own.len() && d.type_own[idx].may_be_value_nominal { return true }
+    if steps_len > 0 { return false }
+    if idx < g.types.nodes.len() && (g.types.nodes[idx] is blood.TyNode.View | blood.TyNode.Param) { return true }
+    idx < d.type_own.len() && d.type_own[idx].refined_view
+}

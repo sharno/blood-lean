@@ -726,6 +726,30 @@ escape decision unchanged. A promoted held path is authorized by its
 original storage path. This checks the row relation independently of
 the compiler's outer recursion and inference algorithm.
 
+[Formal loan classification](Tests/Flow/Constructed.lean) starts
+with a list of address requests. The checked construction routines
+build the table. The [linked source](Tests/Flow/Linked.lean) looks
+up the formal root, follows its edges, climbs the physical parent
+links and chooses the argument origin. For any supplied classification
+of those addresses, a view forwards a lender precisely when a strict
+prefix holds a reference, or when a value borrow reaches a reference
+on the path itself. A slot-address borrow excludes that last case.
+Views, mutable references and slices count as references. An absent
+path or writable loan always gives storage. The proof also checks
+that inserting this result preserves the existing origin obligations.
+The handle column is an input to this theorem.
+
+The [exact suffix and fallback walks](Tests/Flow/Fallback.lean)
+distinguish an absent edge from a failed read. The fallback keeps
+the first element projection on a path, skips subsequent element
+projections and preserves the remaining fields. It returns the
+longest stored prefix of that sequence, including the starting path
+when no edge can be followed. This uses the proved element flag of
+each constructed row. The [fourteen declaration checks](Tests/Flow/Source.lean)
+include the two remaining formal helpers in the first 318 lines of
+`sig/paths.blood`. All 29 declarations in the signature inventory
+now have typed source interpretations and proofs.
+
 [Control](Blood/Compiler/Control.lean) translates each raw block to an
 instruction phase and a transfer phase. `Routed.simulate` replays each
 execution of the original block table in that graph. `Routed.progress` and

@@ -84,6 +84,7 @@ def Op.erase : {r : Option Kind} → Op Γ r → Expr
 /-- Command vocabulary for the merge. -/
 abbrev actions : Actions language where
   Element := Element
+  Optional := fun _ _ => Empty
   Op := Op
   erase := Op.erase
 
@@ -120,6 +121,7 @@ def mutate (lib : Code.Calls) (imports : Imports) :
 abbrev runtime (lib : Code.Calls) (imports : Imports) : Runtime actions where
   toMeaning := meaning lib
   items := items
+  payload := Empty.elim
   act := mutate lib imports
 
 /-- Unit-returning statements. -/

@@ -58,6 +58,20 @@ def repeatWhile (test : σ → Option Bool) (body : σ → Outcome σ α) : Nat 
     if ← test s then resume (body s) (repeatWhile test body n)
     else return (.normal, s)
 
+/-- A pattern guard has three outcomes. A failed read propagates,
+a mismatch ends the loop, and a match introduces fresh locals for
+this iteration only. The guard is evaluated once per test. -/
+def repeatMatch (test : σ → Option (Option τ)) (body : τ → σ → Outcome σ α) :
+    Nat → σ → Option (Exit α × σ)
+  | 0, s => do
+    match ← test s with
+    | none => return (.normal, s)
+    | some _ => none
+  | n+1, s => do
+    match ← test s with
+    | none => return (.normal, s)
+    | some locals => resume (body locals s) (repeatMatch test body n)
+
 /-- Extra iteration budget cannot change a completed execution. -/
 theorem repeat_mono {test : σ → Option Bool} {body : σ → Outcome σ α}
     {n m : Nat} {s : σ} {result : Exit α × σ}

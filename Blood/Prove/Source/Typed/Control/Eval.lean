@@ -42,6 +42,10 @@ def Stmt.run (M : Runtime A) (fuel : Nat) {Γ : L.Scope} :
   | .bind _ _ value tail, env => do
     let x ← value.eval M.toMeaning env
     unbind (tail.run M fuel (x, env))
+  | .bindOrReturn _ _ h wrap value fallback tail, env => do
+    match M.payload wrap (← value.eval M.toMeaning env) with
+    | none => return (.returned (inject M h (← fallback.eval M.toMeaning env)), env)
+    | some x => unbind (tail.run M fuel (x, env))
   | .effect _ _ op tail, env => do
     let (value, post) ← M.act op env
     unbind (tail.run M fuel (value, post))
@@ -50,6 +54,14 @@ def Stmt.run (M : Runtime A) (fuel : Nat) {Γ : L.Scope} :
     return (.normal, post)
   | .assign dst value, env => do
     return (.normal, dst.set (← value.eval M.toMeaning env) env)
+  | .assignOrReturn h dst wrap value fallback, env => do
+    match M.payload wrap (← value.eval M.toMeaning env) with
+    | none => return (.returned (inject M h (← fallback.eval M.toMeaning env)), env)
+    | some x => return (.normal, dst.set x env)
+  | .assignOrBreak dst wrap value, env => do
+    match M.payload wrap (← value.eval M.toMeaning env) with
+    | none => return (.stop, env)
+    | some x => return (.normal, dst.set x env)
   | .seq first rest, env =>
     thenDo (first.run M fuel env) (rest.run M fuel)
   | .branch test yes no, env => do
@@ -58,6 +70,10 @@ def Stmt.run (M : Runtime A) (fuel : Nat) {Γ : L.Scope} :
     if M.test (← test.eval M.toMeaning env) then body.run M fuel env else return (.normal, env)
   | .whileLoop test body, env =>
     repeatWhile (fun s => (test.eval M.toMeaning s).map M.test) (body.run M fuel) fuel env
+  | @Stmt.whileMatch _ _ _ _ _ Δ x pat body, env =>
+    repeatMatch (fun s => (x.eval M.toMeaning s).map (M.select pat))
+      (fun locals s => (body.run M fuel (prepend locals s)).map fun (flag, post) =>
+        (flag, dropBindings Δ post)) fuel env
   | .forever body, env => repeatWhile (fun _ => some true) (body.run M fuel) fuel env
   | .matchOn subject arms, env => do
     arms.run M fuel (← subject.eval M.toMeaning env) env

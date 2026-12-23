@@ -1,0 +1,11 @@
+pub enum HandleKind { Storage, View, Mut, Slice, Callable }
+
+@inline
+priv fn handle_is_ref(hk: HandleKind) -> bool {
+    hk is HandleKind.View | HandleKind.Mut | HandleKind.Slice
+}
+
+priv fn heap_node(node: blood.TyNode) -> bool { node is blood.TyNode.Str || node is blood.TyNode.Buf }
+priv fn handle_node(node: blood.TyNode) -> HandleKind {
+    match node { blood.TyNode.View => HandleKind.View, blood.TyNode.Mut => HandleKind.Mut, blood.TyNode.Slice => HandleKind.Slice, blood.TyNode.Closure | blood.TyNode.Fn => HandleKind.Callable, _ => HandleKind.Storage }
+}

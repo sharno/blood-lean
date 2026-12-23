@@ -1,0 +1,44 @@
+@inline
+priv fn flow_path(g: blood.cfg.Cfg, d: BodyDomains, p: blood.cfg.PlaceId) -> OwnPathId {
+    d.tree.cfg_to_own[blood.Ordinal.index(g.places.rows[blood.Ordinal.index(p)].path)]
+}
+@inline priv fn flow_root(d: BodyDomains, root: blood.cfg.Root) -> Option<OwnPathId> { own_path_root_opt(d.tree, root) }
+@inline
+priv fn flow_arg_path(g: blood.cfg.Cfg, d: BodyDomains, arg: blood.cfg.Arg) -> Option<OwnPathId> {
+    match arg {
+        blood.cfg.Arg.Site { site } => Option.Some(flow_path(g, d, g.uses.rows[blood.Ordinal.index(site)].place))
+        blood.cfg.Arg.Temp { temp } => flow_root(d, blood.cfg.Root.Temp { temp })
+    }
+}
+@inline
+priv fn flow_child(d: BodyDomains, up: OwnPathId, step: blood.PathStep) -> Option<OwnPathId> {
+    d.tree.children.lookup(OwnStepKey { up, step })
+}
+priv fn flow_extend(d: BodyDomains, base: OwnPathId, steps: Vec<blood.PathStep>) -> Option<OwnPathId> {
+    let cur = base
+    for i in 0..steps.len() {
+        cur = d.tree.children.lookup(OwnStepKey { up: cur, step: steps[i] }) ?? return Option<OwnPathId>.None
+    }
+    Option.Some(cur)
+}
+priv fn flow_extend_from(d: BodyDomains, base: OwnPathId, steps: Vec<blood.PathStep>, start: u64) -> Option<OwnPathId> {
+    let cur = base
+    for i in start..steps.len() {
+        cur = d.tree.children.lookup(OwnStepKey { up: cur, step: steps[i] }) ?? return Option<OwnPathId>.None
+    }
+    Option.Some(cur)
+}
+/// Where `steps` from `base` land when no slot sits exactly there: the deepest path the tree
+/// holds along them, each `Element` after the first read as that first one, as
+/// `collect_view_paths_walk` interns one `Element` per path. `flow_path_add_tree` gives what
+/// lands there to the slots under it, or else to the nearest slot above it: a type's view slots
+/// are never so few (collapsed, or cut at `MAX_TYPE_DEPTH` or `MAX_VIEW_PATHS`) that a loan
+/// stored into it has nowhere to go.
+priv fn flow_extend_catch(d: BodyDomains, base: OwnPathId, steps: Vec<blood.PathStep>, start: u64) -> OwnPathId {
+    let at = base
+    for i in start..steps.len() {
+        if steps[i] is blood.PathStep.Element && d.tree.paths[blood.Ordinal.index(at)].has_element { continue }
+        at = d.tree.children.lookup(OwnStepKey { up: at, step: steps[i] }) ?? break
+    }
+    at
+}

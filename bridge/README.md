@@ -207,6 +207,11 @@ cmp bridge/upstream/place_overlap.blood "$work/compiler/ir/place_overlap.blood"
 sed -n '1,118p' "$work/compiler/own/types/paths.blood" | cmp bridge/upstream/own_paths.blood -
 sed -n '1,318p' "$work/compiler/own/sig/paths.blood" | cmp bridge/upstream/sig_paths.blood -
 sed -n '111,125p' "$work/compiler/own/sig/ceiling.blood" | cmp bridge/upstream/sig_prefix.blood -
+sed -n '69,112p' "$work/compiler/own/flow/slots.blood" | cmp bridge/upstream/flow_slots.blood -
+sed -n '107,154p' "$work/compiler/own/flow/sources.blood" | cmp bridge/upstream/flow_sources.blood -
+sed -n '270,289p' "$work/compiler/own/flow.blood" | cmp bridge/upstream/flow_formals.blood -
+sed -n '454,464p' "$work/compiler/own/types.blood" | cmp bridge/upstream/flow_handles.blood -
+sed -n '421,425p' "$work/compiler/own/types/queries.blood" | cmp bridge/upstream/flow_queries.blood -
 sed -n '1,21p' "$work/compiler/ir/facts.blood" | cmp bridge/upstream/path_step.blood -
 sed -n '382,400p' "$work/compiler/prove/kernel/propagate.blood" | cmp bridge/upstream/signed_mul_span.blood -
 cmp bridge/upstream/grammar.blood "$work/compiler/syntax/parse/expr/grammar.blood"
