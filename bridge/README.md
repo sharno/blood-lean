@@ -187,8 +187,10 @@ archive of the revision above and run
 ```sh
 cmp bridge/upstream/LICENSE "$work/LICENSE"
 cmp bridge/upstream/witness.blood "$work/compiler/prove/witness.blood"
+cmp bridge/upstream/kernel.blood "$work/compiler/prove/kernel.blood"
+cmp bridge/upstream/grammar.blood "$work/compiler/syntax/parse/expr/grammar.blood"
 (cd "$work" && blood test compiler/prove/witness_tests.blood --engine native)
-lake build Tests.WitnessSource
+lake build Tests.WitnessSource Tests.Surface
 ```
 
 The [source theorem](../Tests/WitnessSource.lean) checks the complete file

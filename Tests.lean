@@ -19,6 +19,7 @@ import Tests.Witness
 import Tests.WitnessSource
 import Tests.Interval
 import Tests.Signed
+import Tests.Surface
 import Tests.LLVMProof
 import Tests.LLVMArithmetic
 import Tests.Translation

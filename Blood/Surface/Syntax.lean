@@ -1,0 +1,161 @@
+/-! A surface language for the first-order expression fragment of Blood.
+Names, qualified access, calls, early returns, and dispatch keys are
+retained for comparison with typed source terms. -/
+namespace Blood.Surface
+
+/-- Binary operators in compiler/syntax/parse/expr/grammar.blood. -/
+inductive Op where
+  /-- Short-circuit alternative. -/
+  | or
+  /-- Short-circuit conjunction. -/
+  | and
+  /-- Value equality. -/
+  | eq
+  /-- Disequality. -/
+  | ne
+  /-- Strict lower comparison. -/
+  | lt
+  /-- Inclusive lower comparison. -/
+  | le
+  /-- Strict upper comparison. -/
+  | gt
+  /-- Inclusive upper comparison. -/
+  | ge
+  /-- Bitwise union. -/
+  | bitOr
+  /-- Bitwise exclusive disjunction. -/
+  | bitXor
+  /-- Bitwise intersection. -/
+  | bitAnd
+  /-- Left shift. -/
+  | shl
+  /-- Right shift. -/
+  | shr
+  /-- Addition. -/
+  | add
+  /-- Subtraction. -/
+  | sub
+  /-- Multiplication. -/
+  | mul
+  /-- Division. -/
+  | div
+  /-- Remainder. -/
+  | rem
+deriving DecidableEq, Repr
+
+/-- Level 3 is reserved for the pattern test in the full grammar. -/
+def Op.level : Op → Nat
+  | .or => 1
+  | .and => 2
+  | .eq | .ne => 4
+  | .lt | .le | .gt | .ge => 5
+  | .bitOr => 6
+  | .bitXor => 7
+  | .bitAnd => 8
+  | .shl | .shr => 9
+  | .add | .sub => 10
+  | .mul | .div | .rem => 11
+
+/-- An operator before its single operand. -/
+inductive PrefixOp where
+  /-- Arithmetic negation. -/
+  | neg
+  /-- Boolean negation. -/
+  | not
+  /-- Bitwise complement. -/
+  | bitNot
+deriving DecidableEq, Repr
+
+/-- Type names in the supported signature syntax. -/
+inductive Ty where
+  /-- A name resolved in module scope. -/
+  | named (name : String)
+  /-- A unary type constructor applied to a type. -/
+  | app (name : String) (arg : Ty)
+  /-- An immutable slice. -/
+  | slice (elem : Ty)
+deriving DecidableEq, Repr
+
+mutual
+/-- An expression or a value-producing sequence of statements. -/
+inductive Expr where
+  /-- Unresolved name. -/
+  | var (name : String)
+  /-- Original number token including a type suffix when present. -/
+  | number (spelling : String)
+  /-- A type argument following a name, as in Option<i64>. -/
+  | specialize (name : String) (type : Ty)
+  /-- Member selection, also used for qualified names. -/
+  | field (base : Expr) (name : String)
+  /-- Index selection. -/
+  | index (base subscript : Expr)
+  /-- Invocation including method calls. -/
+  | call (callee : Expr) (args : Args)
+  /-- Tuple of two values. -/
+  | pair (left right : Expr)
+  /-- Named record literal in field order. -/
+  | record (head : Expr) (fields : Fields)
+  /-- Prefix operator. -/
+  | unary (op : PrefixOp) (arg : Expr)
+  /-- Two operands, grouped by precedence. -/
+  | binary (op : Op) (left right : Expr)
+  /-- Conditional with a value on each path. -/
+  | branch (test yes no : Expr)
+  /-- A conditional return followed by the remaining code. -/
+  | early (test result tail : Expr)
+  /-- An immutable local and the rest of its block. -/
+  | bind (name : String) (type : Option Ty) (value tail : Expr)
+  /-- Bind the payload of Some or return on None. -/
+  | unpack (name : String) (value fallback tail : Expr)
+  /-- Dispatch on an expression with ordered patterns. -/
+  | casesOf (subject : Expr) (arms : Arms)
+deriving DecidableEq, Repr
+
+/-- Call arguments, in evaluation order. -/
+inductive Args where
+  /-- No more arguments. -/
+  | nil
+  /-- A positional argument. -/
+  | cons (head : Expr) (tail : Args)
+deriving DecidableEq, Repr
+
+/-- Initializers in source order. The spelling `{ lo }` expands to `{ lo: lo }`. -/
+inductive Fields where
+  /-- End of fields. -/
+  | nil
+  /-- The next field. -/
+  | cons (key : String) (value : Expr) (tail : Fields)
+deriving DecidableEq, Repr
+
+/-- Case alternatives. The typed term will require a complete dispatch. -/
+inductive Arms where
+  /-- No more alternatives. -/
+  | nil
+  /-- A pattern, its branch and the remaining alternatives. -/
+  | cons (key body : Expr) (tail : Arms)
+deriving DecidableEq, Repr
+end
+
+/-- The visibility on a top-level function declaration. -/
+inductive Visibility where
+  /-- Exported from the namespace. -/
+  | pub
+  /-- Private to the namespace. -/
+  | priv
+deriving DecidableEq, Repr
+
+/-- A complete declaration with ordered parameters. -/
+structure Function where
+  /-- External visibility. -/
+  visibility : Visibility
+  /-- Name used by callers. -/
+  name : String
+  /-- Formal names paired with their source types. -/
+  params : List (String × Ty)
+  /-- Declared return type. -/
+  result : Ty
+  /-- Body with resolved operator grouping. -/
+  body : Expr
+deriving DecidableEq, Repr
+
+end Blood.Surface

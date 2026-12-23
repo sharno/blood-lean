@@ -168,6 +168,22 @@ were dropped. These are statements about a model of the arithmetic routines.
 [Lean](Tests/Signed.lean) and [Blood](bridge/signed_tests.blood) tests cover
 boundary values and the order of rejection.
 
+### Reading arithmetic source
+
+The [surface parser](Blood/Surface/Parse.lean) recognizes first-order
+function bodies with local bindings, conditionals, simple early returns,
+method calls, records, indexing, option unpacking and match arms.
+[Tests](Tests/Surface.lean) parse 22 complete declarations from the pinned
+[`kernel.blood`](bridge/upstream/kernel.blood) and reproduce the compiler's
+[`pratt_binop_info`](bridge/upstream/grammar.blood) definition using the
+Lean precedence table. A newline can separate an expression from a
+parenthesized term that would otherwise be read as a call.
+
+This is a reader for the selected syntax. Parsing can fail on other
+declarations, including unsupported tokens and inputs exceeding its
+nesting limit. The parser on its own makes no claim about typing, legal
+patterns, primitive behavior or agreement with Blood's complete parser.
+
 ### Checking the verifier's source
 
 [`exact_file`](Tests/WitnessSource.lean) checks all 5,921 bytes of the

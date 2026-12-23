@@ -1,0 +1,214 @@
+import Blood.Surface.Lex
+
+/-! A total parser for first-order value functions. The precedence table
+and the constructor restriction before a control-flow brace follow
+Blood's syntax/parse/expr. Pattern coverage and typing are separate. -/
+namespace Blood.Surface
+
+private abbrev Tokens := List Token
+private abbrev Parser (α : Type) := Tokens → Option (α × Tokens)
+
+private def ty : Nat → Parser Ty
+  | 0, _ => none
+  | n+1, .punct '[' :: rest => do
+    let (elem, .punct ']' :: tail) ← ty n rest | none
+    return (.slice elem, tail)
+  | n+1, .word name :: .op .lt :: rest => do
+    let (arg, .op .gt :: tail) ← ty n rest | none
+    return (.app name arg, tail)
+  | _+1, .word name :: rest => some (.named name, rest)
+  | _+1, _ => none
+
+private def annotation (input : Tokens) : Option (Option Ty × Tokens) := do
+  if let .punct ':' :: rest := input then
+    let (t, tail) ← ty 8 rest
+    return (some t, tail)
+  return (none, input)
+
+private def separated {α : Type} (parse : Parser α) (close : Char) : Nat → Parser (List α)
+  | 0, _ => none
+  | n+1, input => do
+    if let .punct c :: rest := input then
+      if c = close then return ([], rest)
+    let (x, .punct c :: rest) ← parse input | none
+    if c = close then return ([x], rest)
+    guard (c == ',')
+    let (xs, tail) ← separated parse close n rest
+    return (x :: xs, tail)
+
+/-- A brace after a condition begins its block. In an ordinary expression
+it may introduce the fields of a constructed record. -/
+private inductive Position where
+  | condition
+  | value
+
+private structure Rules where
+  expr : Position → Nat → Parser Expr
+  block : Parser Expr
+  arms : Parser Arms
+
+private def component (sub : Rules) : Parser (String × Expr)
+  | .word key :: .punct ':' :: rest => do
+    let (value, tail) ← sub.expr .value 0 rest
+    return ((key, value), tail)
+  | .word key :: rest => some ((key, .var key), rest)
+  | _ => none
+
+private def suffix (sub : Rules) (pos : Position) : Nat → Expr → Parser Expr
+  | 0, _, _ => none
+  | n+1, lhs, .punct '.' :: .word key :: rest =>
+    suffix sub pos n (.field lhs key) rest
+  | n+1, lhs, .punct '(' :: rest => do
+    let (args, tail) ← separated (sub.expr .value 0) ')' (n+1) rest
+    suffix sub pos n (.call lhs (args.foldr Args.cons .nil)) tail
+  | n+1, lhs, .punct '[' :: rest => do
+    let (index, .punct ']' :: tail) ← sub.expr .value 0 rest | none
+    suffix sub pos n (.index lhs index) tail
+  | n+1, lhs, .punct '{' :: rest =>
+    match pos with
+    | .condition => some (lhs, .punct '{' :: rest)
+    | .value => do
+      let (fields, tail) ← separated (component sub) '}' (n+1) rest
+      let entries := fields.foldr (fun (name, v) next => Fields.cons name v next) .nil
+      suffix sub pos n (.record lhs entries) tail
+  | _+1, lhs, rest => some (lhs, rest)
+
+private def unary (sub : Rules) (pos : Position) (op : PrefixOp) : Parser Expr := fun rest => do
+  let (e, tail) ← sub.expr pos 12 rest
+  return (.unary op e, tail)
+
+private def conditional (sub : Rules) : Parser Expr := fun input => do
+  let (test, .punct '{' :: yes) ← sub.expr .condition 0 input | none
+  let (left, .word "else" :: alt) ← sub.block yes | none
+  let (right, tail) ← match alt with
+    | .punct '{' :: no => sub.block no
+    | .word "if" :: _ => sub.expr .value 0 alt
+    | _ => none
+  return (.branch test left right, tail)
+
+private def primary (sub : Rules) (pos : Position) : Parser Expr
+  | .word "if" :: rest => conditional sub rest
+  | .word "match" :: rest => do
+    let (subject, .punct '{' :: cases) ← sub.expr .condition 0 rest | none
+    let (arms, tail) ← sub.arms cases
+    return (.casesOf subject arms, tail)
+  | .punct '(' :: rest => do
+    let (e, more) ← sub.expr .value 0 rest
+    match more with
+    | .punct ')' :: tail => return (e, tail)
+    | .punct ',' :: rhs => do
+      let (r, .punct ')' :: tail) ← sub.expr .value 0 rhs | none
+      return (.pair e r, tail)
+    | _ => none
+  | .op .sub :: rest => unary sub pos .neg rest
+  | .punct '!' :: rest => unary sub pos .not rest
+  | .punct '~' :: rest => unary sub pos .bitNot rest
+  | .word "Option" :: .op .lt :: rest => do
+    let (t, .op .gt :: tail) ← ty 8 rest | none
+    return (.specialize "Option" t, tail)
+  | .word name :: rest => some (.var name, rest)
+  | .number literal :: rest => some (.number literal, rest)
+  | _ => none
+
+private def binary (sub : Rules) (pos : Position) (floor : Nat) : Nat → Expr → Parser Expr
+  | 0, _, _ => none
+  | n+1, lhs, input => do
+    if let .op op :: rest := input then
+      if floor ≤ op.level then
+        let (rhs, more) ← sub.expr pos (op.level+1) rest
+        binary sub pos floor n (.binary op lhs rhs) more
+      else return (lhs, input)
+    else return (lhs, input)
+
+private def start : Tokens → Tokens
+  | .boundary :: rest => rest
+  | other => other
+
+private def expression (sub : Rules) (fuel : Nat) (pos : Position) (floor : Nat) :
+    Parser Expr := fun input => do
+  let (base, rest) ← primary sub pos (start input)
+  let (head, more) ← suffix sub pos fuel base rest
+  let (value, tail) ← binary sub pos floor fuel head more
+  -- Retain the boundary until the outer operator chain has finished.
+  return (value, if floor = 0 then start tail else tail)
+
+private def afterStatement : Tokens → Tokens
+  | .punct ';' :: tail => tail
+  | tail => tail
+
+private def finalExpr (sub : Rules) : Parser Expr := fun input => do
+  let (e, .punct '}' :: rest) ← sub.expr .value 0 input | none
+  return (e, rest)
+
+private def statements (sub : Rules) : Parser Expr
+  | .word "let" :: .punct '.' :: .word "Some" :: .punct '(' :: .word key ::
+    .punct ')' :: .punct '=' :: rest => do
+    let (value, .word "else" :: .punct '{' :: .word "return" :: alt) ← sub.expr .value 0 rest
+      | none
+    let (fallback, after) ← finalExpr sub alt
+    let (tail, more) ← sub.block (afterStatement after)
+    return (.unpack key value fallback tail, more)
+  | .word "let" :: .word name :: rest => do
+    let (type, .punct '=' :: rhs) ← annotation rest | none
+    let (value, after) ← sub.expr .value 0 rhs
+    let (tail, more) ← sub.block (afterStatement after)
+    return (.bind name type value tail, more)
+  | .word "if" :: input => do
+    let (test, .punct '{' :: yes) ← sub.expr .condition 0 input | none
+    if let .word "return" :: result := yes then
+      let (value, after) ← finalExpr sub result
+      let (tail, more) ← sub.block (afterStatement after)
+      return (.early test value tail, more)
+    else finalExpr sub (.word "if" :: input)
+  | input => finalExpr sub input
+
+private def arms (sub : Rules) : Parser Arms
+  | .punct '}' :: tail => some (.nil, tail)
+  | input => do
+    let (key, .arm :: body) ← sub.expr .value 0 input | none
+    let (value, more) ← match start body with
+      | .punct '{' :: rest => sub.block rest
+      | _ => sub.expr .value 0 body
+    let rest := match more with
+      | .punct ',' :: tail => tail
+      | _ => more
+    let (tail, result) ← sub.arms rest
+    return (.cons key value tail, result)
+
+-- A smaller layer parses every nested expression, branch or subsequent
+-- statement. Exhaustion is failure, even in the middle of a suffix.
+private def rules : Nat → Rules
+  | 0 => ⟨fun _ _ _ => none, fun _ => none, fun _ => none⟩
+  | n+1 =>
+    let sub := rules n
+    ⟨expression sub (n+1), statements sub, arms sub⟩
+
+private def parameter : Parser (String × Ty)
+  | .word name :: .punct ':' :: rest => do
+    let (t, tail) ← ty 8 rest
+    return ((name, t), tail)
+  | _ => none
+
+private def declaration (sub : Rules) : Parser Function
+  | .word vis :: .word "fn" :: .word name :: .punct '(' :: tail => do
+    let visibility ← match vis with
+      | "pub" => some Visibility.pub
+      | "priv" => some Visibility.priv
+      | _ => none
+    let (params, .arrow :: result) ← separated parameter ')' 64 tail | none
+    let (type, .punct '{' :: input) ← ty 8 result | none
+    let (body, rest) ← sub.block input
+    return (⟨visibility, name, params, type, body⟩, rest)
+  | _ => none
+
+/-- Parse a single expression without ignoring any extra tokens. -/
+def parseExpr (text : String) (depth : Nat := 64) : Option Expr := do
+  let (e, []) ← (rules depth).expr .value 0 (← lex text) | none
+  return e
+
+/-- Parse one full declaration without trailing tokens. -/
+def parse (text : String) (depth : Nat := 64) : Option Function := do
+  let (decl, []) ← declaration (rules depth) (← lex text) | none
+  return decl
+
+end Blood.Surface

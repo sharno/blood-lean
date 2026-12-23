@@ -1,0 +1,84 @@
+import Blood.Surface.Syntax
+
+namespace Blood.Surface
+
+/-- Tokens for arithmetic declarations. Unknown punctuation and strings
+are outside the supported language and stop lexical analysis. -/
+inductive Token where
+  /-- An ASCII identifier or keyword. -/
+  | word (spelling : String)
+  /-- A decimal token with any suffix still attached. -/
+  | number (spelling : String)
+  /-- Arithmetic, Boolean, bitwise, or comparison operator. -/
+  | op (operation : Op)
+  /-- Delimiter, assignment, unary operator or separator. -/
+  | punct (symbol : Char)
+  /-- Function result arrow. -/
+  | arrow
+  /-- Arm separator. -/
+  | arm
+  /-- A delimiter on a new line cannot continue the previous call,
+  index or record construction. A touching prefix minus also starts a term. -/
+  | boundary
+deriving DecidableEq, Repr
+
+private def restOfWord (c : Char) : Bool := c.isAlphanum || c == '_'
+
+private def single : Char → Option Token
+  | '+' => some (.op .add)
+  | '-' => some (.op .sub)
+  | '*' => some (.op .mul)
+  | '/' => some (.op .div)
+  | '%' => some (.op .rem)
+  | '<' => some (.op .lt)
+  | '>' => some (.op .gt)
+  | '^' => some (.op .bitXor)
+  | '|' => some (.op .bitOr)
+  | '&' => some (.op .bitAnd)
+  | c => if "()[]{},.:;=!~".toList.contains c then some (.punct c) else none
+
+private def double : Char → Char → Option Token
+  | '-', '>' => some .arrow
+  | '=', '>' => some .arm
+  | '=', '=' => some (.op .eq)
+  | '!', '=' => some (.op .ne)
+  | '<', '=' => some (.op .le)
+  | '>', '=' => some (.op .ge)
+  | '<', '<' => some (.op .shl)
+  | '>', '>' => some (.op .shr)
+  | '|', '|' => some (.op .or)
+  | '&', '&' => some (.op .and)
+  | _, _ => none
+
+/-- Read a single token and its unconsumed suffix. -/
+def next (first : Char) (xs : List Char) : Option (Token × List Char) := do
+  if restOfWord first then
+    let (word, rest) := xs.span restOfWord
+    let spelling := String.ofList (first :: word)
+    return (if first.isDigit then .number spelling else .word spelling, rest)
+  if let second :: rest := xs then
+    if let some pair := double first second then return (pair, rest)
+  return (← single first, xs)
+
+private def startsTerm (token : Token) (rest : List Char) : Bool :=
+  match token with
+  | .punct '(' | .punct '[' | .punct '{' => true
+  | .op .sub => rest.head?.any (!·.isWhitespace)
+  | .punct _ | .op _ | .number _ | .word _ | .arrow | .arm | .boundary => false
+
+private def scan : Nat → Bool → List Char → Option (List Token)
+  | _, _, [] => some []
+  | 0, _, _ :: _ => none
+  | n+1, gap, '/' :: '/' :: rest => scan n gap (rest.dropWhile (· != '\n'))
+  | n+1, gap, c :: rest => do
+    if c.isWhitespace then scan n (gap || c == '\n') rest
+    else
+      let (token, more) ← next c rest
+      let tail := token :: (← scan n false more)
+      return if gap && startsTerm token more then .boundary :: tail else tail
+
+/-- Lex a fragment, skipping whitespace and line comments. No fuel bound
+can successfully truncate a nonempty suffix. -/
+def lex (text : String) : Option (List Token) := scan text.length false text.toList
+
+end Blood.Surface
