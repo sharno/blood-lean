@@ -1,5 +1,4 @@
-import Blood.Surface.Calls
-import Blood.Prove.Numeric.Dispatch
+import Blood.Prove.Numeric.Layout
 
 /-! Bidirectional elaboration for numeric functions. Expected types guide
 unsuffixed literals. Every statement is translated before an application
@@ -52,6 +51,9 @@ private def call (infer : Infer) (lib : Library) (scope : Context) :
     return unary result (.maybe k) fun v => some (some v)
   | .field recv method, .nil => do
     conversion method (← infer scope .value none recv)
+  | .field (.field (.var "std") "u64") "to_i64", .cons value .nil => do
+    let input ← check infer scope .value .uint value
+    return unary input .sint fun v => some v.toInt64
   | .field recv method, .cons value .nil => do
     let lhs ← infer scope .value none recv
     let rhs ← infer scope .value (some lhs.type) value
@@ -63,7 +65,11 @@ private def record (infer : Infer) (scope : Context) : Expr → Fields → Optio
     let lo ← check infer scope .value .uint x
     let hi ← check infer scope .value .uint y
     return binary lo hi .span (fun a b => some ⟨a, b⟩)
-  | _, _ => none
+  | head, fields => do
+    let ctor ← layout head
+    let args ← initializers ctor.fields fields
+    let code ← arguments infer scope ctor.fields args
+    return ⟨ctor.result, fun env => (code env).map ctor.build⟩
 
 private def cases (infer : Infer) (scope : Context) (pos : Position) (k : Kind) :
     Arms → Option (Table scope k)
@@ -71,6 +77,20 @@ private def cases (infer : Infer) (scope : Context) (pos : Position) (k : Kind) 
   | .cons key body tail => do
     let code ← check infer scope pos k body
     return (key, code) :: (← cases infer scope pos k tail)
+  | .guarded .. => none
+
+private def alternatives (infer : Infer) (scope : Context) (pos : Position) (k r : Kind) :
+    Arms → Option (List (Alternative scope k r))
+  | .nil => some []
+  | .cons key body tail => do
+    let p ← Pattern.read k key
+    let code ← check infer (p.names ++ scope) pos r body
+    return ⟨p, .always, code⟩ :: (← alternatives infer scope pos k r tail)
+  | .guarded key condition body tail => do
+    let p ← Pattern.read k key
+    let test ← check infer (p.names ++ scope) .value .bool condition
+    let code ← check infer (p.names ++ scope) pos r body
+    return ⟨p, .whenTrue test, code⟩ :: (← alternatives infer scope pos k r tail)
 
 private def letSome (infer : Infer) (scope : Context) (result : Kind) (name : String)
     (value fallback tail : Expr) : Option (Term scope) := do
@@ -111,7 +131,9 @@ private def step (infer : Infer) (lib : Library) (scope : Context) (pos : Positi
   | .field (.specialize "Option" type) "None" => do
     return literal (.maybe (← kind type)) none
   | .field (.field (.var "std") key) name => constant key name
-  | .field (.var "CmpOp") name => cmpLiteral name
+  | .field (.var owner) name => do
+    if let some v := variant owner name then return v
+    field (← infer scope .value none (.var owner)) name
   | .field recv name => do field (← infer scope .value none recv) name
   | .unary op arg => do prefixOp op (← infer scope .value expected arg)
   | .binary op a b => do
@@ -138,9 +160,14 @@ private def step (infer : Infer) (lib : Library) (scope : Context) (pos : Positi
   | .call f args => call infer lib scope f args
   | .casesOf subject choices => do
     let scrutinee ← infer scope .value none subject
-    let rows ← cases infer scope pos (← expected) choices
-    dispatch scrutinee rows
-  | .specialize .. | .index .. => none
+    let result ← expected
+    if (tags scrutinee.type).isSome then
+      dispatch scrutinee (← cases infer scope pos result choices)
+    else
+      let rows ← alternatives infer scope pos scrutinee.type result choices
+      Alternative.compile scrutinee.run rows
+  | .isTag value pattern => do checkTag (← infer scope .value none value) pattern
+  | .specialize .. | .index .. | .implicitTag .. => none
 
 /-- Depth bounds elaboration only. Running the resulting program does
 not consume this fuel or impose a limit on argument values. -/
@@ -229,6 +256,19 @@ private theorem cases_eq (rec : Respects l r f g) (env : Context) (pos : Positio
   | case2 key body tail ih =>
     rw [Arms.calls, agree_append] at h
     simp only [cases, check, rec body h.1, ih h.2]
+  | case3 => rfl
+
+private theorem alternatives_eq (rec : Respects l r f g) (env : Context) (pos : Position)
+    (k t : Kind) (arms : Arms) (h : Agree l r arms.calls) :
+    alternatives f env pos k t arms = alternatives g env pos k t arms := by
+  induction arms using alternatives.induct with
+  | case1 => rfl
+  | case2 key body tail ih =>
+    rw [Arms.calls, agree_append] at h
+    simp only [alternatives, check, rec body h.1, ih h.2]
+  | case3 key test body tail ih =>
+    simp only [Arms.calls, agree_append] at h
+    simp only [alternatives, check, rec test h.1.1, rec body h.1.2, ih h.2]
 
 private theorem record_eq (rec : Respects l r f g) (env : Context) (head : Expr) (fields : Fields)
     (h : Agree l r (head.calls ++ fields.calls)) :
@@ -237,7 +277,18 @@ private theorem record_eq (rec : Respects l r f g) (env : Context) (head : Expr)
   | case1 x y =>
     simp only [Fields.calls, agree_append] at h
     simp only [record, check, rec x h.2.1, rec y h.2.2.1]
-  | case2 => simp_all only [record]
+  | case2 head fields _ =>
+    simp only [record]
+    cases layout head with
+    | none => rfl
+    | some desc =>
+      simp only [Option.bind_eq_bind, Option.bind_some]
+      cases eq : initializers desc.fields fields with
+      | none => rfl
+      | some args =>
+        have same := (agree_append.mp h).2
+        rw [← initializer_calls eq] at same
+        simp only [Option.bind_some, arguments_eq rec env desc.fields args same]
 
 private theorem call_eq (rec : Respects l r f g) (env : Context) (head : Expr) (args : Args)
     (h : Agree l r (Expr.call head args).calls) :
@@ -252,44 +303,54 @@ private theorem call_eq (rec : Respects l r f g) (env : Context) (head : Expr) (
   | case3 recv method =>
     simp only [Expr.calls, agree_append] at h
     simp only [call, rec recv h.1]
-  | case4 recv method value _ =>
+  | case4 value =>
+    simp only [Expr.calls, Args.calls, agree_append] at h
+    simp only [call, check, rec value h.2.1]
+  | case5 recv method value _ _ =>
     simp only [Expr.calls, Args.calls, agree_append] at h
     simp only [call, rec recv h.1, rec value h.2.1]
-  | case5 => simp_all only [call]
+  | case6 => simp_all only [call]
 
 private theorem step_eq (rec : Respects l r f g) : Respects l r (step f l) (step g r) := by
   intro e h env pos k
   fun_cases step f l env pos k e with
-  | case1 | case2 | case3 | case4 | case5 | case6 | case7 | case15 | case17 | case21 | case22 =>
+  | case1 | case2 | case3 | case4 | case5 | case6 | case7 | case16 | case18 | case23 | case24 | case25 =>
     simp_all only [step]
-  | case8 pos recv name =>
+  | case8 pos owner name =>
+    rw [Expr.calls] at h
+    simp only [step, rec (.var owner) h]
+  | case9 pos recv name =>
     rw [Expr.calls] at h
     simp only [step, rec recv h]
-  | case9 pos op x =>
+  | case10 pos op x =>
     rw [Expr.calls] at h
     simp only [step, rec x h]
-  | case10 pos op a b | case11 pos a b =>
+  | case11 pos op a b | case12 pos a b =>
     rw [Expr.calls, agree_append] at h
     simp only [step, rec a h.1, rec b h.2]
-  | case12 pos head fields =>
+  | case13 pos head fields =>
     rw [Expr.calls] at h
     exact record_eq rec env head fields h
-  | case13 pos x y z =>
+  | case14 pos x y z =>
     simp only [Expr.calls, agree_append] at h
     simp only [step, conditional, check, rec x h.1.1, rec y h.1.2, rec z h.2]
-  | case14 x y z =>
+  | case15 x y z =>
     simp only [Expr.calls, agree_append] at h
     simp only [step, check, rec x h.1.1, rec y h.1.2, rec z h.2]
-  | case16 name x y z =>
+  | case17 name x y z =>
     simp only [Expr.calls, agree_append] at h
     simp only [step, letSome, check, rec x h.1.1, rec y h.1.2, rec z h.2]
-  | case18 pos name type x y =>
+  | case19 pos name type x y =>
     rw [Expr.calls, agree_append] at h
     simp only [step, letValue, check, rec x h.1, rec y h.2]
-  | case19 pos fn args => exact call_eq rec env fn args h
-  | case20 pos subject choices =>
+  | case20 pos fn args => exact call_eq rec env fn args h
+  | case21 pos subject choices =>
     rw [Expr.calls, agree_append] at h
-    simp only [step, rec subject h.1, cases_eq rec env pos _ choices h.2]
+    simp only [step, rec subject h.1, cases_eq rec env pos _ choices h.2,
+      alternatives_eq rec env pos _ _ choices h.2]
+  | case22 pos value pattern =>
+    rw [Expr.calls] at h
+    simp only [step, rec value h]
 
 /-- Adding unrelated definitions cannot change an expression's typed
 code, even if expressions in one of its nested branches are rejected. -/

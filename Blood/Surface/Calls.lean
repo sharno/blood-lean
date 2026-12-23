@@ -6,8 +6,8 @@ mutual
 /-- Functions named in an expression. Method calls have primitive
 semantics here, but their receiver and arguments can still call helpers. -/
 def Expr.calls : Expr → List String
-  | .var .. | .number .. | .specialize .. => []
-  | .field e _ | .unary _ e => e.calls
+  | .var .. | .number .. | .specialize .. | .implicitTag .. => []
+  | .field e _ | .unary _ e | .isTag e _ => e.calls
   | .index a b | .pair a b | .binary _ a b | .bind _ _ a b => a.calls ++ b.calls
   | .call f args => match f with
     | .var name => name :: args.calls
@@ -24,13 +24,14 @@ def Args.calls : Args → List String
 
 /-- Direct callees in a record literal. -/
 def Fields.calls : Fields → List String
-  | .nil => []
+  | .nil | .rest => []
   | .cons _ x xs => x.calls ++ xs.calls
 
 /-- Patterns are static keys. Only the bodies of arms can call functions. -/
 def Arms.calls : Arms → List String
   | .nil => []
   | .cons _ x xs => x.calls ++ xs.calls
+  | .guarded _ c x xs => c.calls ++ x.calls ++ xs.calls
 end
 
 end Blood.Surface

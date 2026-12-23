@@ -17,13 +17,15 @@ deriving instance Lean.ToExpr for Function
 
 private abbrev Key := Nat × Nat
 
-private def keys := sites.map (fun s => (s.first, s.last))
+private def ranges (rows : List Site) := rows.map (fun s => (s.first, s.last))
+
+private def keys := ranges sites ++ ranges payloadSites
 
 open Lean Elab Term in
 /-- Quote a candidate table as constructor syntax. The table is accepted
 only by the separate proof below, which runs the full reader again. -/
 elab "numericTrees%" : term => do
-  let rows ← sites.mapM fun s => do
+  let rows ← (sites ++ payloadSites).mapM fun s => do
     let some tree := s.read | throwError "parse failed for {s.name}"
     return ((s.first, s.last), tree)
   return toExpr rows
@@ -42,7 +44,9 @@ set_option maxHeartbeats 16000000
 
 /-- Each quoted tree agrees with the independent evaluation of the
 parser on the complete range in the original file. -/
-theorem all_read : keys.all valid = true := by decide +kernel
+theorem all_read : keys.all valid = true := by
+  rw [keys, List.all_append, Bool.and_eq_true_iff]
+  constructor <;> decide +kernel
 
 /-- Reuse a checked tree without unfolding the file in later proofs. -/
 theorem read_range (first last : Nat) (known : (first, last) ∈ keys) :

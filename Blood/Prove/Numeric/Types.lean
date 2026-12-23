@@ -1,3 +1,4 @@
+import Blood.Prove.Stamped.Basic
 import Blood.Surface.Parse
 import Blood.Prove.Witness.Offsets
 import Blood.Prove.Interval.Division
@@ -33,6 +34,14 @@ inductive Kind where
   | uint
   /-- An unsigned interval. -/
   | span
+  /-- An interval tagged with its family and width. -/
+  | tagged
+  /-- Refinement of one span by disequality. -/
+  | neResult
+  /-- Refinement of two spans by an inequality. -/
+  | tightening
+  /-- Proof status for an overflow check. -/
+  | verdict
   /-- An arithmetic operator. -/
   | arithmetic
   /-- Division or remainder. -/
@@ -56,6 +65,10 @@ deriving DecidableEq, Repr
   | .sint => Int64
   | .uint => UInt64
   | .span => USpan
+  | .tagged => Stamped.Span
+  | .neResult => Stamped.NeResult
+  | .tightening => Stamped.TightenResult
+  | .verdict => Stamped.Verdict
   | .arithmetic => Arith
   | .division => Division
   | .comparison => Comparison
@@ -71,6 +84,10 @@ def kind : Surface.Ty → Option Kind
   | .named "i64" => some .sint
   | .named "u64" => some .uint
   | .named "UnsignedSpan" => some .span
+  | .named "Span" => some .tagged
+  | .named "NeResult" => some .neResult
+  | .named "TightenResult" => some .tightening
+  | .named "WrapVerdict" => some .verdict
   | .named "UnsignedArithOp" => some .arithmetic
   | .named "UnsignedDivOp" => some .division
   | .named "CmpOp" => some .comparison

@@ -47,12 +47,19 @@ private structure Rules where
   block : Parser Expr
   arms : Parser Arms
 
-private def component (sub : Rules) : Parser (String × Expr)
+private def component (sub : Rules) : Parser (Option (String × Expr))
+  | .punct '.' :: .punct '.' :: rest => some (none, rest)
   | .word key :: .punct ':' :: rest => do
     let (value, tail) ← sub.expr .value 0 rest
-    return ((key, value), tail)
-  | .word key :: rest => some ((key, .var key), rest)
+    return (some (key, value), tail)
+  | .word key :: rest => some (some (key, .var key), rest)
   | _ => none
+
+private def fieldList : List (Option (String × Expr)) → Option Fields
+  | [] => some .nil
+  | [none] => some .rest
+  | none :: _ :: _ => none
+  | some (key, value) :: rest => (fieldList rest).map (.cons key value)
 
 private def suffix (sub : Rules) (pos : Position) : Nat → Expr → Parser Expr
   | 0, _, _ => none
@@ -69,7 +76,7 @@ private def suffix (sub : Rules) (pos : Position) : Nat → Expr → Parser Expr
     | .condition => some (lhs, .punct '{' :: rest)
     | .value => do
       let (fields, tail) ← separated (component sub) '}' (n+1) rest
-      let entries := fields.foldr (fun (name, v) next => Fields.cons name v next) .nil
+      let entries ← fieldList fields
       suffix sub pos n (.record lhs entries) tail
   | _+1, lhs, rest => some (lhs, rest)
 
@@ -87,6 +94,7 @@ private def conditional (sub : Rules) : Parser Expr := fun input => do
   return (.branch test left right, tail)
 
 private def primary (sub : Rules) (pos : Position) : Parser Expr
+  | .punct '.' :: .word name :: rest => some (.implicitTag name, rest)
   | .word "if" :: rest => conditional sub rest
   | .word "match" :: rest => do
     let (subject, .punct '{' :: cases) ← sub.expr .condition 0 rest | none
@@ -113,6 +121,13 @@ private def primary (sub : Rules) (pos : Position) : Parser Expr
 private def binary (sub : Rules) (pos : Position) (floor : Nat) : Nat → Expr → Parser Expr
   | 0, _, _ => none
   | n+1, lhs, input => do
+    -- The upstream PRATT_IS_LEVEL lies between && and ==. A pattern
+    -- can itself contain alternatives separated by a single pipe.
+    if let .word "is" :: rest := input then
+      if floor ≤ 3 then
+        let (pattern, more) ← sub.expr pos Op.bitOr.level rest
+        return ← binary sub pos floor n (.isTag lhs pattern) more
+      return (lhs, input)
     if let .op op :: rest := input then
       if floor ≤ op.level then
         let (rhs, more) ← sub.expr pos (op.level+1) rest
@@ -165,7 +180,13 @@ private def statements (sub : Rules) : Parser Expr
 private def arms (sub : Rules) : Parser Arms
   | .punct '}' :: tail => some (.nil, tail)
   | input => do
-    let (key, .arm :: body) ← sub.expr .value 0 input | none
+    let (key, clause) ← sub.expr .value 0 input
+    let (make, body) ← match clause with
+      | .arm :: rest => some (Arms.cons key, rest)
+      | .word "if" :: rest => do
+        let (test, .arm :: body) ← sub.expr .value 0 rest | none
+        pure (Arms.guarded key test, body)
+      | _ => none
     let (value, more) ← match start body with
       | .punct '{' :: rest => sub.block rest
       | _ => sub.expr .value 0 body
@@ -173,7 +194,7 @@ private def arms (sub : Rules) : Parser Arms
       | .punct ',' :: tail => tail
       | _ => more
     let (tail, result) ← sub.arms rest
-    return (.cons key value tail, result)
+    return (make value tail, result)
 
 -- A smaller layer parses every nested expression, branch or subsequent
 -- statement. Exhaustion is failure, even in the middle of a suffix.

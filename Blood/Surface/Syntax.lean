@@ -85,6 +85,10 @@ inductive Expr where
   | number (spelling : String)
   /-- A type argument following a name, as in Option<i64>. -/
   | specialize (name : String) (type : Ty)
+  /-- A constructor whose type is supplied by its context. -/
+  | implicitTag (name : String)
+  /-- Test a value against a pattern. -/
+  | isTag (value pattern : Expr)
   /-- Member selection, also used for qualified names. -/
   | field (base : Expr) (name : String)
   /-- Index selection. -/
@@ -123,6 +127,8 @@ deriving DecidableEq, Repr
 inductive Fields where
   /-- End of fields. -/
   | nil
+  /-- Ignore the remaining fields in a record pattern. -/
+  | rest
   /-- The next field. -/
   | cons (key : String) (value : Expr) (tail : Fields)
 deriving DecidableEq, Repr
@@ -133,6 +139,8 @@ inductive Arms where
   | nil
   /-- A pattern, its branch and the remaining alternatives. -/
   | cons (key body : Expr) (tail : Arms)
+  /-- Conditional alternative. The guard can use pattern bindings. -/
+  | guarded (key condition body : Expr) (tail : Arms)
 deriving DecidableEq, Repr
 end
 

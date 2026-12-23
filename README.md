@@ -176,7 +176,8 @@ boundary values and the order of rejection.
 The [surface parser](Blood/Surface/Parse.lean) recognizes first-order
 function bodies with local bindings, conditionals, simple early returns,
 method calls, records, indexing, option unpacking and match arms.
-[Tests](Tests/Surface.lean) parse 22 complete declarations from the pinned
+[Tests](Tests/Surface.lean) and their [checked syntax trees](Tests/Kernel/Trees.lean)
+parse 35 complete declarations from the pinned
 [`kernel.blood`](bridge/upstream/kernel.blood) and reproduce the compiler's
 [`pratt_binop_info`](bridge/upstream/grammar.blood) definition using the
 Lean precedence table. A newline can separate an expression from a
@@ -234,6 +235,16 @@ codes. The power-of-two test accepts two and larger powers of two.
 The two shift functions add a signed offset and clamp to the stamped
 width. The proof includes translating an unsigned endpoint by the
 most negative signed word, whose magnitude cannot fit in an `i64`.
+
+[`span_linked`](Tests/Kernel/Patterns.lean) adds eleven declarations
+to this environment. The two further parsed declarations, `tighten_scaled`
+and `check_mul_nowrap`, use additional helpers outside this selection.
+The [pattern checker](Blood/Prove/Numeric/Pattern.lean) pairs each
+constructor test with a typed payload extractor. Each match introduces
+bindings only for its own branch. [`no_miss`](Blood/Prove/Numeric/Match.lean)
+proves that every possible input to an accepted payload match can select
+an arm even if every guard is false. An error evaluating a guard stops
+execution. It cannot cause a fallthrough into a later arm.
 
 ### Checking the verifier's source
 

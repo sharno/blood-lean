@@ -28,7 +28,8 @@ def number (text : String) (expected : Option Kind) : Option (Term Γ) := do
   | .byte =>
     guard (n < 256)
     return literal .byte (UInt8.ofNat n)
-  | .bool | .span | .arithmetic | .division | .comparison | .policy | .bound
+  | .bool | .span | .tagged | .neResult | .tightening | .verdict
+  | .arithmetic | .division | .comparison | .policy | .bound
   | .maybe _ | .pair .. => none
 
 /-- Standard library constants used by the proof kernel. -/
@@ -61,7 +62,8 @@ private def signed (a b : Code Γ .sint) : Op → Option (Term Γ)
   | .gt => some (binary a b .bool fun x y => some (decide (x > y)))
   | .le => some (binary a b .bool fun x y => some (decide (x ≤ y)))
   | .lt => some (binary a b .bool fun x y => some (decide (x < y)))
-  | .or | .and | .shl | .shr | .bitOr | .bitAnd | .bitXor => none
+  | .bitXor => some (binary a b .sint fun x y => some (x ^^^ y))
+  | .or | .and | .shl | .shr | .bitOr | .bitAnd => none
 
 /-- Both operands are evaluated as words before checked subtraction. -/
 def subtract (x y : UInt64) : Option UInt64 := if x < y then none else some (x - y)
@@ -109,8 +111,13 @@ def operation (op : Op) (lhs rhs : Term Γ) : Option (Term Γ) := do
     match op with
     | .eq => return binary a b .bool fun x y => some (decide (x = y))
     | .lt => return binary a b .bool fun x y => some (decide (x < y))
-    | .le | .gt | .ge | .ne | .add | .sub | .mul | .div | .rem | .or | .and
+    | .gt => return binary a b .bool fun x y => some (decide (x > y))
+    | .le => return binary a b .bool fun x y => some (decide (x ≤ y))
+    | .ge => return binary a b .bool fun x y => some (decide (x ≥ y))
+    | .ne => return binary a b .bool fun x y => some (decide (x ≠ y))
+    | .add | .sub | .mul | .div | .rem | .or | .and
     | .bitAnd | .bitOr | .bitXor | .shl | .shr => none
+  | ⟨.tagged, _⟩ | ⟨.neResult, _⟩ | ⟨.tightening, _⟩ | ⟨.verdict, _⟩
   | ⟨.span, _⟩ | ⟨.arithmetic, _⟩ | ⟨.division, _⟩ | ⟨.comparison, _⟩ | ⟨.policy, _⟩
   | ⟨.bound, _⟩ | ⟨.maybe _, _⟩ | ⟨.pair .., _⟩ => none
 

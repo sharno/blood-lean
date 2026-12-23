@@ -31,6 +31,19 @@ private def operatorInfo : String :=
 theorem covers (op : Op) : op ∈ rows.map Prod.fst := by cases op <;> decide
 theorem precedence : operatorInfo = excerpt grammar 7 28 := by decide +kernel
 
+example : excerpt grammar 72 72 = "pub const PRATT_IS_LEVEL: u64 = 3;\n" := by decide +kernel
+
+example : parseExpr "s is Span.Float32 | Span.Float64 || b" =
+    some (.binary .or (.isTag (.var "s") (.binary .bitOr
+        (.field (.var "Span") "Float32") (.field (.var "Span") "Float64"))) (.var "b")) := by
+  decide +kernel
+
+example : parseExpr "k is .Some(v) && v == 0" =
+    some (.binary .and (.isTag (.var "k") (.call (.implicitTag "Some")
+      (.cons (.var "v") .nil))) (.binary .eq (.var "v") (.number "0"))) := by decide +kernel
+
+example : parseExpr "R { .., x }" = none := by decide +kernel
+
 example : parseExpr "x - y - z" =
     some (.binary .sub (.binary .sub (.var "x") (.var "y")) (.var "z")) := by decide +kernel
 
@@ -73,6 +86,24 @@ def sites : List Site :=
    ⟨"floor_div_pos", 204, 209⟩, ⟨"ceil_div_pos", 212, 217⟩,
    ⟨"is_pow2_i64", 220, 224⟩, ⟨"shift_u", 234, 238⟩,
    ⟨"shift_i", 240, 243⟩, ⟨"edge_weight", 377, 383⟩]
+
+/-- Declarations with field bindings, guards, payloads or tag tests. -/
+def directSites : List Site :=
+  [⟨"same_int_family", 226, 232⟩,
+   ⟨"shift_span", 246, 252⟩,
+   ⟨"move_wraps", 255, 271⟩,
+   ⟨"shift_span_exact", 274, 277⟩,
+   ⟨"scale_span_exact", 280, 299⟩,
+   ⟨"span_point", 302, 308⟩,
+   ⟨"reflect_span", 311, 325⟩,
+   ⟨"join_span", 335, 345⟩,
+   ⟨"tighten_ne_const", 653, 669⟩,
+   ⟨"check_add_nowrap", 675, 699⟩,
+   ⟨"check_sub_nowrap", 701, 724⟩]
+
+/-- Two additional parsed declarations call helpers beyond the direct group. -/
+def payloadSites : List Site :=
+  directSites ++ [⟨"tighten_scaled", 631, 647⟩, ⟨"check_mul_nowrap", 726, 748⟩]
 
 /-- Parse the actual source for each declaration. -/
 def Site.read (s : Site) := parse (excerpt kernel s.first s.last)
