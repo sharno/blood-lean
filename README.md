@@ -97,6 +97,13 @@ the same multiset of resources and can only extend the consumption log.
 exactly once in the restored input or the log. Consumption includes giving
 a resource to another owner, such as returning it from the function.
 
+[BorrowedMoves](Blood/BorrowedMoves.lean) connects returned views to linear
+transfers. `borrowed_moves_safe` covers a block between a return and a later
+read. It proves that every branch exits cleanly and each intermediate state
+still exposes the original borrowed value. Taking `a` can leave a hole while
+`b` is borrowed. Taking `b` and immediately putting it back is rejected
+because the view would be invalid between the two operations.
+
 ## Scope
 
 Inputs are Lean terms. The checker validates supplied summaries for all
@@ -111,7 +118,7 @@ schedule tracks one returned view, with scope exits given explicitly.
 The theorem assumes a successful initial borrow and covers writes to existing
 paths. It doesn't prove termination or that every path exists.
 
-The move fragment uses finite control flow and explicit consumption. It
-doesn't model trap exits, destructors or moves from indexed collections.
-Moves and views are separate models. Views held in containers and
-concurrency remain outside the model.
+The move fragment uses finite control flow and explicit consumption. Its
+combined theorem protects one returned view for the entire move block.
+The model excludes trap exits, destructors, indexed moves, views held in
+containers and concurrency.

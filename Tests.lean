@@ -245,4 +245,31 @@ example : check replaceA nestedStart.erase = true := by decide
 example : run replaceA (fun _ => true) nestedStart =
     some (.success, ⟨.pair keys (.pair keys (.atom 4) (.atom 5)) (.atom 3), [], [1, 2]⟩) := rfl
 
+-- Borrow b across a transfer of a. Restoring a borrowed field before the
+-- next read does not make taking it legal in the first place.
+private def borrowB : Views 1 1 := fun _ => .borrow ⟨.param 0, [b]⟩
+private def fromB : Origins 1 1 := fun _ => [⟨0, [b]⟩]
+private def withB := checkBorrowed borrowB fromB 0 (fun _ => [])
+
+example : withB replaceA withSpare.erase = true := by decide
+example : withB (take [b] (fill [b] success)) start.erase = false := by decide
+example : withB (take [] (fill [] success)) start.erase = false := by decide
+example : withB (read [] success) start.erase = true := by decide
+example : withB (take [a] failure) start.erase = false := by decide
+example : withB (.branch success swapAB) start.erase = false := by decide
+
+private def initial : Owner → Value := fun _ =>
+  .record fun key => if key = a then some (.scalar 1)
+                    else if key = b then some (.scalar 2) else none
+
+example : ∃ mid, Prefix replaceA withSpare mid ∧ mid.root.full = false ∧
+    mid.root.observe [b] = some (.scalar 2) := by
+  let mid : Frame Nat := ⟨.pair keys (.hole .atom) (.atom 2), [.atom 1, .atom 3], []⟩
+  have prefixRun : Prefix replaceA withSpare mid := .next rfl .stop
+  have ok : checkBorrowed borrowB fromB 0 (fun _ => []) replaceA withSpare.erase = true :=
+    by decide
+  have returned : Returns borrowB initial 0 (incoming fun _ => []) (borrowB 0)
+      ⟨.caller, [b]⟩ (.scalar 2) := .borrow rfl
+  exact ⟨mid, prefixRun, rfl, (borrowed_moves_safe ok rfl returned).2 mid prefixRun⟩
+
 end Blood.Moves.Tests
