@@ -104,6 +104,22 @@ still exposes the original borrowed value. Taking `a` can leave a hole while
 `b` is borrowed. Taking `b` and immediately putting it back is rejected
 because the view would be invalid between the two operations.
 
+## Loops and joins
+
+[Graph](Blood/Graph.lean) defines an independent small-step semantics. A
+certificate lists possible abstract states before each instruction. Validation
+checks that the entry is present, every transition succeeds and both successors
+of every branch are covered. Theorems `preservation` and `progress` hold at
+every reachable state, including after arbitrarily many trips around a loop.
+
+[Cycles](Blood/Cycles.lean) applies this to moves. `cycles_safe` also proves
+resource conservation at every step. `cycles_linear` gives the exact accounting
+result on either structured exit. An explicit trap ends execution without a
+cleanup obligation. Divergence is possible. The optional certificate generator
+uses a work budget that limits search only. It returns no proof on exhaustion.
+See [the loop tests](Tests/Cycles.lean) for a missing back edge, a join with
+two incoming layouts and a read before a field has been replaced.
+
 ## Comparison with Blood
 
 The Lean checker accepts a temporary move of `p.a` while a helper's returned
@@ -129,7 +145,7 @@ schedule tracks one returned view, with scope exits given explicitly.
 The theorem assumes a successful initial borrow and covers writes to existing
 paths. It doesn't prove termination or that every path exists.
 
-The move fragment uses finite control flow and explicit consumption. Its
-combined theorem protects one returned view for the entire move block.
-The model excludes trap exits, destructors, indexed moves, views held in
-containers and concurrency.
+The move fragment uses explicit consumption. The combined view theorem
+protects one returned view for a finite move block. The cyclic graph theorem
+currently handles moves alone. The model excludes destructors, indexed moves,
+views held in containers and concurrency.

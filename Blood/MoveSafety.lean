@@ -60,6 +60,10 @@ theorem step_erase (op : Op) (st : Frame α) :
     obtain ⟨root, held, spent⟩ := st
     cases held <;> simp [Frame.erase, step, apply_ite]
 
+/-- Erasure cannot hide pending exit obligations. -/
+@[simp] theorem Frame.ready_erase (st : Frame α) : st.erase.ready = st.ready := by
+  simp [Frame.erase, Frame.ready]
+
 /-- Every choice sequence in checked code executes without an invalid access,
 restores the mutable input to full occupancy and leaves no outstanding owners. -/
 theorem moves_safe {flow : Flow} {st : Frame α} (ok : check flow st.erase = true)

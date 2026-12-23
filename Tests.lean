@@ -1,4 +1,5 @@
 import Blood
+import Tests.Cycles
 
 namespace Blood.Tests
 

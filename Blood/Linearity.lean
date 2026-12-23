@@ -20,10 +20,12 @@ structure Preserves (before after : Frame α) : Prop where
 
 variable {st mid final : Frame α}
 
-private theorem unchanged (s : Frame α) : Preserves s s :=
+/-- No operation has yet transferred ownership. -/
+theorem Preserves.refl (s : Frame α) : Preserves s s :=
   ⟨rfl, List.Perm.refl _, List.suffix_refl _⟩
 
-private theorem Preserves.trans (one : Preserves st mid) (two : Preserves mid final) :
+/-- Compose conservation proofs along consecutive steps. -/
+theorem Preserves.trans (one : Preserves st mid) (two : Preserves mid final) :
     Preserves st final :=
   ⟨two.layout.trans one.layout, two.resources.trans one.resources, one.history.trans two.history⟩
 
@@ -32,7 +34,7 @@ private theorem here_preserves {a : Access} (ok : here a st = some final) :
   cases a with
   | read =>
     simp [here] at ok
-    exact ok.2 ▸ unchanged st
+    exact ok.2 ▸ Preserves.refl st
   | take =>
     simp [here] at ok
     obtain ⟨_, rfl⟩ := ok
@@ -94,7 +96,7 @@ theorem run_preserves {flow : Flow} {choices : Nat → Bool} {tag : Exit}
   induction flow generalizing st choices with
   | exit =>
     simp [run] at ok
-    exact ok.2 ▸ unchanged st
+    exact ok.2 ▸ Preserves.refl st
   | next op rest ih =>
     obtain ⟨s, step, runRest⟩ := Option.bind_eq_some_iff.mp ok
     exact (step_preserves step).trans (ih runRest)
@@ -104,6 +106,17 @@ theorem run_preserves {flow : Flow} {choices : Nat → Bool} {tag : Exit}
     · exact il ok
     · exact ir ok
 
+/-- Discharge the accounting obligations in any restored frame. -/
+theorem Preserves.account [DecidableEq α] (kept : Preserves st final)
+    (unique : st.inventory.Nodup) (ready : final.ready = true) :
+    final.root.full = true ∧ final.held = [] ∧ final.root.shape = st.root.shape ∧
+      ∀ id, (final.root.ids ++ final.spent).count id = if id ∈ st.inventory then 1 else 0 := by
+  simp only [Frame.ready, Bool.and_eq_true, List.isEmpty_iff] at ready
+  refine ⟨ready.1, ready.2, kept.layout, ?_⟩
+  intro id
+  have counts := (kept.resources.count_eq id).trans unique.count
+  simpa only [Frame.inventory, ready.2, List.flatMap_nil, List.append_nil] using counts
+
 /-- For distinct initial identities, every resource occurs exactly once in
 the restored input or the sink log. An absent identity cannot appear. -/
 theorem linear_exit [DecidableEq α] {flow : Flow} (ok : check flow st.erase = true)
@@ -112,11 +125,6 @@ theorem linear_exit [DecidableEq α] {flow : Flow} (ok : check flow st.erase = t
       final.root.full = true ∧ final.held = [] ∧ final.root.shape = st.root.shape ∧
       ∀ id, (final.root.ids ++ final.spent).count id = if id ∈ st.inventory then 1 else 0 := by
   obtain ⟨tag, result, ran, ready⟩ := moves_safe ok choices
-  have kept := run_preserves ran
-  simp only [Frame.ready, Bool.and_eq_true, List.isEmpty_iff] at ready
-  refine ⟨tag, result, ran, ready.1, ready.2, kept.layout, ?_⟩
-  intro id
-  have counts := (kept.resources.count_eq id).trans unique.count
-  simpa only [Frame.inventory, ready.2, List.flatMap_nil, List.append_nil] using counts
+  exact ⟨tag, result, ran, (run_preserves ran).account unique ready⟩
 
 end Blood.Moves

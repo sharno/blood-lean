@@ -30,6 +30,7 @@ inductive Tree (α : Type) where
   | atom (id : α)
   /-- Partial moves retain the parent and its unaffected fields. -/
   | pair (keys : Fields) (left right : Tree α)
+deriving DecidableEq
 
 variable {α : Type}
 
@@ -59,6 +60,7 @@ structure Frame (α : Type) where
   held : List (Tree α)
   /-- Resources passed to a consuming sink, most recent batch first. -/
   spent : List α := []
+deriving DecidableEq
 
 /-- Operations at a particular place. -/
 inductive Access where
