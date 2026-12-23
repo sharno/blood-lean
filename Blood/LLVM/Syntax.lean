@@ -1,7 +1,10 @@
+import Blood.Scalar
+
 /-! Syntax of the instructions used by the first six emitted LLVM
 definitions. Target operations are independent of the checked Blood graph.
 The printer retains register names, labels, control flow and alignment. -/
 namespace Blood.LLVM
+open Blood.Scalar
 
 /-- A local SSA name, with the percent sign supplied by the printer. -/
 structure Reg where
@@ -120,16 +123,6 @@ structure Block where
   code : List Inst
   /-- Control transfer. -/
   term : Term
-deriving DecidableEq
-
-/-- The exact argument conventions of the six definitions. -/
-inductive ABI where
-  /-- One i64. -/
-  | unary
-  /-- Two i64s. -/
-  | binary
-  /-- A readonly slice and a word index. -/
-  | slice
 deriving DecidableEq
 
 /-- Additional function attributes present in the emitted examples. -/

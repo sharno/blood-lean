@@ -3,3 +3,4 @@ import Blood.Compiler.Machine
 import Blood.Compiler.Return
 import Blood.Compiler.Exits
 import Blood.LLVM.Eval
+import Blood.Scalar.Translation

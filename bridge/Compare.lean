@@ -1,5 +1,6 @@
 import Blood.Compiler.Machine
 import Tests.Fixtures
+import Tests.SourceText
 import Lean.Data.Json
 
 /-! See bridge/README.md for the command. Expected results
@@ -112,7 +113,11 @@ private def agrees (want : Expected) (got : ObservationRow) : Bool :=
 private def comparison (compiler : String) (dir : System.FilePath) : IO Unit := do
   let lines := (← IO.FS.readFile "bridge/lean_export_tests.blood").splitOn "\n"
   let rows := lines.map (·.trimAscii.toString)
-  let definitions ← IO.ofExcept ((cases.map Case.name).eraseDups.mapM (source rows))
+  let definitions ← Blood.Scalar.Sample.definitions.mapM fun f => do
+    let actual ← IO.ofExcept (source rows f.name)
+    unless actual == f.probe do
+      throw (IO.userError s!"compiler probe differs from the proved source for {f.name}")
+    pure actual
   let trials ← IO.ofExcept (cases.mapIdxM trial)
   let tests := trials.map (·.2.1)
   let traps := trials.countP (fun t => match t.2.2 with | .trap _ => true | .normal _ => false)

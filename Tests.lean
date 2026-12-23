@@ -10,7 +10,7 @@ import Tests.CompilerMachine
 import Tests.CompilerLink
 import Tests.CompilerCalls
 import Tests.CompilerExits
-import Tests.LLVMProof
+import Tests.Translation
 
 namespace Blood.Tests
 

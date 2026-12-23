@@ -2,6 +2,7 @@ import Tests.LLVMText
 import Blood.LLVM.Eval
 
 namespace Blood.LLVM.Sample
+open Blood.Scalar
 
 set_option maxRecDepth 8192
 set_option maxHeartbeats 800000

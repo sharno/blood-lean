@@ -5,25 +5,7 @@ a missing label, a failed assumption, division by zero or an excessive
 shift count yields no answer. The only way to observe a Blood trap is
 to execute the corresponding runtime call. -/
 namespace Blood.LLVM
-
-/-- The machine width of every word in this subset. -/
-abbrev U64 := Fin (2^64)
-
-/-- The caller supplies a live, contiguous, readonly allocation of aligned
-words. Its byte length fits an LLVM signed 64-bit pointer offset. -/
-structure Slice where
-  /-- Logical word count. -/
-  size : Nat
-  /-- Room for pointer arithmetic including the one-past address. -/
-  extent : size * 8 < 2^63
-  /-- Only elements with an actual bound are readable. -/
-  read : Fin size → U64
-
-/-- Arguments indexed by the signature of the target definition. -/
-def Inputs : ABI → Type
-  | .unary => U64
-  | .binary => U64 × U64
-  | .slice => Slice × U64
+open Blood.Scalar
 
 /-- A value or an actual runtime trap. Undefined behavior and fuel exhaustion
 have no answer and therefore cannot satisfy a value or trap theorem. -/

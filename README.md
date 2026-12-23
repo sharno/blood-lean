@@ -239,7 +239,25 @@ arms of a comparison, checked and wrapping arithmetic, and indexed reads
 and writes. This concrete layer covers unit, Bool and u64 payloads. The
 ownership pass also handles the resource and loan graphs described above.
 
-## Emitted LLVM
+## Source through emitted LLVM
+
+[`validated`](Tests/Translation.lean) proves that **every input to each of
+six functions** has the same return value or specific trap in three places.
+
+1. A [typed source expression](Blood/Scalar/Source.lean) with checked or
+   wrapping arithmetic.
+2. The actual [checked graph](Tests/GraphResults.lean) exported from the
+   compiler's closed probe. Every graph also passes the ownership and type
+   checkers.
+3. The [emitted LLVM definition](Tests/LLVMProof.lean) under the target
+   semantics below.
+
+[`exact_source`](Tests/SourceText.lean) checks the six bodies and annotations
+against the package source. The surrounding driver is literal text.
+The native comparison checks that the compiler probe uses the same
+definitions without the public export annotation. The probe and executable
+are separate compilations. These proofs validate their selected outputs.
+Proving the compiler algorithm correct for arbitrary programs remains open.
 
 [Six internal definitions](bridge/ir/functions.ll) come from compiling
 [this package](bridge/ir/input/functions.blood) at the pinned Blood revision.
