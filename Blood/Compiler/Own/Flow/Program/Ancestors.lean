@@ -67,7 +67,7 @@ def answer (run : Outcome (Environment Value parentScope) Bool) : Option Bool :=
   match ← run with
   | (.normal, _) => return false
   | (.returned b, _) => return b
-  | (.skip, _) | (.stop, _) => none
+  | (.skip, _) | (.stop, _) | (.yielded _, _) => none
 
 theorem scan_eq (ok : Classifies lib) (t : Test) (d : Domains)
     (i : Id) (fuel n : Nat) (atId : Option Id) :

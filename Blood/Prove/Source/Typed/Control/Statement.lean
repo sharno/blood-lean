@@ -75,6 +75,13 @@ inductive Stmt (A : Actions L) (r : Option L.Kind) : L.Scope → Type where
   | next {Γ} : Stmt A r Γ
   /-- Leave the nearest loop without yielding a value. -/
   | stop {Γ} : Stmt A r Γ
+  /-- A break supplying a value of the routine's result type. -/
+  | yieldValue {Γ k} (typed : r = some k) (value : Term L Γ k) : Stmt A r Γ
+  /-- Bind a value loop whose result type agrees with the function's. -/
+  | bindLoop {Γ k} (typed : r = some k) (name : String) (note : Annotation)
+      (loopBody : Stmt A r Γ) (tail : Stmt A r ((name, k) :: Γ)) : Stmt A r Γ
+  /-- A value loop in tail position. -/
+  | loopResult {Γ k} (typed : r = some k) (loopBody : Stmt A r Γ) : Stmt A r Γ
   /-- Bind an immutable expression's result. -/
   | bind {Γ k} (name : String) (note : Annotation) (value : Term L Γ k)
       (tail : Stmt A r ((name, k) :: Γ)) : Stmt A r Γ
@@ -152,6 +159,10 @@ def Stmt.erase {Γ : L.Scope} : Stmt A r Γ → Surface.Expr
   | .discardOrBreak op => .discardOrBreak (A.erase op)
   | .next => .next
   | .stop => .breakWith .skip
+  | .yieldValue _ x => .breakWith x.erase
+  | @Stmt.bindLoop _ _ _ _ k _ name note body tail =>
+    .bind name (note.apply (L.spell k)) (.forever body.erase) tail.erase
+  | .loopResult _ body => .forever body.erase
   | @Stmt.bind _ _ _ _ k name note value tail =>
     .bind name (note.apply (L.spell k)) value.erase tail.erase
   | @Stmt.bindOrReturn _ _ _ _ _ b _ name note _ _ value fallback tail =>

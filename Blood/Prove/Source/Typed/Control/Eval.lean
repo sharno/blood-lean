@@ -44,6 +44,18 @@ def Stmt.run (M : Runtime A) (fuel : Nat) {Γ : L.Scope} :
     return (if M.test present then .normal else .stop, post)
   | .next, env => some (.skip, env)
   | .stop, env => some (.stop, env)
+  | .yieldValue h x, env => do return (.yielded (inject M h (← x.eval M.toMeaning env)), env)
+  | .bindLoop h _ _ loopBody tail, env => do
+    match ← repeatValue (loopBody.run M fuel) fuel env with
+    | (.yielded x, post) =>
+      let value : Output M.Value (some _) := h ▸ x
+      unbind (tail.run M fuel (value, post))
+    | (.returned x, post) => return (.returned x, post)
+    | (.normal, _) | (.skip, _) | (.stop, _) => none
+  | .loopResult _ loopBody, env => do
+    match ← repeatValue (loopBody.run M fuel) fuel env with
+    | (.yielded x, post) | (.returned x, post) => return (.returned x, post)
+    | (.normal, _) | (.skip, _) | (.stop, _) => none
   | .bind _ _ value tail, env => do
     let x ← value.eval M.toMeaning env
     unbind (tail.run M fuel (x, env))
@@ -200,7 +212,7 @@ def Routine.exec (fn : Routine A Γ none) (M : Runtime A) (fuel : Nat) (env : M.
     Option (M.Env Γ) := do
   match ← fn.body.run M fuel env with
   | (.normal, post) | (.returned (), post) => return post
-  | (.skip, _) | (.stop, _) => none
+  | (.skip, _) | (.stop, _) | (.yielded _, _) => none
 
 /-- Run a procedure only after checking all source tokens via the parser. -/
 def Routine.execute (fn : Routine A Γ none) (text : String) (M : Runtime A)

@@ -44,6 +44,9 @@ import Blood.Compiler.Own.Numbers.Mode
 import Blood.Compiler.Own.Numbers.Continuity
 import Blood.Compiler.BIR.Stores.Alignment
 import Blood.Compiler.Infer.Trail.Execute
+import Blood.Compiler.Infer.Find.Execute
+import Blood.Compiler.Infer.Resolve.Execute
+import Blood.Compiler.Infer.Resolve.Fixed
 import Blood.Compiler.Types.Exact
 import Blood.Compiler.Types.Matrix
 import Blood.Compiler.Types.Inline

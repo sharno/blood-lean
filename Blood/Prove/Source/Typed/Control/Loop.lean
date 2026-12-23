@@ -11,6 +11,8 @@ inductive Exit (α : Type) where
   | skip
   /-- End the nearest loop. -/
   | stop
+  /-- Supply a result to the nearest value-producing loop. -/
+  | yielded (value : α)
   /-- Leave the entire routine. -/
   | returned (value : α)
 deriving DecidableEq
@@ -30,6 +32,7 @@ def thenDo (run : Outcome σ α) (next : σ → Outcome σ α) : Option (Exit α
   | (.normal, s) => next s
   | (.skip, s) => return (.skip, s)
   | (.stop, s) => return (.stop, s)
+  | (.yielded v, s) => return (.yielded v, s)
   | (.returned v, s) => return (.returned v, s)
 
 /-- The loop owns stop and skip. A return always propagates. -/
@@ -37,7 +40,40 @@ def resume (run : Outcome σ α) (next : σ → Outcome σ α) : Option (Exit α
   match ← run with
   | (.normal, s) | (.skip, s) => next s
   | (.stop, s) => return (.normal, s)
+  | (.yielded _, _) => none
   | (.returned v, s) => return (.returned v, s)
+
+/-- A value loop consumes at most one budget unit per body visit. A
+function return crosses the loop without entering its continuation.
+A bare break cannot supply a result. -/
+def repeatValue (body : σ → Outcome σ α) : Nat → σ → Option (Exit α × σ)
+  | 0, _ => none
+  | n + 1, s => do
+    match ← body s with
+    | (.normal, t) | (.skip, t) => repeatValue body n t
+    | (.yielded v, t) => return (.yielded v, t)
+    | (.returned v, t) => return (.returned v, t)
+    | (.stop, _) => none
+
+/-- Giving a value loop more iterations cannot change its first result. -/
+theorem repeatValue_mono {body : σ → Outcome σ α} {n m : Nat} {s : σ}
+    {out : Exit α × σ} (le : n ≤ m) (ok : repeatValue body n s = some out) :
+    repeatValue body m s = some out := by
+  induction n generalizing m s with
+  | zero => contradiction
+  | succ n ih =>
+    cases m with
+    | zero => omega
+    | succ m =>
+      rw [repeatValue] at ok ⊢
+      cases step : body s with
+      | none => rw [step] at ok; contradiction
+      | some pair =>
+        rw [step] at ok
+        obtain ⟨flag, post⟩ := pair
+        cases flag with
+        | normal | skip => exact ih (s := post) (by omega) ok
+        | stop | returned | yielded => exact ok
 
 /-- Sized loops use their evaluated bounds rather than a fuel limit. -/
 def forRange (body : Nat → σ → Outcome σ α) : Nat → Nat → σ → Outcome σ α
@@ -112,6 +148,6 @@ theorem repeat_mono {test : σ → Option Bool} {body : σ → Outcome σ α}
             obtain ⟨flow, t⟩ := pair
             cases flow with
             | normal | skip => exact ih (s := t) (by omega) h
-            | stop | returned => exact h
+            | stop | returned | yielded => exact h
 
 end Blood.Prove.Source.Typed.Control

@@ -133,4 +133,23 @@ deriving DecidableEq, Repr
 /-- The initial table. -/
 def Table.empty : Table := ⟨⟨⟨[], []⟩, []⟩, []⟩
 
+/-- Variable lookup also consults two columns that never change on
+compression, binding, union or rollback. -/
+structure Arena where
+  /-- Mutable representatives, ranks and transaction journal. -/
+  table : Table
+  /-- Canonical type node minted for each variable. -/
+  tys : List TypeId
+  /-- Original expectation for each variable, including non-roots. -/
+  origins : List Origin
+deriving DecidableEq, Repr
+
+/-- Only an Infer node redirects type resolution through the variable
+table. Every other constructor is a concrete head, even a view. -/
+def variableOf : Ty → Option Var
+  | .infer v => some ⟨v⟩
+  | .unit | .never | .bool | .int .. | .float _ | .text | .named .. | .param _
+  | .slice _ | .array .. | .tuple _ | .simd .. | .buf _ | .fn .. | .closure ..
+  | .view _ | .mut _ | .variant .. => none
+
 end Blood.Compiler.Infer

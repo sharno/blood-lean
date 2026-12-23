@@ -271,6 +271,7 @@ sed -n '155,179p' "$work/compiler/own/flow/step.blood" | cmp bridge/upstream/flo
 sed -n '1074,1088p' "$work/compiler/bir/types.blood" | cmp bridge/upstream/bir_place_ty.blood -
 sed -n '96p' "$work/compiler/prove/verify_bir_own.blood" | cmp bridge/upstream/bir_own_fail.blood -
 sed -n '151,183p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream/infer_trail.blood -
+sed -n '198,269p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream/infer_find.blood -
 sed -n '581p;2683,2685p;10418,10424p' "$work/compiler/prove/verify_bir_own.blood" | cmp bridge/upstream/bir_store_guard.blood -
 sed -n '107,154p' "$work/compiler/own/flow/sources.blood" | cmp bridge/upstream/flow_sources.blood -
 sed -n '270,289p' "$work/compiler/own/flow.blood" | cmp bridge/upstream/flow_formals.blood -

@@ -33,6 +33,8 @@ import Tests.Vacancies.Examples
 import Tests.Numbers.Controls
 import Tests.BIR.Stores.Controls
 import Tests.Infer.TrailCases
+import Tests.Infer.Resolve
+import Tests.Infer.Loops
 import Tests.Types.Replay
 import Tests.Types.Walk
 import Tests.Types.Views

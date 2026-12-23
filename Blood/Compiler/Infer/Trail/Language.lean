@@ -21,6 +21,18 @@ inductive Kind where
   | mark
   /-- Inference table. -/
   | table
+  /-- Inference table including its read-only name and origin columns. -/
+  | arena
+  /-- Index in the variable namespace. -/
+  | uvar
+  /-- Index in the type arena. -/
+  | ty
+  /-- Source of a constraint. -/
+  | origin
+  /-- One type description. -/
+  | node
+  /-- The separate body type table. -/
+  | types
   /-- Typed vector, in the order read by Blood. -/
   | vec (item : Kind)
 deriving DecidableEq
@@ -33,7 +45,12 @@ def spell : Kind → Surface.Ty
   | .slot => .named "InferState"
   | .undo => .named "InferUndo"
   | .mark => .named "InferMark"
-  | .table => .named "InferTable"
+  | .table | .arena => .named "InferTable"
+  | .uvar => .named "blood.UVarId"
+  | .ty => .named "blood.TyId"
+  | .origin => .named "ExpectOrigin"
+  | .node => .named "blood.TyNode"
+  | .types => .named "blood.Types"
   | .vec k => .app "Vec" (spell k)
 
 /-- Runtime values keep undo entries and returned marks distinct. -/
@@ -45,6 +62,12 @@ abbrev Value : Kind → Type
   | .undo => Undo
   | .mark => Mark
   | .table => Table
+  | .arena => Arena
+  | .uvar => Var
+  | .ty => TypeId
+  | .origin => Origin
+  | .node => Ty
+  | .types => List Ty
   | .vec k => List (Value k)
 
 /-- Vector fields, shared by reads, pushes, truncations and stores. -/
@@ -88,6 +111,10 @@ inductive Const : Kind → Type where
   | zero : Const .size
   /-- One-based subtraction. -/
   | one : Const .size
+  /-- Explicit u64 suffix in the lookup loops. -/
+  | zero64 : Const .size
+  /-- Explicitly sized decrement. -/
+  | one64 : Const .size
 
 /-- Field and method reads. -/
 inductive Unary : Kind → Kind → Type where
@@ -103,6 +130,20 @@ inductive Unary : Kind → Kind → Type where
   | slot : Unary .undo .slot
   /-- Prior rank. -/
   | rank : Unary .undo .rank
+  /-- Convert a variable ordinal to an index. -/
+  | varIndex : Unary .uvar .size
+  /-- Convert a type ordinal to an index. -/
+  | tyIndex : Unary .ty .size
+  /-- Construct the direct link during compression. -/
+  | link : Unary .uvar .slot
+  /-- Slot field of the larger table projection. -/
+  | slots : Unary .arena (.vec .slot)
+  /-- Interned type ids. -/
+  | tys : Unary .arena (.vec .ty)
+  /-- Expectation origins. -/
+  | origins : Unary .arena (.vec .origin)
+  /-- The type node vector. -/
+  | nodes : Unary .types (.vec .node)
 
 /-- Vector lookup and index arithmetic. -/
 inductive Binary : Kind → Kind → Kind → Type where
@@ -116,9 +157,35 @@ inductive Binary : Kind → Kind → Kind → Type where
   | gt : Binary .size .size .bool
   /-- Subtraction allowed only with sufficient length. -/
   | sub : Binary .size .size .size
+  /-- Lookup limit. -/
+  | ge : Binary .size .size .bool
+  /-- Finite hop count in resolve. -/
+  | add : Binary .size .size .size
+  /-- Test whether the root has been reached. -/
+  | same : Binary .uvar .uvar .bool
+  /-- Only update indirect parents. -/
+  | different : Binary .uvar .uvar .bool
 
 /-- Parameters and local bindings, in lexical order. -/
 abbrev Scope := List (String × Kind)
+
+/-- The ordered alternatives used by the two lookup loops. -/
+inductive Pattern : Kind → Scope → Type where
+  /-- Follow a parent. -/
+  | parent : Pattern .slot [("parent", .uvar)]
+  /-- A representative. -/
+  | root : Pattern .slot []
+  /-- A concrete type binding. -/
+  | bound : Pattern .slot [("ty", .ty)]
+  /-- Missing concrete binding, including malformed links. -/
+  | unassigned : Pattern .slot []
+  /-- Inference variable stored in a type node. -/
+  | infer : Pattern .node [("var", .uvar)]
+  /-- Last alternative in the type-node match. -/
+  | anyNode : Pattern .node []
+
+/-- A constructor with all its payload fields ignored. -/
+def ignoreFields (name : String) : Expr := .record (.field (.var "InferState") name) .rest
 
 /-- Record constructors. Each field has a unique type and source name. -/
 inductive Make : Scope → Kind → Type where
@@ -147,11 +214,20 @@ abbrev language : Language where
   Call := Make
   name := Make.name
   recordHead := fun op => some (.var op.name)
-  Pattern := fun _ _ => Empty
-  pattern := Empty.elim
+  Pattern := Pattern
+  pattern := fun
+    | .parent => .record (.field (.var "InferState") "Link") (.cons "parent" (.var "parent") .nil)
+    | .root => .binary .bitOr (ignoreFields "Unbound") (ignoreFields "Bound")
+    | .bound => .record (.field (.var "InferState") "Bound") (.cons "ty" (.var "ty") .nil)
+    | .unassigned => .binary .bitOr (ignoreFields "Unbound") (ignoreFields "Link")
+    | .infer => .record (.field (.field (.var "blood") "TyNode") "Infer")
+        (.cons "var" (.var "var") .nil)
+    | .anyNode => .var "_"
   constant := fun
     | .zero => .number "0"
     | .one => .number "1"
+    | .zero64 => .number "0u64"
+    | .one64 => .number "1u64"
   unary := fun
     | .column c, x => .field x c.name
     | .len, x => .call (.field x "len") .nil
@@ -159,12 +235,23 @@ abbrev language : Language where
     | .index, x => .field x "index"
     | .slot, x => .field x "slot"
     | .rank, x => .field x "rank"
+    | .varIndex, x | .tyIndex, x =>
+      .call (.field (.field (.var "blood") "Ordinal") "index") (.cons x .nil)
+    | .link, x => .record (.field (.var "InferState") "Link") (.cons "parent" x .nil)
+    | .slots, x => .field x "slots"
+    | .tys, x => .field x "tys"
+    | .origins, x => .field x "origins"
+    | .nodes, x => .field x "nodes"
   binary := fun
     | .get, x, y => .index x y
     | .eq, x, y => .binary .eq x y
     | .ne, x, y => .binary .ne x y
     | .gt, x, y => .binary .gt x y
     | .sub, x, y => .binary .sub x y
+    | .ge, x, y => .binary .ge x y
+    | .add, x, y => .binary .add x y
+    | .same, x, y => .binary .eq x y
+    | .different, x, y => .binary .ne x y
 
 /-- Terms in the inference vocabulary. -/
 abbrev Term := Prove.Source.Typed.Term language

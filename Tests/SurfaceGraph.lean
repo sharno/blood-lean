@@ -91,4 +91,10 @@ example : parseExpr "if a && op is Store { place } && place.valid() { f()? }" =
       (.call (.field (.var "place") "valid") .nil)) (.propagate (.call (.var "f") .nil)) .skip) :=
   by decide +kernel
 
+example : parse "priv fn f() -> u64 { let n = loop { match x { A => break y, B => continue } }; n }" =
+    some ⟨.priv, "f", [], .named "u64", .bind "n" none (.forever (.casesOf (.var "x")
+      (.cons (.var "A") (.breakWith (.var "y")) (.cons (.var "B") .next .nil)))) (.var "n")⟩ :=
+  by decide +kernel
+example : parse "priv fn f() { let n = loop { break y }" = none := by decide +kernel
+
 end Blood.Surface.Tests

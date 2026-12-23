@@ -1,0 +1,72 @@
+pub fn InferTable.ty_of(inf: InferTable, var: blood.UVarId) -> blood.TyId { inf.tys[blood.Ordinal.index(var)] }
+
+/// Union-find root lookup with iterative two-pass path compression. Under an open mark the walk is
+/// read-only (a probe that rolls back would throw the compressed parents away); with no mark open
+/// it shortens the chain in place and records no undo entry, which no rollback can reach. A
+/// well-formed forest visits each slot once, so one hop per row bounds both passes: a `Link` cycle
+/// or a parent outside the table stops on the last index it reached rather than spinning or trapping.
+pub fn InferTable.find(mut inf: InferTable, var: blood.UVarId) -> blood.UVarId {
+    let rows = inf.slots.len()
+    let hops = rows
+    let cur = var
+    let root = loop {
+        let i = blood.Ordinal.index(cur)
+        if i >= rows || hops == 0u64 { break cur }
+        hops = hops - 1u64
+        match inf.slots[i] {
+            InferState.Link { parent } => { cur = parent; continue }
+            InferState.Unbound { .. } | InferState.Bound { .. } => break cur
+        }
+    }
+    if inf.marks.len() != 0 { return root }
+    let left = rows
+    let walk = var
+    loop {
+        let w = blood.Ordinal.index(walk)
+        if walk == root || w >= rows || left == 0u64 { break }
+        left = left - 1u64
+        match inf.slots[w] {
+            InferState.Link { parent } => {
+                if parent != root { inf.slots[w] = InferState.Link { parent: root } }
+                walk = parent
+                continue
+            }
+            InferState.Unbound { .. } | InferState.Bound { .. } => break
+        }
+    }
+    root
+}
+
+/// Original expectation provenance recorded when `var` was minted (survives link/bind).
+pub fn InferTable.origin_of(inf: InferTable, var: blood.UVarId) -> ExpectOrigin {
+    inf.origins[blood.Ordinal.index(var)]
+}
+
+/// Follow `Link` and `Bound` chains to the canonical unbound `Infer` handle or concrete head: a
+/// union-find chain visits each variable's root once and a bound type walks down the arena, so one
+/// hop per row bounds the walk. A malformed or cyclic table stops on the last row it reached
+/// instead of trapping out of bounds or spinning.
+pub fn InferTable.resolve(mut inf: InferTable, types: blood.Types, id: blood.TyId) -> blood.TyId {
+    let rows = types.nodes.len()
+    let hops = rows + inf.slots.len()
+    let cur = id
+    loop {
+        let i = blood.Ordinal.index(cur)
+        if i >= rows || hops == 0u64 { break cur }
+        hops = hops - 1u64
+        match types.nodes[i] {
+            blood.TyNode.Infer { var } => {
+                let root = InferTable.find(mut inf, var)
+                let r = blood.Ordinal.index(root)
+                // `find` bounds its answer by the slot table; a variable with no interned `Infer` row
+                // (`tys` shorter than the slots) has no canonical id to answer, so the id stands.
+                if r >= inf.slots.len() || r >= inf.tys.len() { break cur }
+                match inf.slots[r] {
+                    InferState.Bound { ty } => { cur = ty; continue }
+                    InferState.Unbound { .. } | InferState.Link { .. } => break inf.tys[r]
+                }
+            }
+            _ => break cur
+        }
+    }
+}

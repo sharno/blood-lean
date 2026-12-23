@@ -637,6 +637,22 @@ exact number of iterations as the number of saved writes since the mark.
 The transaction theorem concerns these mutable columns. It assumes a
 well-scoped caller and does not undo the allocation of fresh variables.
 
+[`compression`](Tests/Infer/Find.lean) checks both passes of the parsed
+`find` against an arbitrary forest. With no open mark it redirects
+exactly the visited links to their representative. With an open mark
+it leaves the table untouched. All classes, ranks, marks and saved rows
+survive. The implementation correspondence also covers dangling links
+and cycles, using the same row-count limit as Blood.
+
+[`canonical`](Tests/Infer/Resolve.lean) links the parsed `resolve` loop
+to this lookup. Given a [valid table](Blood/Compiler/Infer/Resolve/Invariant.lean),
+an in-range input and a hop limit that fits in `u64`, it returns the
+unique concrete head or canonical unbound variable. Resolving that
+result again leaves both the ID and the entire post-state unchanged.
+Children of a concrete head may still contain unresolved variables.
+The separate correspondence theorem `resolve_eq` needs only the size
+bound, including for malformed tables.
+
 ### Place overlap and hole identity
 
 The [shared rule](Blood/Compiler/Overlap/Specification.lean) distinguishes

@@ -165,6 +165,9 @@ private def forLoop (sub : Rules) (name : String) : Parser Expr := fun input => 
   | _ => none
 
 private def primary (sub : Rules) (pos : Position) : Parser Expr
+  | .word "loop" :: .punct '{' :: inside => do
+    let (body, rest) ← sub.block inside
+    return (.forever body, rest)
   | .word "fail" :: rest => do
     let (value, tail) ← sub.expr pos 0 rest
     return (.raise value, tail)
@@ -362,6 +365,12 @@ private def arms (sub : Rules) : Parser Arms
       | _ => none
     let (value, more) ← match start body with
       | .punct '{' :: rest => sub.block rest
+      | .word "break" :: rest@(.punct '}' :: _)
+      | .word "break" :: rest@(.punct ',' :: _) => some (.breakWith .skip, rest)
+      | .word "break" :: rest => do
+        let (value, tail) ← sub.expr .value 0 rest
+        pure (Expr.breakWith value, tail)
+      | .word "continue" :: rest => some (.next, rest)
       | .word "return" :: rest => do
         let (value, tail) ← sub.expr .value 0 rest
         pure (Expr.leave value, tail)
