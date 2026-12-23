@@ -390,7 +390,16 @@ also characterizes a loss of precision. If both checked weight computations
 fail, the solver skips both sides. For singleton zero inputs and offsets
 `i64.MAX` and `-1`, the inclusive test detects a conflict while the strict
 test returns `Same`. [Lean](Tests/Constraints.lean) and [Blood](bridge/constraints_tests.blood)
-check this case.
+check this case. Reported in [Blood #1751](https://github.com/anomalyco/blood/issues/1751).
+
+[`Scales.signed_forward` and `signed_backward`](Tests/Kernel/ScaleReverse.lean)
+extend the closed proof to 38 functions. They prove that both signed
+forms of a scaled inequality preserve every feasible pair and only
+return strictly smaller valid replacements. The [forward calculation](Blood/Prove/Stamped/ForwardSigned.lean)
+divides a widened sum before converting back to a signed word.
+The [reverse calculation](Blood/Prove/Stamped/ReverseSigned.lean)
+compares against the high endpoint before converting. Rounding up
+can require exactly `2^63`, which cannot be represented as an `i64`.
 
 ## Checking compiler output
 

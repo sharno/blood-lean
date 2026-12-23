@@ -1,4 +1,5 @@
 import Blood.Prove.Stamped.Offset
+import Blood.Prove.Stamped.ReverseSigned
 
 namespace Blood.Prove.Stamped.Tests
 
@@ -29,5 +30,23 @@ example : refineOffsets zero Int64.maxValue zero 0 .strict = .conflict := by dec
 example : refineOffsets zero Int64.maxValue zero (-1) .inclusive = .conflict := by decide
 example : refineOffsets zero Int64.maxValue zero (-1) .strict = .same := by decide
 example : refineOffsets zero Int64.maxValue zero (-2) .inclusive = .same := by decide
+
+private def positives := Span.signed 64 0 Int64.maxValue
+private def short := Span.signed 8 3 90
+private def other := Span.signed 16 0 41
+
+example : forwardI positives 3 top Int64.maxValue =
+    some (.narrowed (some (.signed 64 0 6148914691236517204)) none) := by decide
+example : forwardI positives 2 top Int64.maxValue = some .same := by decide
+example : backwardI positives 2 top Int64.minValue = some .conflict := by decide
+example : backwardI positives 2 top (-Int64.maxValue) =
+    some (.narrowed (some top) none) := by decide
+example : forwardI short 3 other (-4) =
+    some (.narrowed (some (.signed 8 3 12)) (some (.signed 16 13 41))) := by decide
+example : backwardI short 3 other (-4) = some .same := by decide
+example : forwardI short 1 other (-100) = some .same := by decide
+example : forwardI short 3 other (-42) = some .conflict := by decide
+example : backwardI (.signed 8 1 18) 3 (.signed 8 5 90) (-4) =
+    some (.narrowed (some (.signed 8 3 18)) (some (.signed 8 5 50))) := by decide
 
 end Blood.Prove.Stamped.Tests

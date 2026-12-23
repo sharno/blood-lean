@@ -35,3 +35,31 @@ test "observe strict and inclusive checks" {
     assert tighten_spans(zero, hi, zero, 0, .Strict) is .Conflict
     assert tighten_spans(zero, hi, zero, -2, .Inclusive) is .Same
 }
+
+test "scaled signed comparison recovers wide numerators before narrowing" {
+    let max = std.i64.MAX
+    let all = Span.Signed { bits: 64u8, lo: 0, hi: max }
+    let high = Span.Signed { bits: 64u8, lo: max, hi: max }
+    let down = Span.Signed { bits: 64u8, lo: 0, hi: 6148914691236517204 }
+    assert tighten_scaled_signed(all, 3, high, max) is .Narrowed { a: .Some(x), b: .None } && x == down
+    assert tighten_scaled_signed(all, 2, high, max) is .Same
+    assert tighten_le_scaled_signed(all, 2, high, std.i64.MIN) is .Conflict
+    assert tighten_le_scaled_signed(all, 2, high, -max) is .Narrowed { a: .Some(x), b: .None } && x == high
+}
+
+test "scaled signed updates respect the direction and widths" {
+    let a = Span.Signed { bits: 8u8, lo: 3, hi: 90 }
+    let b = Span.Signed { bits: 16u8, lo: 0, hi: 41 }
+    let l = Span.Signed { bits: 8u8, lo: 3, hi: 12 }
+    let r = Span.Signed { bits: 16u8, lo: 13, hi: 41 }
+    assert tighten_scaled_signed(a, 3, b, -4) is .Narrowed { a: .Some(x), b: .Some(y) } && x == l && y == r
+    assert tighten_le_scaled_signed(a, 3, b, -4) is .Same
+    assert tighten_scaled_signed(a, 1, b, -100) is .Same
+    assert tighten_scaled_signed(a, 3, b, -42) is .Conflict
+    let p = Span.Signed { bits: 8u8, lo: 1, hi: 18 }
+    let q = Span.Signed { bits: 8u8, lo: 5, hi: 90 }
+    let low = Span.Signed { bits: 8u8, lo: 3, hi: 18 }
+    let high = Span.Signed { bits: 8u8, lo: 5, hi: 50 }
+    let result = tighten_le_scaled_signed(p, 3, q, -4)
+    assert result is .Narrowed { a: .Some(x), b: .Some(y) } && x == low && y == high
+}
