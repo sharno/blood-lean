@@ -28,7 +28,7 @@ def Body.layoutOK (b : Body) : Bool :=
 def Body.initialCell {α : Type} (b : Body) (labels : Place → α) (p : Place) : Cell α :=
   match b.typeOf p with
   | some (.view _) => .loan (.held p)
-  | some (.named ..) | some .text => .owner (labels p)
+  | some (.named ..) | some (.array ..) | some .text => .owner (labels p)
   | some .unit | some .bool | some (.int ..) => .bits
   | none | some .never | some (.slice _) | some (.mut _) => .hole
 
@@ -67,10 +67,23 @@ def Source.matchesLoan (claim : Source) (lender : Lender) : Bool :=
     p.root == .local i && fields steps == fields p.steps && (fields steps).isSome
   | .held .., .storage _ | .storage .., .held _ => false
 
-/-- A borrow must be accounted for by a successful result's shared root slot. -/
-def Body.listed (b : Body) (lender : Lender) : Bool :=
+/-- An origin has to occur in the row of the exact output slot. -/
+def Body.listedAt (b : Body) (path : List (Step Unit)) (lender : Lender) : Bool :=
   (b.origins[0]?).any fun rows => rows.any fun row =>
-    row.output.isEmpty && row.kind == .view && row.sources.any (·.matchesLoan lender)
+    row.output == path && row.kind == .view && row.sources.any (·.matchesLoan lender)
+
+/-- Output rows distinguish record fields but abstract array indices. -/
+def Shape.output (shape : Shape) (index : Nat) : List (Step Unit) :=
+  match shape with
+  | .record .. => [.field index]
+  | .array => [.element]
+
+/-- Check that the package shape agrees with the result declaration. -/
+def Shape.fits (shape : Shape) (size : Nat) (ty : Ty) : Bool :=
+  match shape, ty with
+  | .record _ fields, .named .. => fields.length == size
+  | .array, .array n _ => size == n
+  | .record .., _ | .array, _ => false
 
 /-- A direct borrow must refer to storage retained by the caller. A forwarded
 loan comes from an incoming view and keeps its own external provenance. -/
@@ -78,12 +91,19 @@ def Body.survives (b : Body) (s : Store Unit) : Lender → Bool
   | .storage p => decide (p ∈ b.parameters) && (Store.fetch p s).isSome
   | .held p => decide (p ∈ b.parameters) && b.input.lookup p == some (.loan (.held p))
 
-/-- The output operand must be a scalar of scalar type or a verified view. -/
+/-- Each output view has its own origin obligation. -/
+def Body.loanOK (b : Body) (s : Store Unit) (path : List (Step Unit)) (l : Lender) : Bool :=
+  b.listedAt path l && b.survives s l
+
+/-- Check the complete output operand, including every contained view. -/
 def Body.outputOK (b : Body) (term : Term) (s : Store Unit) : Bool :=
   match term with
   | .ret t =>
     match b.types[b.result]?, Store.fetch (temp t) s with
-    | some (.view _), some (.loan lender) => b.listed lender && b.survives s lender
+    | some (.view _), some (.loan lender) => b.loanOK s [] lender
+    | some ty, some (.package shape sources) =>
+      shape.fits sources.length ty &&
+        sources.zipIdx.all fun (l, i) => b.loanOK s (shape.output i) l
     | some ty, some .bits => ty.bits
     | none, _ | some _, none | some _, some .hole | some _, some (.owner _) |
       some _, some (.loan _) => false

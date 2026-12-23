@@ -57,7 +57,18 @@ func render(transcript string) ([]byte, error) {
 		return nil, fmt.Errorf("missing export rows in compiler output\n%s", transcript)
 	}
 	fmt.Fprintln(&out, "\n/-- All bodies produced by the compiler test. -/\ndef bodies : List Body :=")
-	fmt.Fprintf(&out, "  [%s]\n\nend Blood.Compiler.Fixtures\n", strings.Join(names, ", "))
+	out.WriteString("  [")
+	for i, name := range names {
+		switch {
+		case i == 0:
+		case i%6 == 0:
+			out.WriteString(",\n   ")
+		default:
+			out.WriteString(", ")
+		}
+		out.WriteString(name)
+	}
+	out.WriteString("]\n\nend Blood.Compiler.Fixtures\n")
 	return out.Bytes(), nil
 }
 

@@ -102,8 +102,63 @@ def countdown : Body :=
     []⟩, .move, .take⟩], .ret 6⟩], [[⟨0, [.field 1]⟩], [⟨1, []⟩]], [[⟨0, [.field 1]⟩], []],
     [[]]⟩
 
+/-- Checked body for heldText. -/
+def heldText : Body :=
+  ⟨[.unit, .named [0] false [], .text, .view 2], [⟨1, .field 0, 3⟩], [.view], [1], [3], 3, 0,
+    [⟨[.read 0 ⟨⟨.local 0, [.field 0]⟩, .value, .copy⟩], .ret 0⟩], [[⟨0, [.field 0]⟩]], [[]],
+    [[⟨[], .view, [.held 0 [.field 0]]⟩]]⟩
+
+/-- Checked body for heldToken. -/
+def heldToken : Body :=
+  ⟨[.unit, .named [0] false [], .named [1] false [], .view 2], [⟨1, .field 0, 3⟩], [.view], [1],
+    [3], 3, 0, [⟨[.read 0 ⟨⟨.local 0, [.field 0]⟩, .value, .copy⟩], .ret 0⟩], [[⟨0,
+    [.field 0]⟩]], [[]], [[⟨[], .view, [.held 0 [.field 0]]⟩]]⟩
+
+/-- Checked body for wrapText. -/
+def wrapText : Body :=
+  ⟨[.unit, .text, .named [0] false [], .view 1, .int false 64], [], [.view], [1], [4, 1, 4, 1, 3,
+    2], 2, 0, [⟨[.pure 0 (.bits 0) [] false, .read 1 ⟨⟨.local 0, []⟩, .value, .read⟩,
+    .intrinsic 2 .len [.temp 1], .read 3 ⟨⟨.local 0, []⟩, .value, .read⟩,
+    .intrinsic 4 .slice [.temp 3, .temp 0, .temp 2], .make 5 (.record 2 [3]) [4]], .ret 5⟩],
+    [[⟨0, []⟩]], [[]], [[⟨[.field 0], .view, [.storage 0 []]⟩]]⟩
+
+/-- Checked body for twoViews. -/
+def twoViews : Body :=
+  ⟨[.unit, .text, .view 1, .named [0] false []], [], [.view, .view], [2, 2], [2, 2, 3], 3, 0,
+    [⟨[.read 0 ⟨⟨.local 1, []⟩, .value, .copy⟩, .read 1 ⟨⟨.local 0, []⟩, .value, .copy⟩,
+    .make 2 (.record 3 [2, 2]) [0, 1]], .ret 2⟩], [[⟨0, []⟩], [⟨1, []⟩]], [[], []],
+    [[⟨[.field 0], .view, [.held 1 []]⟩, ⟨[.field 1], .view, [.held 0 []]⟩]]⟩
+
+/-- Checked body for aliasViews. -/
+def aliasViews : Body :=
+  ⟨[.unit, .text, .view 1, .named [0] false []], [], [.view], [2], [2, 2, 3], 3, 0,
+    [⟨[.read 0 ⟨⟨.local 0, []⟩, .value, .copy⟩, .read 1 ⟨⟨.local 0, []⟩, .value, .copy⟩,
+    .make 2 (.record 3 [2, 2]) [0, 1]], .ret 2⟩], [[⟨0, []⟩]], [[]], [[⟨[.field 0], .view,
+    [.held 0 []]⟩, ⟨[.field 1], .view, [.held 0 []]⟩]]⟩
+
+/-- Checked body for wrapToken. -/
+def wrapToken : Body :=
+  ⟨[.unit, .named [0] false [], .named [1] false [], .view 1], [], [.view], [1], [3, 2], 2, 0,
+    [⟨[.intrinsic 0 .lend [.site ⟨⟨.local 0, []⟩, .view, .read⟩], .make 1 (.record 2 [3]) [0]],
+    .ret 1⟩], [[⟨0, []⟩]], [[]], [[⟨[.field 0], .view, [.storage 0 []]⟩]]⟩
+
+/-- Checked body for packed. -/
+def packed : Body :=
+  ⟨[.unit, .named [0] false [], .text, .view 2, .array 2 3, .int false 64], [⟨1, .field 0, 2⟩,
+    ⟨1, .field 1, 2⟩], [.view], [1], [5, 2, 5, 2, 3, 5, 2, 5, 2, 3, 4], 4, 0,
+    [⟨[.pure 0 (.bits 0) [] false, .read 1 ⟨⟨.local 0, [.field 0]⟩, .value, .read⟩,
+    .intrinsic 2 .len [.temp 1], .read 3 ⟨⟨.local 0, [.field 0]⟩, .value, .read⟩,
+    .intrinsic 4 .slice [.temp 3, .temp 0, .temp 2], .pure 5 (.bits 0) [] false,
+    .read 6 ⟨⟨.local 0, [.field 1]⟩, .value, .read⟩, .intrinsic 7 .len [.temp 6],
+    .read 8 ⟨⟨.local 0, [.field 1]⟩, .value, .read⟩, .intrinsic 9 .slice [.temp 8, .temp 5,
+    .temp 7], .make 10 .array [4, 9]], .ret 10⟩], [[⟨0, [.field 0]⟩, ⟨0, [.field 1]⟩]], [[]],
+    [[⟨[.element], .view, [.storage 0 [], .held 0 [.field 0], .held 0 [.field 1]]⟩]]⟩
+
 /-- All bodies produced by the compiler test. -/
 def bodies : List Body :=
-  [pick, choose, score, write, identity, swap, reader, getToken, getPlain, flip, selectToken, countdown]
+  [pick, choose, score, write, identity, swap,
+   reader, getToken, getPlain, flip, selectToken, countdown,
+   heldText, heldToken, wrapText, twoViews, aliasViews, wrapToken,
+   packed]
 
 end Blood.Compiler.Fixtures

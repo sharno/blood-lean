@@ -10,7 +10,7 @@ variable {α : Type}
 /-- Only an owner contributes a resource identity. -/
 def Cell.ids : Cell α → List α
   | .owner id => [id]
-  | .bits | .loan _ | .hole => []
+  | .bits | .loan _ | .package .. | .hole => []
 
 /-- The multiset of all live rights to dispose of a resource. -/
 def inventory (s : Store α) : List α := s.flatMap fun row => row.2.ids
@@ -38,6 +38,8 @@ private theorem ids_free (h : v.free = true) : v.ids = [] := by
     (v.revoke f).ids = v.ids := by
   cases v with
   | bits | hole | owner => rfl
+  | «package» shape sources =>
+    by_cases h : sources.any (Lender.affected f) <;> simp [Cell.revoke, Cell.ids, h]
   | loan l =>
     cases l with
     | held => rfl
@@ -164,6 +166,9 @@ theorem execute_conserves {op : Op} (ok : execute op s = some out) : Conserves s
   cases op with
   | read => exact read_keeps ok
   | fill => exact move_keeps ok
+  | make =>
+    obtain ⟨_, _, put⟩ := Option.bind_eq_some_iff.mp ok
+    exact put_free rfl put
   | scopeEnd => exact scope_keeps ok
   | pure =>
     rw [execute] at ok

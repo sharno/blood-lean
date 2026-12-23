@@ -14,6 +14,11 @@ inductive Lender where
   | held (place : Place)
 deriving DecidableEq
 
+/-- A write to a handle slot does not revoke what that handle points into. -/
+def Lender.affected (changed : Place → Bool) : Lender → Bool
+  | .storage p => changed p
+  | .held _ => false
+
 /-- The ownership information in one allocated location. -/
 inductive Cell (α : Type) where
   /-- No current value. -/
@@ -24,6 +29,8 @@ inductive Cell (α : Type) where
   | owner (id : α)
   /-- A shared borrow. -/
   | loan (lender : Lender)
+  /-- An aggregate consisting entirely of shared views, in field order. -/
+  | package (shape : Shape) (sources : List Lender)
 deriving DecidableEq
 
 /-- One entry per allocated place, including uninitialized temporaries. -/
@@ -34,18 +41,20 @@ variable {α : Type}
 /-- A hole cannot supply a value, even if the result would go unused. -/
 def Cell.present : Cell α → Bool
   | .hole => false
-  | .bits | .owner _ | .loan _ => true
+  | .bits | .owner _ | .loan _ | .package .. => true
 
 /-- A resource cannot be discarded by overwriting or leaving a scope. -/
 def Cell.free : Cell α → Bool
   | .owner _ => false
-  | .bits | .loan _ | .hole => true
+  | .bits | .loan _ | .package .. | .hole => true
 
 /-- Direct loans of affected storage become unusable, including across an
 immediate replacement. Forwarded loans refer to their own external lenders. -/
 def Cell.revoke (affected : Place → Bool) : Cell α → Cell α
   | .loan (.storage p) => if affected p then .hole else .loan (.storage p)
   | .loan (.held p) => .loan (.held p)
+  | .package shape sources =>
+    if sources.any (Lender.affected affected) then .hole else .package shape sources
   | .owner id => .owner id
   | .bits => .bits
   | .hole => .hole
@@ -92,6 +101,7 @@ def Store.read (site : Site) (dst : Place) (s : Store α) : Option (Store α) :=
       if site.release == .read then put dst (.loan (.storage site.place)) s else none
     | .bits => put dst .bits s
     | .loan lender => put dst (.loan lender) s
+    | .package shape sources => put dst (.package shape sources) s
     | .hole => none
 
 /-- Lexical scope exit affects every field of every listed local. -/
@@ -113,7 +123,7 @@ def Store.scopeEnd (ids : List Nat) : Store α → Option (Store α)
 def Store.bits (s : Store α) (i : Nat) : Bool :=
   (fetch (temp i) s).any fun v => match v with
   | .bits => true
-  | .loan _ | .owner _ | .hole => false
+  | .loan _ | .owner _ | .package .. | .hole => false
 
 /-- Evaluate the ownership effects of one scalar operation. -/
 def Store.compute (s : Store α) (op : Scalar) (args : List Arg) : Bool :=
@@ -131,21 +141,30 @@ def Store.primitive (s : Store α) (op : Intrinsic) (args : List Arg) : Option (
   | .len, [.temp t] =>
     match fetch (temp t) s with
     | some (.owner _) | some (.loan _) => some .bits
-    | some .hole | some .bits | none => none
+    | some .hole | some .bits | some (.package ..) | none => none
   | .slice, [.temp t, .temp lo, .temp hi] =>
     if Store.bits s lo && Store.bits s hi then
       match fetch (temp t) s with
       | some (.owner _) => some (.loan (.storage (temp t)))
       | some (.loan source) => some (.loan source)
-      | some .hole | some .bits | none => none
+      | some .hole | some .bits | some (.package ..) | none => none
     else none
   | .lend, _ | .len, _ | .slice, _ | .borrow, _ => none
+
+/-- Collect a shared reference from each operand. A hole or owner cannot
+be smuggled into a view package by claiming a view type for a temporary. -/
+def Store.gather (s : Store α) (parts : List Nat) : Option (List Lender) :=
+  parts.mapM fun i => match Store.fetch (temp i) s with
+    | some (.loan lender) => some lender
+    | some .hole | some .bits | some (.owner _) | some (.package ..) | none => none
 
 /-- Partial ownership semantics of a raw instruction, independent of facts. -/
 def execute (op : Op) (s : Store α) : Option (Store α) :=
   match op with
   | .read dst site => Store.read site (temp dst) s
   | .fill dst src => Store.move (temp src) dst s
+  | .make dst shape parts =>
+    (Store.gather s parts).bind fun sources => Store.put (temp dst) (.package shape sources) s
   | .scopeEnd ids => Store.scopeEnd ids s
   | .pure dst scalar args _ =>
     if Store.compute s scalar args then Store.put (temp dst) .bits s else none

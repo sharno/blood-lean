@@ -9,6 +9,10 @@ It then calls `check_body_full` and exports data from the resulting
 instructions, access modes, control edges and selected `FactsSig` rows.
 The two inputs `getPlain` and `getToken` differ in the linearity of the token
 declaration. That declaration itself lives outside the exported body.
+For record construction the exporter resolves the declared shared-view
+fields in the signature table and translates their types to body ordinals.
+This projection currently supports non-generic views of text and nominal
+types in ordinary records. Unresolved field types reject the export.
 
 From the Lean repository root, use a local clone of
 [Blood](https://github.com/anomalyco/blood) containing revision

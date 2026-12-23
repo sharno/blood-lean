@@ -52,13 +52,56 @@ priv fn lean_arg(c: CheckedBody, a: blood.cfg.Arg) -> str {
     }
 }
 
-priv fn lean_op(c: CheckedBody, op: blood.cfg.Op) -> str {
+/// A signature's nominal field type uses slots relative to its containing
+/// record. Compare the resolved rows, never ordinals from different tables.
+priv fn lean_same_element(env: blood.Sigs, owner: blood.SlotPath, field: blood.TyNode, candidate: blood.TyNode) -> bool {
+    if field is .Str { return candidate is .Str }
+    let .Named { slot, args } = field else { return false }
+    let .Named { slot: other, args: other_args } = candidate else { return false }
+    if args.len() != 0 || other_args.len() != 0 || slot.forwarded { return false }
+    let full = owner.clone()
+    full.slots.append_cloned(slot.slots)
+    let .Some(row) = blood.row_at(env, full) else { return false }
+    blood.row_at(env, other) == Option.Some(row)
+}
+
+priv fn lean_view_field(env: blood.Sigs, owner: blood.SlotPath, declared: blood.Types, field: blood.SigField, types: blood.Types) -> str {
+    let .View { elem } = declared.nodes[blood.Ordinal.index(field.ty)] else { return ".unsupported" }
+    let wanted = declared.nodes[blood.Ordinal.index(elem)]
+    for i in 0..types.nodes.len() {
+        if types.nodes[i] is .View { elem: actual } && lean_same_element(env, owner, wanted, types.nodes[blood.Ordinal.index(actual)]) {
+            return "$i"
+        }
+    }
+    ".unsupported"
+}
+
+priv fn lean_record(g: blood.cfg.Cfg, env: blood.Sigs, dst: blood.cfg.TempId) -> str {
+    let id = blood.Ordinal.index(g.temps.rows[blood.Ordinal.index(dst)])
+    let .Named { slot, args } = g.types.nodes[id] else { return ".unsupported" }
+    if args.len() != 0 { return ".unsupported" }
+    let .Some(row) = blood.row_at(env, slot) else { return ".unsupported" }
+    let sig = env.sig_view(row.to_u64())
+    let .Struct { fields, ownership, repr, .. } = sig.node else { return ".unsupported" }
+    if ownership.is_linear() || repr is blood.StructRepr.Union { return ".unsupported" }
+    let ids = lean_list([lean_view_field(env, slot, sig.types, field, g.types) for field in fields])
+    "(.record $id $ids)"
+}
+
+priv fn lean_op(c: CheckedBody, env: blood.Sigs, op: blood.cfg.Op) -> str {
     match op {
         .Read { dst, site } => ".read ${blood.Ordinal.index(dst)} ${lean_use(c, site)}"
         .Fill { dst, src } => ".fill ${lean_place(c.cfg, dst)} ${blood.Ordinal.index(src)}"
         .Bind { local, site } => ".bind ${blood.Ordinal.index(local)} ${lean_use(c, site)}"
         .ScopeEnd { locals } => ".scopeEnd ${lean_list(["${blood.Ordinal.index(l)}" for l in locals])}"
-        .Make { .. } => ".unsupported"
+        .Make { dst, parts, shape } => {
+            let kind = match shape {
+                .Struct => lean_record(c.cfg, env, dst)
+                .Array => ".array"
+                .Enum { .. } | .Tuple | .Repeat => ".unsupported"
+            }
+            ".make ${blood.Ordinal.index(dst)} $kind ${lean_list(["${blood.Ordinal.index(t)}" for t in parts])}"
+        }
         .Pure { dst, scalar, args, traps } => {
             let kind = match scalar {
                 .Lit { bits } => "(.bits $bits)"
@@ -96,9 +139,9 @@ priv fn lean_term(term: blood.cfg.Term) -> str {
     }
 }
 
-priv fn lean_block(c: CheckedBody, b: blood.cfg.Block) -> str {
+priv fn lean_block(c: CheckedBody, env: blood.Sigs, b: blood.cfg.Block) -> str {
     if b.params.len() != 0 || b.edge_args.len() != 0 { return ".unsupported" }
-    let ops = [lean_op(c, c.cfg.ops.rows[blood.Ordinal.index(id)]) for id in b.ops]
+    let ops = [lean_op(c, env, c.cfg.ops.rows[blood.Ordinal.index(id)]) for id in b.ops]
     "⟨${lean_list(ops)}, ${lean_term(b.term)}⟩"
 }
 
@@ -138,7 +181,8 @@ priv fn lean_type(t: blood.TyNode) -> str {
         .Slice { elem } => ".slice ${blood.Ordinal.index(elem)}"
         .View { elem } => ".view ${blood.Ordinal.index(elem)}"
         .Mut { elem } => ".mut ${blood.Ordinal.index(elem)}"
-        .Float { .. } | .Param { .. } | .Array { .. } | .Tuple { .. } | .Simd { .. } |
+        .Array { len, elem } => ".array $len ${blood.Ordinal.index(elem)}"
+        .Float { .. } | .Param { .. } | .Tuple { .. } | .Simd { .. } |
         .Buf { .. } | .Fn { .. } | .Closure { .. } | .Variant { .. } | .Infer { .. } => ".unsupported"
     }
 }
@@ -150,11 +194,11 @@ priv fn lean_projection(g: blood.cfg.Cfg, p: blood.cfg.Place) -> str {
     } else { ".unsupported" }
 }
 
-priv fn lean_graph(c: CheckedBody) -> str {
+priv fn lean_graph(c: CheckedBody, env: blood.Sigs) -> str {
     let g = c.cfg
     let sig = c.facts.sig
     let binders = lean_list([lean_binder(g.locals.rows[i].binder) for i in 0..g.header.param_count.to_u64()])
-    let blocks = lean_list([lean_block(c, b) for b in g.blocks.rows])
+    let blocks = lean_list([lean_block(c, env, b) for b in g.blocks.rows])
     let reads = lean_list([lean_list([lean_access(a) for a in row]) for row in sig.reads])
     let changes = lean_list([lean_list([lean_access(a) for a in row]) for row in sig.changes])
     let origins = lean_list([lean_list([lean_origin(r) for r in row]) for row in sig.result_origins])
@@ -180,6 +224,13 @@ test "export checked graphs to Lean" {
         ("flip", "linear struct Token { id: u64 }\nstruct Tokens { a: Token, b: Token }\nfn flip(mut p: Tokens) { let a = move p.a; p.a = move p.b; p.b = move a }"),
         ("selectToken", "linear struct Token { id: u64 }\nstruct Tokens { a: Token, b: Token }\nfn selectToken(p: Tokens, first: bool) -> view Token { if first { p.a } else { p.b } }"),
         ("countdown", "fn countdown(mut g: Game, again: bool) { while again { g.score -= 1 } }"),
+        ("heldText", "struct Saved { v: view str }\nfn heldText(s: Saved) -> view str { s.v }"),
+        ("heldToken", "struct Token { id: u64 }\nstruct Saved { v: view Token }\nfn heldToken(s: Saved) -> view Token { s.v }"),
+        ("wrapText", "struct Saved { v: view str }\nfn wrapText(x: str) -> Saved { Saved { v: x } }"),
+        ("twoViews", "struct Saved { left: view str, right: view str }\nfn twoViews(a: view str, b: view str) -> Saved { Saved { left: b, right: a } }"),
+        ("aliasViews", "struct Saved { left: view str, right: view str }\nfn aliasViews(a: view str) -> Saved { Saved { left: a, right: a } }"),
+        ("wrapToken", "struct Token { id: u64 }\nstruct Saved { v: view Token }\nfn wrapToken(t: Token) -> Saved { Saved { v: t } }"),
+        ("packed", "fn packed(p: Pair) -> [view str; 2] { [p.a, p.b] }"),
     ]
     for (name, src) in cases {
         let p = compile_probe_closed("$pre$src", ".$name")?
@@ -187,7 +238,7 @@ test "export checked graphs to Lean" {
         provide { std.sys.SystemStdio } {
             if p.verdict == "accepted" {
                 let c = check_body_full(p.cfg.clone(), p.env, p.callees, .None)?
-                std.sys.Stdio.eprintln("LEAN $name ${lean_graph(c)}")
+                std.sys.Stdio.eprintln("LEAN $name ${lean_graph(c, p.env)}")
             } else { std.sys.Stdio.eprintln("Rejected $name ${p.verdict}") }
         }
     }

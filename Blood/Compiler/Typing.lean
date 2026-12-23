@@ -16,11 +16,11 @@ def slot (id : Nat) : Place := ⟨.local id, []⟩
 /-- Only the scalar types modelled by this checker have implicit bit copies. -/
 def Ty.bits : Ty → Bool
   | .unit | .bool | .int false 64 => true
-  | .int .. | .view _ | .mut _ | .slice _ | .text | .named .. | .never => false
+  | .int .. | .view _ | .mut _ | .slice _ | .array .. | .text | .named .. | .never => false
 
 /-- Owned values in this fragment require explicit transfers. -/
 def Ty.resource : Ty → Bool
-  | .text | .named .. => true
+  | .text | .named .. | .array .. => true
   | .unit | .bool | .never | .int .. | .slice _ | .view _ | .mut _ => false
 
 /-- Restrict type nodes to the supported arities and direct references.
@@ -28,6 +28,7 @@ A view's element must already have a concrete definition. -/
 def Body.supports (b : Body) : Ty → Bool
   | .unit | .bool | .int false 64 | .text | .never => true
   | .view elem => b.types[elem]?.any fun t => t.bits || t.resource
+  | .array _ elem => b.types[elem]?.isSome
   | .named (_ :: _) false [] => true
   | .int .. | .named .. | .slice _ | .mut _ => false
 
@@ -42,7 +43,7 @@ def Body.project (b : Body) (parent : Nat) (s : Step Nat) : Option Nat :=
 def Body.projectionOK (b : Body) (p : Projection) : Bool :=
   (b.types[p.parent]?).any (fun t => match t with
     | .named .. => true
-    | .unit | .never | .bool | .int .. | .text | .slice _ | .view _ | .mut _ => false) &&
+    | .unit | .never | .bool | .int .. | .text | .array .. | .slice _ | .view _ | .mut _ => false) &&
   b.types[p.child]?.isSome && b.project p.parent p.step == some p.child
 
 /-- Compute a place's type ID from its base slot and field chain. -/
@@ -62,7 +63,7 @@ def Site.permits (s : Site) (ty : Ty) : Bool :=
   match s.how, s.release with
   | .value, .copy | .copy, .copy => ty.bits || (match ty with
     | .view _ => true
-    | .unit | .never | .bool | .int .. | .text | .slice _ | .named .. | .mut _ => false)
+    | .unit | .never | .bool | .int .. | .text | .array .. | .slice _ | .named .. | .mut _ => false)
   | .value, .take | .move, .take => true
   | .view, .read | .value, .read => true
   | .mut, _ | .move, _ | .copy, _ | .view, _ | .value, .dropAfter => false
@@ -75,7 +76,7 @@ def Body.scalarOK (b : Body) (out : Ty) (op : Scalar) (args : List Arg) : Bool :
     | .unit => n == 0
     | .bool => decide (n ≤ 1)
     | .int false 64 => decide (n < 2^64)
-    | .never | .int .. | .text | .named .. | .slice _ | .view _ | .mut _ => false
+    | .never | .int .. | .text | .named .. | .array .. | .slice _ | .view _ | .mut _ => false
   | .add, [.temp a, .temp c] | .sub, [.temp a, .temp c] =>
     out == .int false 64 && b.typeOf (temp a) == some out && b.typeOf (temp c) == some out
   | .text, _ | .bits _, _ | .add, _ | .sub, _ => false
@@ -92,11 +93,26 @@ def Body.intrinsicOK (b : Body) (out : Ty) (op : Intrinsic) (args : List Arg) : 
     (b.typeId (temp t)).any (fun id => out == .view id)
   | .lend, _ | .len, _ | .slice, _ | .borrow, _ => false
 
+/-- Each operand must be a shared view. A record carries the declared field
+types translated into this body's table. Arrays supply a length and element. -/
+def Body.packOK (b : Body) (shape : Shape) (dst : Nat) (parts : List Nat) : Bool :=
+  let views := parts.all fun i => match b.typeOf (temp i) with
+    | some (.view _) => true
+    | none | some .unit | some .never | some .bool | some (.int ..) | some .text |
+      some (.named ..) | some (.array ..) | some (.slice _) | some (.mut _) => false
+  match shape, b.typeOf (temp dst) with
+  | .record id fields, some (.named ..) =>
+    views && b.temps[dst]? == some id && parts.mapM (b.temps[·]?) == some fields
+  | .array, some (.array n elem) =>
+    views && parts.length == n && parts.all (fun i => b.temps[i]? == some elem)
+  | .record .., _ | .array, _ => false
+
 /-- Static operand and result typing of a supported instruction. -/
 def Body.opOK (b : Body) : Op → Bool
   | .read dst site =>
     (b.typeOf site.place).any fun ty => site.permits ty && b.typeOf (temp dst) == some ty
   | .fill dst src => (b.typeOf dst).any fun ty => b.typeOf (temp src) == some ty
+  | .make dst shape parts => b.packOK shape dst parts
   | .scopeEnd ids => ids.all fun i => decide (b.binders.length ≤ i ∧ i < b.locals.length)
   | .pure dst op args _ => (b.typeOf (temp dst)).any fun out => b.scalarOK out op args
   | .intrinsic dst kind args => (b.typeOf (temp dst)).any fun out => b.intrinsicOK out kind args
@@ -132,5 +148,43 @@ theorem typed_return (ok : b.typed = true) (found : b.blocks[i]? = some block)
   simp [ends, Body.termOK] at h
   simp only [Body.typed, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at ok
   exact ⟨h, ok.1.2 _ (by simp)⟩
+
+private theorem map_fields {parts fields : List Nat}
+    (ok : parts.mapM (b.temps[·]?) = some fields) :
+    parts.length = fields.length ∧
+    ∀ n part : Nat, parts[n]? = some part → ∃ ty, fields[n]? = some ty ∧ b.temps[part]? = some ty := by
+  induction parts generalizing fields with
+  | nil =>
+    have h : [] = fields := Option.some.inj ok
+    subst fields
+    simp
+  | cons head rest ih =>
+    rw [List.mapM_cons] at ok
+    obtain ⟨ty, atHead, restOk⟩ := Option.bind_eq_some_iff.mp ok
+    obtain ⟨tail, atRest, result⟩ := Option.bind_eq_some_iff.mp restOk
+    have h : ty :: tail = fields := Option.some.inj result
+    subst fields
+    have tailOK := ih atRest
+    refine ⟨by simp [tailOK.1], ?_⟩
+    intro n part atPart
+    cases n with
+    | zero =>
+      simp at atPart
+      exact ⟨ty, rfl, atPart ▸ atHead⟩
+    | succ n => exact tailOK.2 n part atPart
+
+/-- A record constructor cannot truncate the declaration or assign a view to
+the wrong field type. The type indices are compared in the same body table. -/
+theorem typed_record (ok : b.typed = true) (found : b.blocks[i]? = some block)
+    {dst decl : Nat} {parts fields : List Nat}
+    (made : Op.make dst (.record decl fields) parts ∈ block.ops) :
+    b.temps[dst]? = some decl ∧ parts.length = fields.length ∧
+    ∀ n part : Nat, parts[n]? = some part → ∃ ty, fields[n]? = some ty ∧ b.temps[part]? = some ty := by
+  have h := (typed_block ok found).1 _ made
+  cases result : b.typeOf (temp dst) with
+  | none => simp [Body.opOK, Body.packOK, result] at h
+  | some ty =>
+    cases ty <;> simp [Body.opOK, Body.packOK, result] at h
+    exact ⟨h.1.2, map_fields h.2⟩
 
 end Blood.Compiler

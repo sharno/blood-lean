@@ -20,6 +20,8 @@ inductive Ty where
   | named (slots : List Nat) (forwarded : Bool) (args : List Nat)
   /-- A borrowed sequence. -/
   | slice (elem : Nat)
+  /-- A fixed-length array. -/
+  | array (length elem : Nat)
   /-- A shared borrow. -/
   | view (elem : Nat)
   /-- An exclusive borrow. -/
@@ -150,12 +152,23 @@ inductive Intrinsic where
   | borrow
 deriving DecidableEq
 
+/-- Shapes supported by the checked view constructors. -/
+inductive Shape where
+  /-- Destination type ID and field type IDs in declaration order.
+  Each field has its own origin row. -/
+  | record (typeId : Nat) (fields : List Nat)
+  /-- One summary row covers all element indices. -/
+  | array
+deriving DecidableEq
+
 /-- An operation in the checked CFG. -/
 inductive Op where
   /-- Read into a temporary using a resolved release. -/
   | read (dst : Nat) (site : Site)
   /-- Write from a temporary. -/
   | fill (dst : Place) (src : Nat)
+  /-- Construct a record or array from temporary operands in field order. -/
+  | make (dst : Nat) (shape : Shape) (parts : List Nat)
   /-- Bind a matched place as a local. -/
   | bind (dst : Nat) (site : Site)
   /-- End the named local lifetimes. -/

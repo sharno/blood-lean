@@ -55,15 +55,19 @@ private theorem survives_of_check {l : Lender} (h : b.survives (Store.erase st) 
     simp [Body.survives] at h
     exact .held h.1 h.2
 
-/-- The successful root slot of the compiler's reported result includes
+/-- The indicated slot of the compiler's successful result includes
 a shared origin covering the actual loan. -/
-def Reports (b : Body) (l : Lender) : Prop :=
+def ReportsAt (b : Body) (path : List (Step Unit)) (l : Lender) : Prop :=
   ∃ rows, b.origins[0]? = some rows ∧ ∃ row ∈ rows,
-    row.output = [] ∧ row.kind = .view ∧ ∃ src ∈ row.sources, src.covers l
+    row.output = path ∧ row.kind = .view ∧ ∃ src ∈ row.sources, src.covers l
 
-private theorem reports_of_check {l : Lender} (h : b.listed l = true) : Reports b l := by
-  simp only [Body.listed, Option.any_eq_true, List.any_eq_true, Bool.and_eq_true,
-    List.isEmpty_iff, beq_iff_eq] at h
+/-- Origin of a view that is itself the entire result. -/
+abbrev Reports (b : Body) := ReportsAt b []
+
+private theorem reports_of_check {l : Lender} {path : List (Step Unit)}
+    (h : b.listedAt path l = true) : ReportsAt b path l := by
+  simp only [Body.listedAt, Option.any_eq_true, List.any_eq_true, Bool.and_eq_true,
+    beq_iff_eq] at h
   obtain ⟨rows, found, row, mem, ⟨root, shared⟩, claim, listed, covered⟩ := h
   exact ⟨rows, found, row, mem, root, shared, claim, listed, source_covers covered⟩
 
@@ -139,9 +143,31 @@ theorem view (v : Verified b)
   | some value =>
     cases value with
     | hole | owner | bits => simp [hit, Cell.erase, Ty.bits] at checked
+    | «package» shape _ => cases shape <;> simp [hit, Cell.erase, Shape.fits] at checked
     | loan l =>
-      simp [hit, Cell.erase] at checked
+      simp [hit, Cell.erase, Body.loanOK] at checked
       exact ⟨l, rfl, survives_of_check checked.2, reports_of_check checked.1⟩
+
+/-- Every field or array element of an actual view package survives the
+return. Two fields can have the same source without losing a proof for either. -/
+theorem component (v : Verified b)
+    (ran : Arrives b runBlock (b.start labels) i st)
+    (found : b.blocks[i]? = some block) (step : runBlock block st = some out)
+    (returned : block.term = .ret t)
+    {shape : Shape} {sources : List Lender}
+    (packed : Store.fetch (temp t) out = some (.package shape sources))
+    {index : Nat} {lender : Lender} (atIndex : sources[index]? = some lender) :
+    Survives b out lender ∧ ReportsAt b (shape.output index) lender := by
+  have checked := v.checked_output ran found step
+  simp only [Body.outputOK, returned, fetch_erase, packed, Option.map_some, Cell.erase] at checked
+  have hit : sources.zipIdx[index]? = some (lender, index) := by
+    simp [List.getElem?_zipIdx, atIndex]
+  cases hty : b.types[b.result]? with
+  | none => simp [hty] at checked
+  | some ty =>
+    simp only [hty, Bool.and_eq_true, List.all_eq_true, Body.loanOK] at checked
+    have h := checked.2 _ (List.mem_of_getElem? hit)
+    exact ⟨survives_of_check h.2, reports_of_check h.1⟩
 
 end Verified
 end Blood.Compiler

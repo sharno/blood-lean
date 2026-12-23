@@ -4,6 +4,7 @@ import Tests.LiveGraph
 import Tests.CompilerEffects
 import Tests.CompilerTyping
 import Tests.CompilerSafety
+import Tests.CompilerPackages
 
 namespace Blood.Tests
 

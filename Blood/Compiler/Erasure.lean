@@ -11,6 +11,7 @@ def Cell.erase : Cell α → Cell Unit
   | .bits => .bits
   | .owner _ => .owner ()
   | .loan l => .loan l
+  | .package shape sources => .package shape sources
   | .hole => .hole
 
 /-- Abstract slots, retaining loan sources and the locations of holes. -/
@@ -27,6 +28,8 @@ def Store.erase (s : Store α) : Store Unit := s.map fun (p, v) => (p, v.erase)
     (v.revoke f).erase = v.erase.revoke f := by
   cases v with
   | bits | hole | owner => rfl
+  | «package» shape sources =>
+    by_cases h : sources.any (Lender.affected f) <;> simp [Cell.revoke, Cell.erase, h]
   | loan l =>
     cases l with
     | held => rfl
@@ -103,6 +106,11 @@ private theorem put_loan (p : Place) (l : Lender) (s : Store α) :
     Store.put p (.loan l) (Store.erase s) = (Store.put p (.loan l) s).map Store.erase :=
   put_erase p (.loan l) s
 
+private theorem put_package (p : Place) (shape : Shape) (sources : List Lender) (s : Store α) :
+    Store.put p (.package shape sources) (Store.erase s) =
+      (Store.put p (.package shape sources) s).map Store.erase :=
+  put_erase p (.package shape sources) s
+
 private theorem read_erase (site : Site) (dst : Place) (s : Store α) :
     Store.read site dst (Store.erase s) = (Store.read site dst s).map Store.erase := by
   unfold Store.read
@@ -113,7 +121,7 @@ private theorem read_erase (site : Site) (dst : Place) (s : Store α) :
     rw [fetch_erase]
     cases Store.fetch site.place s with
     | none => rfl
-    | some v => cases v <;> simp [Cell.erase, put_bits, put_loan]
+    | some v => cases v <;> simp [Cell.erase, put_bits, put_loan, put_package]
 
 private theorem scope_erase (ids : List Nat) (s : Store α) :
     Store.scopeEnd ids (Store.erase s) = (Store.scopeEnd ids s).map Store.erase := by
@@ -163,12 +171,27 @@ private theorem primitive_erase (s : Store α) (op : Intrinsic) (args : List Arg
     · rfl
   all_goals rfl
 
+private theorem gather_erase (s : Store α) (parts : List Nat) :
+    Store.gather (Store.erase s) parts = Store.gather s parts := by
+  unfold Store.gather
+  congr 1
+  funext i
+  rw [fetch_erase]
+  cases Store.fetch (temp i) s with
+  | none => rfl
+  | some v => cases v <;> rfl
+
 /-- A raw operation is stuck exactly when its erased execution is stuck. -/
 theorem execute_erase (op : Op) (s : Store α) :
     execute op (Store.erase s) = (execute op s).map Store.erase := by
   cases op with
   | read => exact read_erase _ _ _
   | fill => exact move_erase _ _ _
+  | make dst shape parts =>
+    simp only [execute, gather_erase]
+    cases Store.gather s parts with
+    | none => rfl
+    | some sources => exact put_package _ _ _ _
   | scopeEnd => exact scope_erase _ _
   | pure =>
     simp only [execute, compute_erase]

@@ -39,7 +39,7 @@ def Op.touches : Op → List Touch
   | .fill place _ => [⟨.change, place⟩]
   | .pure _ _ args _ | .intrinsic _ _ args => args.flatMap argTouches
   | .scopeEnd locals => locals.map fun i => ⟨.change, ⟨.local i, []⟩⟩
-  | .enter _ | .leave _ => []
+  | .make .. | .enter _ | .leave _ => []
 
 /-- These effects are computed from the body independently of its summaries. -/
 def Body.touches (b : Body) : List Touch :=

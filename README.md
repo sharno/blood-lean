@@ -132,7 +132,7 @@ case and a write on a disjoint branch.
 
 The [bridge](bridge/README.md) exports checked graphs from a pinned Blood
 compiler. [CompilerEffects](Tests/CompilerEffects.lean) checks the real read
-and change summaries on 12 example functions, including a swap of linear
+and change summaries on 19 example functions, including a swap of linear
 fields and a loop. It also tests deliberately altered claims.
 
 [Effects](Blood/Compiler/Effects.lean) scans every instruction, including
@@ -163,22 +163,27 @@ preserves both success and stuckness through every instruction.
 
 [Check](Blood/Compiler/Check.lean) combines the type and effect checks with
 a certificate for reachable stores. [Safety](Blood/Compiler/Safety.lean)
-proves three consequences for every certified body.
+proves the following for every certified body.
 
 - `Verified.instruction` gives an executable next step anywhere in a
   reachable block, including inside the interval between a move and a fill.
 - `Verified.clean` restores the caller's slots on a normal return. This
-  fragment allows returning scalars and views, so no owner may remain in a
-  temporary.
+  fragment allows returning scalars, views and packages of shared views.
+  No owner may remain in a temporary.
 - `Verified.view` gives a surviving lender for a returned view and a matching
   shared root entry in the exported result origins. A storage claim can
   cover a larger record. A forwarded claim must name the exact input handle.
+- `Verified.component` covers every field of a returned record of views
+  and every element of a returned array of views. Fields use individual
+  origin rows. Elements share an index-independent row. `typed_record`
+  checks constructor arity and the type at each field ordinal.
 
 [CompilerSafety](Tests/CompilerSafety.lean) produces certificates for all
-12 fixtures by kernel reduction. It checks the actual identities after the
+19 fixtures by kernel reduction. It checks the actual identities after the
 linear swap, specializes the theorems to the loop and branch examples, and
 rejects mutations that leave registers empty, use a revoked loan or omit a
-possible return origin.
+possible return origin. [Package tests](Tests/CompilerPackages.lean) check
+field permutation, shared sources, missing fields and omitted alternatives.
 
 [Resources](Blood/Compiler/Resources.lean) proves conservation of resource
 identities through each instruction, block prefix and graph arrival.
@@ -234,5 +239,4 @@ paths. It doesn't prove termination or that every path exists.
 
 The move fragment uses explicit consumption. The graph accepts multiple
 pre-existing holders and a fixed assignment of lender paths to each one.
-The model excludes destructors, indexed moves, views held in containers
-and concurrency.
+The model excludes destructors, indexed moves and concurrency.
