@@ -525,6 +525,40 @@ checks replacement and all three child access patterns, and verifies
 comparison uses actual compiler output. It does not establish equivalence
 of the model to the compiler's source for arbitrary inputs.
 
+#### Equality of cyclic type graphs
+
+[`Arena.Same`](Blood/Compiler/Types/Observe.lean) means every finite path
+through the children reveals the same label and arity on both sides.
+Two cycles of different lengths can denote the same type. Neither an
+unfolding depth cut-off nor identical row numbering is required.
+
+[`physical_exact`](Blood/Compiler/Types/Inline.lean) proves the Lean
+models of both exact comparison walks terminate and accept precisely
+this relation. Rejection implies a finite distinguishing path. This
+requires closed tables with at most 2³² rows and two present roots.
+[`checker_emitter`](Blood/Compiler/Types/Inline.lean) proves agreement
+when the two walks use a common interpretation of nominal names.
+
+* [Soundness](Blood/Compiler/Types/Sound.lean) proves agreement to every
+  depth even when a pair enters the memo before visiting its children.
+  [Termination](Blood/Compiler/Types/Termination.lean) bounds work by
+  charging each expansion to one free inline step or a fresh key.
+* The [vector model](Blood/Compiler/Types/Buffer.lean) removes both stack
+  tails together or advances one shared queue cursor. The
+  [simulation](Blood/Compiler/Types/Driver.lean) uses the [packed
+  u64 key](Blood/Compiler/Types/Physical.lean), skips equal IDs and starts
+  memoizing at the seventeenth nontrivial pair. The inline chain stays
+  in registers until a wider node or the 16-step cutoff.
+* [Tests](Tests/Types/Walk.lean) apply the theorem to every pair of valid
+  roots in the 129 graphs. Both models reproduce the compiler suite's
+  expected answers on two copies of the 42-row matrix. Additional
+  examples include a back edge before a mismatching sibling and a ring
+  long enough to leave the inline loop.
+
+The models abstract set allocation, machine-size counters and vector
+capacity. The agreement theorem concerns exact comparison in a single
+table. The checker can report malformed input outside its hypotheses.
+
 ### Place overlap and hole identity
 
 The [shared rule](Blood/Compiler/Overlap/Specification.lean) distinguishes
