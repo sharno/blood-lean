@@ -664,6 +664,17 @@ including unsorted input. For sorted input, the first insertion position is
 exact and the third checked routine, `sg_path_contains`, decides
 membership even with duplicate keys or an empty table.
 
+[The two subsumption queries](Tests/Signature/Queries.lean) are
+also checked from source. The [backward scan](Blood/Compiler/Signature/Code/Floor.lean)
+stops just past the last handle. Each [round](Blood/Compiler/Signature/Code/Round.lean)
+computes the exact common prefix, checks the remaining handle
+crossings and compares the new candidate before deciding to retry.
+Both the prefix length and upper index [strictly decrease](Blood/Compiler/Signature/Search/Termination.lean)
+on a retry. The source returns on arbitrary tables with representable
+lengths. On canonical tables it decides whether any entry subsumes
+the query. `graph_lookup` applies this to every read and change
+row in all 129 graphs, for arbitrary u64-sized queries.
+
 [Control](Blood/Compiler/Control.lean) translates each raw block to an
 instruction phase and a transfer phase. `Routed.simulate` replays each
 execution of the original block table in that graph. `Routed.progress` and

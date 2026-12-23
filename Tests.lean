@@ -27,7 +27,7 @@ import Tests.Overlap
 import Tests.Overlap.Bridge
 import Tests.Own.Decisions
 import Tests.Signature.Lookup
-import Tests.Signature.Bounds
+import Tests.Signature.Queries
 import Tests.Numeric
 import Tests.Kernel.Limits
 import Tests.Control

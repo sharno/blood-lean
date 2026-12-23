@@ -78,7 +78,7 @@ theorem run_subsumes (pre : ∀ a b, lib .covers (a, b, ()) = some (decide (Cove
     | plain => simp [throughFlag, cover, plain]
     | through =>
       simp [throughFlag, cover]
-      have scan := handle_range (step := fun i =>
+      have scan := handle_range false (step := fun i =>
         checkHandle.run (meaning eq lib) (i, a, b, true, ()))
         cover.prefixOf.length_le (fun i _ h => visit_handle lib eq a true h)
       erw [scan]

@@ -49,17 +49,17 @@ theorem check_range {step : Nat → Option (Iteration Bool)}
 
 /-- The handle scan has a nonzero starting point. A matching step
 ends it immediately, otherwise exactly the suffix is traversed. -/
-theorem handle_range {step : Nat → Option (Iteration Bool)}
+theorem handle_range {step : Nat → Option (Iteration α)} (answer : α)
     (bounds : start ≤ xs.length)
     (valid : ∀ i, start ≤ i → (h : i < xs.length) →
-      step i = some (if handle xs[i] then .leave false else .next)) :
+      step i = some (if handle xs[i] then .leave answer else .next)) :
     iterate step start (xs.length - start) =
-      some (if floor xs ≤ start then .next else .leave false) := by
+      some (if floor xs ≤ start then .next else .leave answer) := by
   suffices aux : ∀ n start, start + n = xs.length →
       (∀ i, start ≤ i → (h : i < xs.length) →
-        step i = some (if handle xs[i] then .leave false else .next)) →
+        step i = some (if handle xs[i] then .leave answer else .next)) →
       iterate step start n =
-        some (if (xs.drop start).any handle then .leave false else .next) by
+        some (if (xs.drop start).any handle then .leave answer else .next) by
     rw [aux _ start (by omega) valid]
     have eq : (xs.drop start).any handle = true ↔ ¬ floor xs ≤ start := by
       simp [floor_le]

@@ -48,6 +48,14 @@ private theorem widths : graphs.all (fun b =>
     (b.reads ++ b.changes).all fun ps => decide (ps.length < 2^64)) = true := by
   decide +kernel
 
+/-- All compiler-exported effect rows fit in the index type. -/
+theorem row_bound {b : Body} (mem : b ∈ graphs) {k : Effect}
+    {xs : List ParamPath} (row : xs ∈ b.table k) : xs.length < 2^64 :=
+  of_decide_eq_true (List.all_eq_true.mp (List.all_eq_true.mp widths b mem) xs (by
+    cases k
+    · exact List.mem_append_left _ row
+    · exact List.mem_append_right _ row))
+
 /-- Every possible new key on every argument row of these graphs,
 including missing keys and queries at the right end. -/
 theorem all_queries {b : Body} (mem : b ∈ graphs) {k : Effect}
@@ -56,11 +64,7 @@ theorem all_queries {b : Body} (mem : b ∈ graphs) {k : Effect}
     subsumed (mode k) xs p = some (decide (Includes (mode k) xs p)) ∧
     note (mode k) xs p = some (Compact.normalize (mode k) (xs ++ [p])).kept := by
   have valid := (summaries mem k).1 xs row
-  have bound : xs.length < 2^64 := of_decide_eq_true
-    (List.all_eq_true.mp (List.all_eq_true.mp widths b mem) xs (by
-      cases k
-      · exact List.mem_append_left _ row
-      · exact List.mem_append_right _ row))
+  have bound := row_bound mem row
   exact ⟨contains_exact valid.sorted bound p, exact_search valid bound p, note_exact valid bound p⟩
 
 end Blood.Compiler.Signature.Tests.Lookup
