@@ -617,6 +617,26 @@ rules, long chains, missing rows and a cycle reached after a long tail.
 These are equality tests on existing types. The checker separately
 infers new types and inserts coercions.
 
+### Transactional inference
+
+[The source checks](Tests/Infer/TrailSource.lean) cover the constructor,
+mark, slot write, close and rollback routines in `compiler/check/types/infer.blood`.
+The interpreter reads the actual slot and rank columns independently.
+It represents undo and mark stacks newest first, converting them back
+to vector order at the [column boundary](Blood/Compiler/Infer/Trail/Language.lean).
+
+[`transaction`](Tests/Infer/Trail.lean) proves that rolling back a mark
+restores the entire initial journal and outer marks. It requires an
+initially empty undo buffer when no mark is open and enough room to
+append the new mark. Each slot write at a valid index preserves
+[`Changes`](Blood/Compiler/Infer/Trail/Changes.lean) when its undo entry
+fits. These effects compose, including rank changes and committed inner
+transactions. Two marks can have the same offset and still close one at
+a time. A [loop proof](Blood/Compiler/Infer/Trail/Execute.lean) gives the
+exact number of iterations as the number of saved writes since the mark.
+The transaction theorem concerns these mutable columns. It assumes a
+well-scoped caller and does not undo the allocation of fresh variables.
+
 ### Place overlap and hole identity
 
 The [shared rule](Blood/Compiler/Overlap/Specification.lean) distinguishes
@@ -1319,8 +1339,8 @@ The standalone models use Lean terms. The original summary checker validates
 supplied claims for all functions, including mutually recursive ones. Origin
 claims list exact parameter paths and may include extra alternatives. Write
 claims may also cover whole ancestors. The compiler bridge separately checks
-a projection of actual graphs. Blood's inference algorithm remains outside
-the proof.
+a projection of actual graphs. The transactional routines above cover
+part of type inference. Full inference and elaboration remain open.
 
 The exported ownership semantics explores both outcomes of a branch and
 abstracts scalar data, arithmetic traps and text contents. It requires a

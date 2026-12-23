@@ -1,0 +1,33 @@
+pub fn InferTable.new() -> InferTable { InferTable {} }
+
+/// Open a rollback point, remembering its trail so a read can tell a rollback is possible.
+pub fn InferTable.mark(mut inf: InferTable) -> InferMark {
+    inf.marks.push(inf.undo.len())
+    InferMark { trail: inf.undo.len() }
+}
+
+/// A write records an undo entry only while a mark is open: no rollback can reach a slot written
+/// before the oldest open mark, so a bind outside a probe costs no trailing.
+priv fn infer_set_slot(mut inf: InferTable, index: u64, next: InferState) {
+    if inf.marks.len() != 0 { inf.undo.push(InferUndo { index, slot: inf.slots[index], rank: inf.ranks[index] }) }
+    inf.slots[index] = next
+}
+
+/// Close the innermost open mark: one opened with no write in between shares its parent's `trail`, so
+/// the trail cannot say which marks to end. The outermost close drops it, so `find` compresses again.
+priv fn infer_close_mark(mut inf: InferTable) {
+    if inf.marks.len() != 0 { inf.marks.truncate(inf.marks.len() - 1) }
+    if inf.marks.len() == 0 { inf.undo.truncate(0) }
+}
+
+/// Restore every slot and rank written since `mark`, and close it.
+pub fn InferTable.rollback(mut inf: InferTable, mark: InferMark) {
+    while inf.undo.len() > mark.trail {
+        let last = inf.undo.len() - 1
+        let e = inf.undo[last]
+        inf.undo.truncate(last)
+        inf.slots[e.index] = e.slot
+        inf.ranks[e.index] = e.rank
+    }
+    infer_close_mark(mut inf)
+}
