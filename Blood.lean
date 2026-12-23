@@ -8,6 +8,7 @@ import Blood.Compiler.Cleanup.Safety
 import Blood.Compiler.Scope.Safety
 import Blood.Prove.Source.Correct
 import Blood.Prove.Source.Print
+import Blood.Prove.Interval.Guards
 import Blood.LLVM.Correct
 import Blood.Scalar.Translation
 import Blood.Scalar.Scan

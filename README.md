@@ -178,6 +178,33 @@ Blood uses this checker for optional shadow verification. Search, caching,
 the choice of active facts and whether a caller requests a check remain
 separate obligations.
 
+### Unsigned interval analysis and guard removal
+
+[The interval model](Blood/Prove/Interval/Lattice.lean) follows the
+unsigned transfers in [Blood's numeric kernel](https://github.com/anomalyco/blood/blob/05c5a1ce22e43727360824d182130f9f1e2b1394/compiler/prove/kernel.blood#L83-L190).
+Intersection is exact and join gives the least enclosing interval for
+nonempty inputs. `compare_exact` characterizes every supported comparison
+by existence of a matching right operand. Disequality needs separate
+handling because no single interval need describe the result.
+
+[Arithmetic](Blood/Prove/Interval/Transfer.lean) distinguishes two policies.
+For addition, subtraction and multiplication on nonempty intervals,
+`strict_exact` proves that the strict test succeeds exactly when every
+input pair fits. `strict_least` proves the output is the tightest interval.
+The saturating policy covers every returning execution but can also give
+a range when every execution traps. [Division](Blood/Prove/Interval/Division.lean)
+keeps the quotient and remainder rules separate. In particular, a
+remainder interval says nothing about the absence of zero divisors.
+
+[The guard theorems](Blood/Prove/Interval/Guards.lean) connect the range
+checks to the concrete graph and LLVM interpreters. Under their input
+facts, a removed overflow, zero-divisor or excessive-shift check leaves
+the same defined result. [Tests](Tests/Interval.lean) include the cases
+where a range alone would give insufficient evidence. These are proofs
+of transfer rules on mathematical unsigned endpoints. Establishing the
+incoming facts at each program point and checking Blood's implementation
+of the rules are separate tasks.
+
 ## Checking compiler output
 
 The [bridge](bridge/README.md) exports checked graphs from a pinned Blood
