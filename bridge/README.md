@@ -208,7 +208,7 @@ cmp bridge/upstream/grammar.blood "$work/compiler/syntax/parse/expr/grammar.bloo
 (cd "$work" && blood test compiler/prove/witness_tests.blood --engine native)
 (cd "$work" && blood test compiler/own/place_overlap_tests.blood --engine vm)
 (cd "$work" && blood test compiler/own/place_overlap_tests.blood --engine native)
-lake build Tests.WitnessSource Tests.Kernel.Coverage Tests.Overlap.Bridge Tests.Own.Intern
+lake build Tests.WitnessSource Tests.Kernel.Coverage Tests.Overlap.Bridge Tests.Own.Raw
 ```
 
 The [source theorem](../Tests/WitnessSource.lean) checks the complete file

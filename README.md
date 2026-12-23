@@ -582,9 +582,18 @@ starts from the 347 input CFG paths, then requests the exported keys
 in allocation order. Eight graphs gain 11 additional CFG paths after
 the initial inputs. Repeating all final requests must leave the
 table unchanged and produce exactly the exported mapping. This checks
-the result for the supplied keys. The compiler's demand policy, the
-source implementation of insertion and the internals of the root
-vectors and hash map are outside this result.
+the result for the supplied keys.
+
+The [representation proof](Blood/Compiler/Own/Raw/Child.lean)
+separates the physical path and child-list vectors. It checks sparse
+root slots and the reserved 32-bit marker, including gaps created
+by growing either vector. [Every parent](Blood/Compiler/Own/Raw/Links.lean)
+is an earlier row with exactly one fewer projection. Construction keeps
+the element and dereference flags exact. [`physical`](Tests/Own/Raw.lean)
+connects this representation to the checked traversal and queries
+for every exported table. The compiler's demand policy, the source
+implementation of insertion and the internal implementation of
+vector and hash map operations are outside this result.
 
 [Control](Blood/Compiler/Control.lean) translates each raw block to an
 instruction phase and a transfer phase. `Routed.simulate` replays each
