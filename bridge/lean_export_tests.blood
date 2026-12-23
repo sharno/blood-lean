@@ -373,7 +373,7 @@ test "export checked graphs to Lean" {
 
     // The callbacks and their clients share a definition order. Keep both
     // the enclosing local numbers and the order used to check the literal.
-    let callbacks = [
+    let callbacks: Vec<(str, str)> = [
         ("callOnce", "fn callOnce(y: u64, f: |u64| -> u64) -> u64 { f(y) }"),
         ("callTwice", "fn callTwice(y: u64, f: |u64| -> u64) -> u64 { f(f(y)) }"),
         ("applyCaptured", "fn applyCaptured(x: u64, y: u64) -> u64 { callOnce(y, |v: u64| -> u64 { x + v }) }"),
@@ -383,25 +383,39 @@ test "export checked graphs to Lean" {
         ("repeatCapture", "fn repeatCapture(x: u64, y: u64) -> u64 { callTwice(y, |v: u64| -> u64 { v * x }) }"),
         ("repeatPair", "fn repeatPair(a: u64, b: u64, y: u64) -> u64 { callTwice(y, |v: u64| -> u64 { (a * v) + b }) }"),
     ]
-    let callback_src = std.text.join([src.clone() for (_, src) in callbacks], "\n")
-    let program = "$pre$callback_src"
-    for (name, _) in callbacks {
-        let p = compile_probe_closed(program, ".$name")?
-        assert p.verdict == "accepted"
-        let c = check_body_full(p.cfg.clone(), p.env, p.callees, .None)?
-        let slots = lean_list(["$i" for i in p.env.slot])
-        let literals: Vec<str> = []
-        for cl in c.cfg.closures.rows {
-            let (inner, order) = check_closure_input_ordered(c.cfg, cl)?
-            let lit = check_body_full(move inner, p.env, p.callees, .None)?
-            let captures = lean_list(["${blood.Ordinal.index(i)}" for i in cl.captures])
-            let args = lean_list(["${blood.Ordinal.index(i)}" for i in cl.params])
-            let modes = lean_list([lean_binder(b) for b in cl.capture_modes])
-            let mapping = lean_list(["${blood.Ordinal.index(i)}" for i in order])
-            literals.push("⟨$captures, $args, $modes, $mapping, ${lean_graph(lit, p.env)}⟩")
-        }
-        provide { std.sys.SystemStdio } {
-            std.sys.Stdio.eprintln("CALLBACK $name ⟨⟨${p.env.defs.len()}, $slots, ${lean_graph(c, p.env)}⟩, ${lean_list(literals)}⟩")
+    let readers: Vec<(str, str)> = [
+        ("passView", "fn passView(s: view str, f: |view str| -> view str) -> view str { f(s) }"),
+        ("fetchView", "fn fetchView(f: || -> view str) -> view str { f() }"),
+        ("echoView", "fn echoView(s: view str) -> view str { passView(s, |v: view str| -> view str { v }) }"),
+        ("cutView", "fn cutView(s: view str) -> view str { passView(s, |v: view str| -> view str { v[0..1] }) }"),
+        ("callClosed", "fn callClosed(s: view str) -> view str { fetchView(|| -> view str { s }) }"),
+        ("cutClosed", "fn cutClosed(s: view str) -> view str { fetchView(|| -> view str { s[0..1] }) }"),
+        ("pickCaptured", "fn pickCaptured(p: Pair) -> view str { fetchView(|| -> view str { p.b }) }"),
+        ("ignoreView", "fn ignoreView(s: view str, t: view str) -> view str { passView(s, |v: view str| -> view str { t }) }"),
+        ("pickByLen", "fn pickByLen(s: view str, t: view str) -> view str { passView(s, |v: view str| -> view str { if v.len == 0u64 { v } else { t } }) }"),
+        ("cutByLen", "fn cutByLen(s: view str, t: view str) -> view str { fetchView(|| -> view str { if s.len == 0u64 { s } else { t[0..1] } }) }"),
+    ]
+    for (tag, group) in [("CALLBACK", move callbacks), ("VIEWCALL", move readers)] {
+        let callback_src = std.text.join([src.clone() for (_, src) in group], "\n")
+        let program = "$pre$callback_src"
+        for (name, _) in group {
+            let p = compile_probe_closed(program, ".$name")?
+            assert p.verdict == "accepted"
+            let c = check_body_full(p.cfg.clone(), p.env, p.callees, .None)?
+            let slots = lean_list(["$i" for i in p.env.slot])
+            let literals: Vec<str> = []
+            for cl in c.cfg.closures.rows {
+                let (inner, order) = check_closure_input_ordered(c.cfg, cl)?
+                let lit = check_body_full(move inner, p.env, p.callees, .None)?
+                let captures = lean_list(["${blood.Ordinal.index(i)}" for i in cl.captures])
+                let args = lean_list(["${blood.Ordinal.index(i)}" for i in cl.params])
+                let modes = lean_list([lean_binder(b) for b in cl.capture_modes])
+                let mapping = lean_list(["${blood.Ordinal.index(i)}" for i in order])
+                literals.push("⟨$captures, $args, $modes, $mapping, ${lean_graph(lit, p.env)}⟩")
+            }
+            provide { std.sys.SystemStdio } {
+                std.sys.Stdio.eprintln("$tag $name ⟨⟨${p.env.defs.len()}, $slots, ${lean_graph(c, p.env)}⟩, ${lean_list(literals)}⟩")
+            }
         }
     }
 }

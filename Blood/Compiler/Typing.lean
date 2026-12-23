@@ -24,6 +24,13 @@ def Ty.resource : Ty → Bool
   | .text | .named .. | .array .. => true
   | .unit | .bool | .never | .int .. | .slice _ | .view _ | .mut _ | .closure .. => false
 
+/-- Scalar and shared string operands in the synchronous callback fragment. -/
+def Body.callbackType (b : Body) (i : Nat) : Bool :=
+  b.types[i]?.any fun ty => match ty with
+    | .view elem => b.types[elem]? == some .text
+    | .unit | .bool | .never | .int .. | .slice _ | .mut _ | .array .. | .named .. |
+      .text | .closure .. => ty.bits
+
 /-- Restrict type nodes to the supported arities and direct references.
 A view's element must already have a concrete definition. -/
 def Body.supports (b : Body) : Ty → Bool
@@ -32,8 +39,8 @@ def Body.supports (b : Body) : Ty → Bool
   | .array _ elem | .slice elem => b.types[elem]?.isSome
   | .named (_ :: _) false [] => true
   | .closure params result forwards =>
-    !forwards && b.types[result]?.any Ty.bits &&
-      params.all fun (mode, i) => mode == .view && b.types[i]?.any Ty.bits
+    !forwards && b.callbackType result &&
+      params.all fun (mode, i) => mode == .view && b.callbackType i
   | .int .. | .named .. | .mut _ => false
 
 /-- Resolve a direct field or a slice index. The index must be an unsigned
@@ -112,17 +119,26 @@ def Body.scalarOK (b : Body) (out : Ty) (op : Scalar) (args : List Arg) : Bool :
       b.typeOf (temp c) == some (.int false 64)
   | .text, _ | .bits _, _ | .binary _, _ => false
 
+/-- Text primitives accept either owned text or a single shared view.
+Slicing a view retains its original element type and lender. -/
+def Body.textElement (b : Body) (t : Nat) : Option Nat := do
+  let id ← b.temps[t]?
+  match ← b.types[id]? with
+  | .text => return id
+  | .view elem => if b.types[elem]? == some .text then some elem else none
+  | .unit | .never | .bool | .int .. | .named .. | .array .. | .slice _ | .mut _ |
+    .closure .. => none
+
 /-- Primitive signatures supported by the view fragment. -/
 def Body.intrinsicOK (b : Body) (out : Ty) (op : Intrinsic) (args : List Arg) : Bool :=
   match op, args with
   | .lend, [.site s] =>
     !s.place.indexed && s.how == .view && s.release == .read &&
       (b.typeId s.place).any (fun id => out == .view id)
-  | .len, [.temp t] => b.typeOf (temp t) == some .text && out == .int false 64
+  | .len, [.temp t] => (b.textElement t).isSome && out == .int false 64
   | .slice, [.temp t, .temp lo, .temp hi] =>
-    b.typeOf (temp t) == some .text && b.typeOf (temp lo) == some (.int false 64) &&
-    b.typeOf (temp hi) == some (.int false 64) &&
-    (b.typeId (temp t)).any (fun id => out == .view id)
+    b.typeOf (temp lo) == some (.int false 64) && b.typeOf (temp hi) == some (.int false 64) &&
+    (b.textElement t).any (fun id => out == .view id)
   | .regionSlice, [.temp n, .temp init] =>
     b.typeOf (temp n) == some (.int false 64) &&
       (b.temps[init]?).any fun elem => out == .slice elem && (b.types[elem]?).any Ty.bits

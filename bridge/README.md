@@ -31,7 +31,7 @@ environment's definition count for the current ordinal. Direct calls
 carry the operation's summary from `oracle.summaries[op_sig_idx[oi]]`.
 The call fragment excludes type arguments and evidence arguments.
 
-`CALLBACK` records use another shared program. They carry the closure
+`CALLBACK` and `VIEWCALL` each use a separate shared program. They carry the closure
 signature, the ordered capture sites, local invocations, and the table of
 literal bodies. The probe calls Blood's `check_closure_input_ordered` and
 checks each resulting graph. Both the original local ordinals and the
@@ -112,7 +112,7 @@ syntax. The [kernel checks](../Tests/LLVMText.lean) the printed form
 against the original definition bytes. Repeating this on
 [dev at e7dca729](https://github.com/anomalyco/blood/commit/e7dca729e184ff7cf081346f13fbd16dc12f0967)
 produced the same LLVM bytes, 50 standalone bodies, four scoped arena
-bodies, 21 linked declarations and eight callback declarations with six
+bodies, 21 linked declarations and 18 callback declarations with 14
 inner graphs.
 
 ## Trust boundary

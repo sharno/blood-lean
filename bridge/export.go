@@ -31,6 +31,7 @@ func render(transcript string) ([]byte, error) {
 		{"REGION", "regions", "Body", "Checked arena body", "Bodies with scoped arena allocations"},
 		{"LINK", "linked", "Decl", "Linked declaration", "Functions from one shared resolver environment"},
 		{"CALLBACK", "callbacks", "Procedure", "Callback declaration", "Linked callers and callbacks with their literal graphs"},
+		{"VIEWCALL", "readers", "Procedure", "View callback", "Linked callers and callbacks returning views"},
 	}
 	names := make(map[string][]string)
 	for line := range strings.Lines(transcript) {

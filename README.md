@@ -372,6 +372,11 @@ assigning a cause to the caller diagnostic.
 separate difference between a field assignment and a helper call before a
 same-index slice refill.
 
+[Blood #1435](https://github.com/anomalyco/blood/issues/1435) shows a
+callback that selects a string using a captured boolean. Blood reports
+the boolean as the lender of the string. Moving the selection outside the
+callback passes. This rejected program has no accepted graph in the suite.
+
 ## Scoped arenas
 
 [Region](Blood/Compiler/Region/Safety.lean) checks a second family of
@@ -408,6 +413,15 @@ the scalar machine, including branches, checked arithmetic and traps.
 The current calling convention passes shared scalars to a non-failing
 `|u64| -> u64` callback. [Tests](Tests/Callback.lean) exercise six clients
 and two drivers, including overflow during the second invocation.
+
+[View callbacks](Blood/Compiler/Callback/View.lean) return a shared string
+through the driver. The verifier substitutes the explicit argument and
+captured formals into every lender alternative from the literal's graph.
+`Verified.view` proves the returned source is live and denotes the same
+location in the enclosing caller. The outer signature must cover it.
+[Tests](Tests/CallbackView.lean) include eight clients and two drivers.
+In `ignoreView`, the compiler lists both inputs. `captured_only` proves that
+every execution returning a view selects the second input's lender.
 
 ## Scope
 

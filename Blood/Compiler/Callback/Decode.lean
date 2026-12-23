@@ -74,9 +74,9 @@ def capture : Site → Option Nat
 
 /-- Recheck the independent records of capture order and the mapping the
 compiler used when checking the literal as a separate graph. -/
-def ordered (lit : Literal) (ids : List Nat) : Bool :=
+def ordered (lit : Literal) (ids : List Nat) (arity : Nat := 1) : Bool :=
   let inputs := ids ++ lit.params
-  lit.captures == ids && lit.params.length == 1 && lit.modes == List.replicate ids.length .view &&
+  lit.captures == ids && lit.params.length == arity && lit.modes == List.replicate ids.length .view &&
     lit.order.take inputs.length == inputs && decide lit.order.Nodup &&
     lit.order.length == lit.body.locals.length &&
     lit.order.all (fun i => decide (i < lit.order.length)) &&

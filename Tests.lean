@@ -12,6 +12,7 @@ import Tests.CompilerCalls
 import Tests.CompilerExits
 import Tests.Region
 import Tests.Callback
+import Tests.CallbackView
 import Tests.Translation
 import Tests.MoreGraphs
 
