@@ -66,6 +66,7 @@ structure Imports where
 
 /-- Typed statement effects. -/
 abbrev actions : Actions language where
+  Element := fun _ _ => Empty
   Op := Op
   erase := Op.erase
 

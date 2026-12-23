@@ -77,7 +77,7 @@ abbrev Meaning.Env (M : Meaning L) := Environment M.Value
 def prepend {K : Type} {V : K → Type} {Γ : List (String × K)} :
     {Δ : List (String × K)} → Environment V Δ → Environment V Γ → Environment V (Δ ++ Γ)
   | [], _, env => env
-  | _ :: _, (x, xs), env => (x, prepend xs env)
+  | _ :: _, locals, env => (locals.1, prepend locals.2 env)
 
 /-- Preserve whether the author supplied a type on a local declaration. -/
 inductive Annotation where

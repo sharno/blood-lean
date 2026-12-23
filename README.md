@@ -626,10 +626,8 @@ proves identical view decisions before and after compaction, plus
 preservation across every covered sequence of direct writes.
 [All 129 exported graphs](Tests/Signature.lean) already have the
 predicted normal forms for 193 reads, 16 changes and 72 origin
-sources across 50 output rows. These are algorithm and output proofs
-for the two argument-relative origin classes in the graph schema.
-The in-place implementation in `compiler/own/sig/paths.blood`, its
-derived comparator and the other source classes require separate checks.
+sources across 50 output rows. Those graphs export the two
+argument-relative origin classes, storage and held.
 
 [Binary search](Blood/Compiler/Signature/Search/Binary.lean) finds
 the exact insertion point in at most 64 comparisons when the vector
@@ -709,6 +707,24 @@ members. [The caller proof](Tests/Signature/Effects.lean) reconstructs
 the exported effect rows, preserves the view decision after argument
 substitution and proves unchanged views for direct write traces
 covered by the inserted summary.
+
+[Source discovery](Tests/Signature/Discovery.lean) runs the parsed
+`sg_sort_source`, `sg_note_sources` and `sg_note_source` routines on
+all five origin kinds. It checks both input loops, the promotion
+and compaction calls, the capacity sums and all five emission loops.
+The proof models service sort and deduplication over u16 values and
+assumes ordinary value semantics for clone and equality. The combined
+input lengths must fit in u64. An empty incoming batch preserves its
+input verbatim. From an empty row, incremental and batch discovery
+give the same ordered output for any streams with equal membership.
+Both reconstruct every exported result row.
+
+The [publication proof](Blood/Compiler/Signature/Sources/Program/Within.lean)
+uses the parsed `sg_source_covers` comparison on argument sources.
+Normalizing both the inferred and published rows leaves the parameter
+escape decision unchanged. A promoted held path is authorized by its
+original storage path. This checks the row relation independently of
+the compiler's outer recursion and inference algorithm.
 
 [Control](Blood/Compiler/Control.lean) translates each raw block to an
 instruction phase and a transfer phase. `Routed.simulate` replays each

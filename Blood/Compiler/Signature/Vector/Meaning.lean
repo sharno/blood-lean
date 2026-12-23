@@ -63,6 +63,7 @@ def mutate (eq : Equality) (lib : Calls) (sorter : Sorter) (imports : Imports) :
 abbrev runtime (eq : Equality) (lib : Calls) (sorter : Sorter) (imports : Imports) :
     Runtime actions where
   toMeaning := meaning eq lib
+  items := Empty.elim
   act := mutate eq lib sorter imports
 
 /-- The explicit insertion position and the consumed argument follow set. -/

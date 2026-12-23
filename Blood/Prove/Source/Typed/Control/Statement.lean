@@ -5,6 +5,8 @@ namespace Blood.Prove.Source.Typed.Control
 /-- Operations beyond pure evaluation: a command may update its
 typed environment, optionally producing a fresh let-bound value. -/
 structure Actions (L : Language) where
+  /-- Supported collection and element kind pairs. -/
+  Element : L.Kind → L.Kind → Type
   /-- An effect either names a result kind or returns unit. -/
   Op : L.Scope → Option L.Kind → Type
   /-- Keep the syntax of each operation and its arguments. -/
@@ -12,6 +14,7 @@ structure Actions (L : Language) where
 
 /-- A pure local algorithm has no external mutations. -/
 abbrev pureActions (L : Language) : Actions L where
+  Element := fun _ _ => Empty
   Op := fun _ _ => Empty
   erase := Empty.elim
 
@@ -24,6 +27,8 @@ abbrev Output {K : Type} (V : K → Type) : Option K → Type
 
 /-- Local variables are interpreted by the same language as imports. -/
 structure Runtime (A : Actions L) extends Meaning L where
+  /-- Capture the collection in iteration order. -/
+  items : {a b : L.Kind} → A.Element a b → Value a → List (Value b)
   /-- An operation reads the caller's environment and supplies all
   updates together with any returned value. -/
   act : {Γ : L.Scope} → {k : Option L.Kind} → A.Op Γ k → Environment Value Γ →
@@ -32,8 +37,10 @@ structure Runtime (A : Actions L) extends Meaning L where
 /-- Give pure locals the ordinary interpretation of their expressions. -/
 abbrev localOnly (M : Meaning L) : Runtime (pureActions L) where
   toMeaning := M
+  items := Empty.elim
   act := Empty.elim
 
+mutual
 /-- A typed statement. The result kind is separate from local kinds
 so a return propagates out of all nested loops. -/
 inductive Stmt (A : Actions L) (r : Option L.Kind) : L.Scope → Type where
@@ -77,6 +84,11 @@ inductive Stmt (A : Actions L) (r : Option L.Kind) : L.Scope → Type where
   | whileLoop {Γ} (test : Term L Γ L.truth) (body : Stmt A r Γ) : Stmt A r Γ
   /-- A loop with no guard. -/
   | forever {Γ} (body : Stmt A r Γ) : Stmt A r Γ
+  /-- Select the first matching alternative, retaining outer mutations. -/
+  | matchOn {Γ k} (subject : Term L Γ k) (arms : Alternatives A r Γ k) : Stmt A r Γ
+  /-- A collection is read once before executing its body. -/
+  | each {Γ a b} (name : String) (elements : A.Element a b) (collection : Term L Γ a)
+      (body : Stmt A r ((name, b) :: Γ)) : Stmt A r Γ
   /-- A sized loop evaluates the bounds once. -/
   | range {Γ} (name : String) (note : Annotation) (lo hi : Term L Γ L.size)
       (body : Stmt A r ((name, L.size) :: Γ)) : Stmt A r Γ
@@ -87,7 +99,18 @@ inductive Stmt (A : Actions L) (r : Option L.Kind) : L.Scope → Type where
       (value : Term L ((index, L.size) :: Γ) k) (fallback : Term L Γ k)
       (tail : Stmt A r ((dest, k) :: Γ)) : Stmt A r Γ
 
+/-- Each alternative binds exactly the variables introduced by its pattern. -/
+inductive Alternatives (A : Actions L) (r : Option L.Kind) : L.Scope → L.Kind → Type where
+  /-- Exhaustion is a failed match. -/
+  | nil {Γ k} : Alternatives A r Γ k
+  /-- The body runs only on a successful pattern. -/
+  | cons {Γ k Δ} (pattern : L.Pattern k Δ) (body : Stmt A r (Δ ++ Γ))
+      (rest : Alternatives A r Γ k) : Alternatives A r Γ k
+end
+
 variable {r : Option L.Kind}
+
+mutual
 
 /-- No erasure of argument modes, short-circuits or annotations. -/
 def Stmt.erase {Γ : L.Scope} : Stmt A r Γ → Surface.Expr
@@ -100,21 +123,29 @@ def Stmt.erase {Γ : L.Scope} : Stmt A r Γ → Surface.Expr
   | .leaveIf _ test tail => .early test.erase .skip tail.erase
   | .discardOrBreak op => .discardOrBreak (A.erase op)
   | .next => .next
-  | @bind _ _ _ _ k name note value tail =>
+  | @Stmt.bind _ _ _ _ k name note value tail =>
     .bind name (note.apply (L.spell k)) value.erase tail.erase
-  | @effect _ _ _ _ k name note op tail =>
+  | @Stmt.effect _ _ _ _ k name note op tail =>
     .bind name (note.apply (L.spell k)) (A.erase op) tail.erase
   | .act op => A.erase op
-  | @assign _ _ _ _ name _ _ value => .assign name value.erase
+  | @Stmt.assign _ _ _ _ name _ _ value => .assign name value.erase
   | .seq first rest => .sequence first.erase rest.erase
   | .branch test yes no => .branch test.erase yes.erase no.erase
   | .whenTrue test body => .branch test.erase body.erase .skip
   | .whileLoop test body => .whileLoop test.erase body.erase
   | .forever body => .forever body.erase
+  | .matchOn x arms => .casesOf x.erase arms.erase
+  | .each name _ xs body => .forEach name xs.erase body.erase
   | .range name note lo hi body =>
     .rangeLoop name (note.apply (L.spell L.size)) lo.erase hi.erase body.erase
   | .find dest index lo hi test value fallback tail =>
     .bind dest none (.loopElse (.rangeLoop index none lo.erase hi.erase
       (.branch test.erase (.breakWith value.erase) .skip)) fallback.erase) tail.erase
+
+/-- Keep the pattern order and spelling even when locally redundant. -/
+def Alternatives.erase {Γ : L.Scope} {k : L.Kind} : Alternatives A r Γ k → Surface.Arms
+  | .nil => .nil
+  | .cons pat body rest => .cons (L.pattern pat) body.erase rest.erase
+end
 
 end Blood.Prove.Source.Typed.Control

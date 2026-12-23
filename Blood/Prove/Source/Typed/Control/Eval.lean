@@ -9,6 +9,14 @@ def inject {k : L.Kind} (M : Runtime A) (typed : r = some k) (x : M.Value k) :
     Output M.Value r :=
   typed.symm ▸ (show Output M.Value (some k) from x)
 
+/-- Leave a pattern scope while keeping updates to enclosing locals. -/
+def dropBindings {K : Type} {V : K → Type} {Γ : List (String × K)} :
+    (Δ : List (String × K)) → Environment V (Δ ++ Γ) → Environment V Γ
+  | [], env => env
+  | _ :: rest, env => dropBindings rest env.2
+
+mutual
+
 /-- A failed operand, failed call or exhausted budget never falls
 through. The budget bounds each loop separately. A range captures its
 bounds and a break value cannot escape the range that consumes it. -/
@@ -51,6 +59,11 @@ def Stmt.run (M : Runtime A) (fuel : Nat) {Γ : L.Scope} :
   | .whileLoop test body, env =>
     repeatWhile (fun s => (test.eval M.toMeaning s).map M.test) (body.run M fuel) fuel env
   | .forever body, env => repeatWhile (fun _ => some true) (body.run M fuel) fuel env
+  | .matchOn subject arms, env => do
+    arms.run M fuel (← subject.eval M.toMeaning env) env
+  | .each _ elements xs body, env => do
+    let values := M.items elements (← xs.eval M.toMeaning env)
+    forList (fun x s => unbind (body.run M fuel (x, s))) values env
   | .range _ _ lo hi body, env => do
     let start := M.bound (← lo.eval M.toMeaning env)
     let stop := M.bound (← hi.eval M.toMeaning env)
@@ -66,6 +79,19 @@ def Stmt.run (M : Runtime A) (fuel : Nat) {Γ : L.Scope} :
       | .next => fallback.eval M.toMeaning env
       | .leave x => some x
     unbind (tail.run M fuel (x, env))
+
+/-- A pattern mismatch tries the next branch. An error in the chosen
+branch propagates immediately. -/
+def Alternatives.run (M : Runtime A) (fuel : Nat) {Γ : L.Scope} {k : L.Kind} :
+    Alternatives A r Γ k → M.Value k → M.Env Γ → Option (Exit (Output M.Value r) × M.Env Γ)
+  | .nil, _, _ => none
+  | @Alternatives.cons _ _ _ _ _ Δ pat body rest, value, env =>
+    match M.select pat value with
+    | none => rest.run M fuel value env
+    | some locals =>
+      (body.run M fuel (prepend locals env)).map fun (flag, post) =>
+        (flag, dropBindings Δ post)
+end
 
 /-- Passing modes do not change the underlying value type. -/
 inductive Passing where

@@ -34,3 +34,5 @@ import Blood.Compiler.Own.Intern.Capacity
 import Blood.Compiler.Own.Raw.Source.Batch
 import Blood.Compiler.Signature.Note.Execute
 import Blood.Compiler.Signature.Compact.Length
+import Blood.Compiler.Signature.Sources.Program.Single
+import Blood.Compiler.Signature.Sources.Program.Within
