@@ -6,7 +6,8 @@ import Tests.Numeric
 namespace Blood.Prove.Numeric.Kernel
 open Blood.Surface.Tests Signed Unsigned Widths
 
-private theorem next {current final : Library} {p : Procedure} {text : String}
+/-- Extend the library at the next source location. -/
+theorem add_linked {current final : Library} {p : Procedure} {text : String}
     {tail : List String}
     (installed : link current text = some (p :: current))
     (more : tail.foldlM link (p :: current) = some final) :
@@ -14,10 +15,9 @@ private theorem next {current final : Library} {p : Procedure} {text : String}
   rw [List.foldlM_cons, installed]
   exact more
 
--- Resolve each source position and compare the relevant bindings in
--- the two libraries. All steps invoke the same checked relinking lemma.
-local macro "reuse " fact:ident : tactic =>
-  `(tactic| refine next (relink $fact (read_range _ _ (by decide)) rfl) ?_)
+/-- Check direct callees in the current library using a prior implementation proof. -/
+scoped macro "reuse " fact:ident : tactic =>
+  `(tactic| refine add_linked (relink $fact (read_range _ _ (by decide)) rfl) ?_)
 
 set_option maxRecDepth 65536
 set_option maxHeartbeats 2500000

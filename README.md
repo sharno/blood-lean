@@ -316,7 +316,12 @@ fits. The output has the exact endpoints. On rejection, `shift_failure`
 identifies at least one endpoint outside the format. A zero offset also
 preserves either kind of floating span. [Boundary tests](Tests/Stamped.lean)
 cover the exceptional cases at the minimum signed offset and width zero.
-These theorems concern the [model of the span operations](Blood/Prove/Stamped/Move.lean).
+[The implementation proof](Tests/Kernel/Tagged.lean) connects this
+[model](Blood/Prove/Stamped/Move.lean) to four parsed functions.
+[The linked library](Tests/Kernel/Translation.lean) now contains 26
+procedures proved total for all typed inputs. The endpoint claims
+specifically require a valid integer span. No ordering assumption is
+needed to execute the guard arithmetic without a primitive failure.
 
 ## Checking compiler output
 

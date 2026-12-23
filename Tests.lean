@@ -22,7 +22,7 @@ import Tests.Signed
 import Tests.Surface
 import Tests.Numeric
 import Tests.Kernel.Limits
-import Tests.Kernel.Patterns
+import Tests.Kernel.Translation
 import Tests.Stamped
 import Tests.LLVMProof
 import Tests.LLVMArithmetic
