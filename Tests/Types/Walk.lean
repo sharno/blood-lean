@@ -64,10 +64,7 @@ theorem exported {δ : Type} [DecidableEq δ] {b : Body} (member : b ∈ Signatu
     let a := (⟨b.types, resolve⟩ : Arena δ)
     physical a .stack x y = physical a .queue x y ∧
     (physical a .stack x y = some true ↔ a.Same x a y) := by
-  have small : Signature.Tests.graphs.all (fun g => decide (g.types.length ≤ 2^32)) = true := by
-    decide +kernel
-  have bound : b.types.length ≤ 2^32 :=
-    of_decide_eq_true (List.all_eq_true.mp small _ member)
+  have bound := table_small member
   exact ⟨checker_emitter (a := ⟨b.types, resolve⟩) (table_closed member) bound hx hy,
     (physical_exact (a := ⟨b.types, resolve⟩) (table_closed member) bound hx hy .stack).1⟩
 

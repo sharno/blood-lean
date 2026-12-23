@@ -559,6 +559,30 @@ The models abstract set allocation, machine-size counters and vector
 capacity. The agreement theorem concerns exact comparison in a single
 table. The checker can report malformed input outside its hypotheses.
 
+#### Read and write comparison
+
+[`compare_correct`](Blood/Compiler/Types/Checking.lean) covers all three
+view policies on the same domain. For reads, either both chains consist
+entirely of views, or peeling leading shared views yields two exactly
+equal trees. [Read equivalence](Blood/Compiler/Types/Read.lean) is
+reflexive, symmetric and transitive there. The write policy used by
+`mut` and `move` preserves the outer view.
+
+The [two-cursor proof](Blood/Compiler/Types/Floyd.lean) handles any
+number of warm-up steps. A finite orbit has a first terminal row or
+contains a repeat. In the latter case a positive multiple of the period
+gives a meeting time. [Peeling](Blood/Compiler/Types/Views.lean)
+distinguishes a cycle, a concrete head and the first missing row, even
+on malformed chains.
+
+[`invariant_child` and `reject_nested`](Blood/Compiler/Types/Nested.lean)
+show why reading a `view str` as `str` does not allow reading a
+`Vec<view str>` as `Vec<str>`. The same invariant applies to a function's
+parameters and result. [Tests](Tests/Types/Views.lean) cover the three
+rules, long chains, missing rows and a cycle reached after a long tail.
+These are equality tests on existing types. The checker separately
+infers new types and inserts coercions.
+
 ### Place overlap and hole identity
 
 The [shared rule](Blood/Compiler/Overlap/Specification.lean) distinguishes

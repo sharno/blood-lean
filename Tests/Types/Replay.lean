@@ -16,6 +16,10 @@ theorem corpus :
 theorem table_closed {b : Body} (mem : b ∈ graphs) : Closed b.types :=
   (closed_iff _).mp (List.all_eq_true.mp corpus.2.2 b mem)
 
+theorem table_small {b : Body} (member : b ∈ graphs) : b.types.length ≤ 2^32 := by
+  have small : graphs.all (fun g => decide (g.types.length ≤ 2^32)) = true := by decide +kernel
+  exact of_decide_eq_true (List.all_eq_true.mp small _ member)
+
 /-- 43 × 46 × 3 includes one invalid row and column. -/
 theorem replay : matrices.length = 1 ∧ comparison.left.length = 42 ∧
     comparison.right.length = 45 ∧ comparison.matchesCompiler = true := by decide +kernel
