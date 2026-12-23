@@ -36,7 +36,9 @@ def unary (b : Body) (place : Place) : Bool :=
     b.types[t]? == some (.int false 64) && b.types[u]? == some (.int false 64)
   | none | some .unit | some .never | some .bool | some (.int ..) | some .text |
     some (.array ..) | some (.named ..) | some (.view _) | some (.mut _) | some (.slice _) |
-    some (.closure ..) => false
+    some (.closure ..) |
+    some (.float _) | some (.param _) | some (.tuple _) | some (.simd ..) |
+    some (.buf _) | some (.fn ..) | some (.variant ..) | some (.infer _) => false
 
 /-- Every read in the outer pair of graphs is shared. A callback cannot
 be stored in memory or appear in a result or failure payload. -/

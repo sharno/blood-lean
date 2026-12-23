@@ -23,7 +23,9 @@ def jobType (b : Body) (id : Nat) : Bool :=
   | some (.closure [] t false) => b.types[t]? == some .unit
   | none | some .unit | some .never | some .bool | some (.int ..) | some .text |
     some (.array ..) | some (.named ..) | some (.mut _) | some (.slice _) |
-    some (.view _) | some (.closure ..) => false
+    some (.view _) | some (.closure ..) |
+    some (.float _) | some (.param _) | some (.tuple _) | some (.simd ..) |
+    some (.buf _) | some (.fn ..) | some (.variant ..) | some (.infer _) => false
 
 /-- Verify the body and the mapping from captured sites to worker inputs. -/
 def worker (p : ScopedProc) (fuel id : Nat) (sites : List Site) : Option Worker := do

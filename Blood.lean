@@ -38,3 +38,5 @@ import Blood.Compiler.Signature.Sources.Program.Single
 import Blood.Compiler.Signature.Sources.Program.Within
 import Blood.Compiler.Own.Flow.Program.Provenance
 import Blood.Compiler.Own.Flow.Program.Catch
+import Blood.Compiler.Types.Exact
+import Blood.Compiler.Types.Matrix

@@ -29,6 +29,7 @@ import Tests.Own.Decisions
 import Tests.Signature.Lookup
 import Tests.Signature.Discovery
 import Tests.Flow.Fallback
+import Tests.Types.Replay
 import Tests.Numeric
 import Tests.Kernel.Limits
 import Tests.Control

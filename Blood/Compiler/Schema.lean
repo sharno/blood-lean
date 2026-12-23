@@ -14,7 +14,8 @@ inductive Binder where
   | move
 deriving DecidableEq
 
-/-- Nodes in the per-function type table. -/
+/-- All nineteen `TyNode` constructors. IDs here are raw table indices.
+Sealed bodies and inference tables have different admission rules. -/
 inductive Ty where
   /-- The unique empty value. -/
   | unit
@@ -24,20 +25,36 @@ inductive Ty where
   | bool
   /-- A fixed-width integer. -/
   | int (signed : Bool) (bits : Nat)
+  /-- Floating-point width. -/
+  | float (bits : Nat)
   /-- A string. -/
   | text
   /-- Nominal slot path, forwarding status and generic type arguments. -/
   | named (slots : List Nat) (forwarded : Bool) (args : List Nat)
+  /-- A generic type parameter in the current declaration. -/
+  | param (index : Nat)
   /-- A borrowed sequence. -/
   | slice (elem : Nat)
   /-- A fixed-length array. -/
   | array (length elem : Nat)
+  /-- Ordered item types. -/
+  | tuple (items : List Nat)
+  /-- Lane type and lane count. -/
+  | simd (lane width : Nat)
+  /-- An owned buffer. -/
+  | buf (elem : Nat)
+  /-- Noncapturing function signature. -/
+  | fn (params : List (Binder × Nat)) (result : Nat)
+  /-- Callback signature, with parameter conventions and failure forwarding. -/
+  | closure (params : List (Binder × Nat)) (result : Nat) (forwards : Bool)
   /-- A shared borrow. -/
   | view (elem : Nat)
   /-- An exclusive borrow. -/
   | mut (elem : Nat)
-  /-- Callback signature, with parameter conventions and failure forwarding. -/
-  | closure (params : List (Binder × Nat)) (result : Nat) (forwards : Bool)
+  /-- A particular variant within a nominal definition. -/
+  | variant (slots : List Nat) (forwarded : Bool) (index : Nat)
+  /-- Unification variable in an unsealed checker table. -/
+  | infer (variableId : Nat)
 deriving DecidableEq
 
 /-- Scope of a place in a single function. -/

@@ -19,6 +19,20 @@ fields in the signature table and translates their types to body ordinals.
 This projection currently supports non-generic views of text and nominal
 types in ordinary records. Unresolved field types reject the export.
 
+The type-node exporter also runs the compiler's `ty_test_matrix` at
+offsets 0 and 3, with different paths for the same nominal argument
+positions. The `--types` projection includes `ty_children`, `ty_stored`,
+`ty_kid`, `ty_with_children` and every `ty_step` with each view policy.
+The response lists omit only `Differ`. Lean regenerates the complete
+lists of successes, including column numbers, to test those omissions.
+From the repository root, reproduce the checked file with
+
+```sh
+go run bridge/export.go "$BLOOD" --types | cmp Tests/Types/Fixtures.lean -
+```
+
+Here `BLOOD` names a local checkout with the pinned commit available.
+
 `REGION` bodies use the compiler test prelude for `std.slice.new`. The
 export retains provider entry, exit, slice allocation and index registers.
 Lean checks them separately with the scoped arena verifier.

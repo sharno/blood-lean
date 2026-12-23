@@ -30,7 +30,9 @@ private def textView (b : Body) (id : Nat) : Bool :=
   | some (.view elem) => b.types[elem]? == some .text
   | none | some .unit | some .never | some .bool | some (.int ..) | some .text |
     some (.array ..) | some (.named ..) | some (.mut _) | some (.slice _) |
-    some (.closure ..) => false
+    some (.closure ..) |
+    some (.float _) | some (.param _) | some (.tuple _) | some (.simd ..) |
+    some (.buf _) | some (.fn ..) | some (.variant ..) | some (.infer _) => false
 
 /-- Both closure signatures are resolved in their own type tables. -/
 def signature (b : Body) (place : Place) (supply : Supply) : Bool :=
@@ -40,7 +42,9 @@ def signature (b : Body) (place : Place) (supply : Supply) : Bool :=
       params.all fun (mode, i) => mode == .view && textView b i
   | none | some .unit | some .never | some .bool | some (.int ..) | some .text |
     some (.array ..) | some (.named ..) | some (.mut _) | some (.slice _) |
-    some (.view _) | some (.closure ..) => false
+    some (.view _) | some (.closure ..) |
+    some (.float _) | some (.param _) | some (.tuple _) | some (.simd ..) |
+    some (.buf _) | some (.fn ..) | some (.variant ..) | some (.infer _) => false
 
 private def boundary (b : Body) : Bool :=
   b.routed && b.checkEffects && b.errors.isEmpty && b.types.all b.supports &&

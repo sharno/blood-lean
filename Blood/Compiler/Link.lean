@@ -43,7 +43,8 @@ def Decl.resolve (d : Decl) : Nat → Nat → Option Interface
     | .view elem => return .view (← d.resolve fuel elem)
     | .slice elem => return .slice (← d.resolve fuel elem)
     | .array n elem => return .array n (← d.resolve fuel elem)
-    | .never | .mut _ | .named .. | .int .. | .closure .. => none
+    | .never | .mut _ | .named .. | .int .. | .closure .. |
+      .float _ | .param _ | .tuple _ | .simd .. | .buf _ | .fn .. | .variant .. | .infer _ => none
 
 /-- The public type of a local type index. -/
 def Decl.interface (d : Decl) (id : Nat) : Option Interface :=

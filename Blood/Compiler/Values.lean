@@ -75,7 +75,8 @@ def Ty.fits (ty : Ty) (n : Nat) : Prop :=
   | .bool => n ≤ 1
   | .int false 64 => n < 2^64
   | .int .. | .text | .never | .view _ | .mut _ | .named .. | .array .. | .slice _ |
-    .closure .. => False
+    .closure .. |
+    .float _ | .param _ | .tuple _ | .simd .. | .buf _ | .fn .. | .variant .. | .infer _ => False
 
 /-- Scalar payloads for the locations whose occupancy is tracked in the
 ownership store. Slice lengths stay fixed throughout this fragment. -/

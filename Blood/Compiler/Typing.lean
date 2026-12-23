@@ -17,19 +17,22 @@ def slot (id : Nat) : Place := ⟨.local id, []⟩
 def Ty.bits : Ty → Bool
   | .unit | .bool | .int false 64 => true
   | .int .. | .view _ | .mut _ | .slice _ | .array .. | .text | .named .. | .never |
-    .closure .. => false
+    .closure .. |
+    .float _ | .param _ | .tuple _ | .simd .. | .buf _ | .fn .. | .variant .. | .infer _ => false
 
 /-- Owned values in this fragment require explicit transfers. -/
 def Ty.resource : Ty → Bool
   | .text | .named .. | .array .. => true
-  | .unit | .bool | .never | .int .. | .slice _ | .view _ | .mut _ | .closure .. => false
+  | .unit | .bool | .never | .int .. | .slice _ | .view _ | .mut _ | .closure .. |
+    .float _ | .param _ | .tuple _ | .simd .. | .buf _ | .fn .. | .variant .. | .infer _ => false
 
 /-- Scalar and shared string operands in the synchronous callback fragment. -/
 def Body.callbackType (b : Body) (i : Nat) : Bool :=
   b.types[i]?.any fun ty => match ty with
     | .view elem => b.types[elem]? == some .text
     | .unit | .bool | .never | .int .. | .slice _ | .mut _ | .array .. | .named .. |
-      .text | .closure .. => ty.bits
+      .text | .closure .. |
+      .float _ | .param _ | .tuple _ | .simd .. | .buf _ | .fn .. | .variant .. | .infer _ => ty.bits
 
 /-- Restrict type nodes to the supported arities and direct references.
 A view's element must already have a concrete definition. -/
@@ -41,7 +44,8 @@ def Body.supports (b : Body) : Ty → Bool
   | .closure params result forwards =>
     !forwards && b.callbackType result &&
       params.all fun (mode, i) => mode == .view && b.callbackType i
-  | .int .. | .named .. | .mut _ => false
+  | .int .. | .named .. | .mut _ |
+    .float _ | .param _ | .tuple _ | .simd .. | .buf _ | .fn .. | .variant .. | .infer _ => false
 
 /-- Resolve a direct field or a slice index. The index must be an unsigned
 64-bit temporary. Its value is allowed to vary on every evaluation. -/
@@ -64,7 +68,8 @@ def Body.projectionOK (b : Body) (p : Projection) : Bool :=
     | .slice _ => match p.step with
       | .index _ => true
       | .field _ | .deref | .payload .. | .unionField _ => false
-    | .unit | .never | .bool | .int .. | .text | .array .. | .view _ | .mut _ | .closure .. => false) &&
+    | .unit | .never | .bool | .int .. | .text | .array .. | .view _ | .mut _ | .closure .. |
+      .float _ | .param _ | .tuple _ | .simd .. | .buf _ | .fn .. | .variant .. | .infer _ => false) &&
   b.types[p.child]?.isSome && b.project p.parent p.step == some p.child
 
 /-- Look up the base type before projecting any fields. -/
@@ -94,7 +99,8 @@ def Site.permits (s : Site) (ty : Ty) : Bool :=
   | .value, .copy | .copy, .copy => ty.bits || (match ty with
     | .view _ => true
     | .unit | .never | .bool | .int .. | .text | .array .. | .slice _ | .named .. | .mut _ |
-      .closure .. => false)
+      .closure .. |
+      .float _ | .param _ | .tuple _ | .simd .. | .buf _ | .fn .. | .variant .. | .infer _ => false)
   | .value, .take | .move, .take => !s.place.indexed
   | .view, .read | .value, .read => !s.place.indexed
   | .mut, _ | .move, _ | .copy, _ | .view, _ | .value, .dropAfter => false
@@ -113,7 +119,8 @@ def Body.scalarOK (b : Body) (out : Ty) (op : Scalar) (args : List Arg) : Bool :
     | .bool => decide (n ≤ 1)
     | .int false 64 => decide (n < 2^64)
     | .never | .int .. | .text | .named .. | .array .. | .slice _ | .view _ | .mut _ |
-      .closure .. => false
+      .closure .. |
+      .float _ | .param _ | .tuple _ | .simd .. | .buf _ | .fn .. | .variant .. | .infer _ => false
   | .binary kind, [.temp a, .temp c] =>
     out == kind.output && b.typeOf (temp a) == some (.int false 64) &&
       b.typeOf (temp c) == some (.int false 64)
@@ -127,7 +134,8 @@ def Body.textElement (b : Body) (t : Nat) : Option Nat := do
   | .text => return id
   | .view elem => if b.types[elem]? == some .text then some elem else none
   | .unit | .never | .bool | .int .. | .named .. | .array .. | .slice _ | .mut _ |
-    .closure .. => none
+    .closure .. |
+    .float _ | .param _ | .tuple _ | .simd .. | .buf _ | .fn .. | .variant .. | .infer _ => none
 
 /-- Primitive signatures supported by the view fragment. -/
 def Body.intrinsicOK (b : Body) (out : Ty) (op : Intrinsic) (args : List Arg) : Bool :=
@@ -151,7 +159,9 @@ def Body.packOK (b : Body) (shape : Shape) (dst : Nat) (parts : List Nat) : Bool
   let views := parts.all fun i => match b.typeOf (temp i) with
     | some (.view _) => true
     | none | some .unit | some .never | some .bool | some (.int ..) | some .text |
-      some (.named ..) | some (.array ..) | some (.slice _) | some (.mut _) | some (.closure ..) => false
+      some (.named ..) | some (.array ..) | some (.slice _) | some (.mut _) | some (.closure ..) |
+      some (.float _) | some (.param _) | some (.tuple _) | some (.simd ..) |
+      some (.buf _) | some (.fn ..) | some (.variant ..) | some (.infer _) => false
   match shape, b.typeOf (temp dst) with
   | .record id fields, some (.named ..) =>
     views && b.temps[dst]? == some id && parts.mapM (b.temps[·]?) == some fields

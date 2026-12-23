@@ -208,6 +208,7 @@ priv fn lean_type(t: blood.TyNode) -> str {
         .Never => ".never"
         .Bool => ".bool"
         .Int { signed, bits } => ".int $signed $bits"
+        .Float { bits } => ".float $bits"
         .Str => ".text"
         .Named { slot, args } => {
             let ids = lean_list(["$i" for i in slot.slots])
@@ -222,8 +223,19 @@ priv fn lean_type(t: blood.TyNode) -> str {
             let formals = lean_list(["(${lean_binder(p.binder)}, ${blood.Ordinal.index(p.ty)})" for p in params])
             ".closure $formals ${blood.Ordinal.index(ret)} $forwards_fails"
         }
-        .Float { .. } | .Param { .. } | .Tuple { .. } | .Simd { .. } |
-        .Buf { .. } | .Fn { .. } | .Variant { .. } | .Infer { .. } => ".unsupported"
+        .Param { index } => ".param $index"
+        .Tuple { items } => ".tuple ${lean_list(["${blood.Ordinal.index(item)}" for item in items])}"
+        .Simd { lane, width } => ".simd ${blood.Ordinal.index(lane)} $width"
+        .Buf { elem } => ".buf ${blood.Ordinal.index(elem)}"
+        .Fn { params, ret } => {
+            let formals = lean_list(["(${lean_binder(p.binder)}, ${blood.Ordinal.index(p.ty)})" for p in params])
+            ".fn $formals ${blood.Ordinal.index(ret)}"
+        }
+        .Variant { slot, variant } => {
+            let ids = lean_list(["$i" for i in slot.slots])
+            ".variant $ids ${slot.forwarded} $variant"
+        }
+        .Infer { var } => ".infer ${blood.Ordinal.index(var)}"
     }
 }
 
@@ -515,5 +527,59 @@ test "export checked graphs to Lean" {
         let proc = lean_procedure(name, p)?
         let roles = lean_list([lean_task_role(row) for row in p.env.names])
         provide { std.sys.SystemStdio } { std.sys.Stdio.eprintln("TASK $name ⟨$roles, $proc⟩") }
+    }
+}
+
+priv fn lean_rule(rule: blood.ViewRule) -> str {
+    match rule { .Collapse => ".collapse", .Distinct => ".distinct", .Exact => ".exact" }
+}
+
+// Omit Differ so the full cross product fits comfortably in a test transcript.
+// The Lean replay also checks the exact positions of all omitted entries.
+priv fn lean_steps(a: blood.Types, x: blood.TyId, b: blood.Types, rule: blood.ViewRule) -> str {
+    let hits: Vec<str> = []
+    for j in 0..(b.nodes.len() + 1) {
+        let s = blood.ty_step(a, x, b, blood.Ordinal.of(j), rule)
+        match s {
+            .Differ => {}
+            .Same => hits.push("($j, .same)")
+            .Kid { left, right, rule: next } => {
+                let i = blood.Ordinal.index(left)
+                let k = blood.Ordinal.index(right)
+                hits.push("($j, .kid $i $k ${lean_rule(next)})")
+            }
+            .Kids { count } => hits.push("($j, .kids $count)")
+            .Nominal { count } => hits.push("($j, .nominal $count)")
+        }
+    }
+    lean_list(hits)
+}
+
+priv fn lean_children(a: blood.Types, i: u64) -> str {
+    let t = a.nodes[i]
+    let x: blood.TyId = blood.Ordinal.of(i)
+    let children = blood.ty_children(t)
+    let direct = lean_list(["${blood.Ordinal.index(c)}" for c in children])
+    let stored = lean_list(["${blood.Ordinal.index(c)}" for c in blood.ty_stored(t)])
+    let indexed = lean_list(["${blood.Ordinal.index(blood.ty_kid(a, x, j))}" for j in 0..(children.len() + 1)])
+    let rebuilt = blood.ty_with_children(t, [blood.Ordinal.of(j) for j in 0..children.len()])
+    "⟨$direct, $stored, $indexed, ${lean_type(rebuilt)}⟩"
+}
+
+priv fn lean_answers(a: blood.Types, i: u64, b: blood.Types) -> str {
+    let x: blood.TyId = blood.Ordinal.of(i)
+    "⟨${lean_steps(a, x, b, .Exact)}, ${lean_steps(a, x, b, .Distinct)}, ${lean_steps(a, x, b, .Collapse)}⟩"
+}
+
+test "export type comparisons to Lean" {
+    let a = blood.Types { nodes: blood.ty_test_matrix(0, [9], [6]) }
+    let b = blood.Types { nodes: blood.ty_test_matrix(3, [7, 2], [6]) }
+    assert a.nodes.len() == 42 && b.nodes.len() == 45
+    let first = lean_list([lean_type(t) for t in a.nodes])
+    let second = lean_list([lean_type(t) for t in b.nodes])
+    let nodes = lean_list([lean_children(a, i) for i in 0..a.nodes.len()])
+    let rows = lean_list([lean_answers(a, i, b) for i in 0..(a.nodes.len() + 1)])
+    provide { std.sys.SystemStdio } {
+        std.sys.Stdio.eprintln("TYPES comparison ⟨$first, $second, $nodes, $rows⟩")
     }
 }

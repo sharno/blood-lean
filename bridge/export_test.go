@@ -18,6 +18,21 @@ func TestRender(t *testing.T) {
 	}
 }
 
+func TestRenderTypes(t *testing.T) {
+	const matrix = "TYPES comparison ⟨[.infer 2], [.float 32], [], [⟨[], [], [(1, .kid 2 3 .collapse)]⟩]⟩"
+	data, err := renderTypes("LEAN ignore ⟨[], []⟩\n" + matrix + "\n")
+	if err != nil || strings.Contains(string(data), "ignore") ||
+		!strings.Contains(string(data), "def comparison : Matrix") ||
+		!strings.Contains(string(data), ".kid 2 3 .collapse") {
+		t.Fatalf("unexpected matrix %q (%v)", data, err)
+	}
+	for _, bad := range []string{"ok\n", "TYPES a ⟨.unsupported⟩", matrix + "\nTYPES b ⟨[]"} {
+		if data, err := renderTypes(bad); err == nil || len(data) != 0 {
+			t.Fatalf("accepted bad matrix %q", bad)
+		}
+	}
+}
+
 func TestRejectIncompleteOutput(t *testing.T) {
 	for _, transcript := range []string{
 		"ok\n",

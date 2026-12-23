@@ -37,6 +37,12 @@ func renderPaths(transcript string) ([]byte, error) {
 	)
 }
 
+func renderTypes(transcript string) ([]byte, error) {
+	return renderSet(transcript, "Types.Matrix", "Types.Fixtures",
+		group{"TYPES", "matrices", "Matrix", "Compiler responses", "Type comparison matrices"},
+	)
+}
+
 func render(transcript string) ([]byte, error) {
 	return renderSet(transcript, "Schema", "Fixtures",
 		group{"LEAN", "bodies", "Body", "Checked body", "Standalone checked bodies"},
@@ -187,8 +193,11 @@ func prepare(args []string) (harness, error) {
 	case 0:
 		return harness{code, render}, nil
 	case 1:
-		if args[0] == "--paths" {
+		switch args[0] {
+		case "--paths":
 			return harness{code, renderPaths}, nil
+		case "--types":
+			return harness{code, renderTypes}, nil
 		}
 		records, err := os.ReadFile(args[0])
 		if err != nil {
@@ -230,7 +239,7 @@ func export(repo string, probes []string) ([]byte, error) {
 
 func main() {
 	if len(os.Args) < 2 || len(os.Args) > 3 {
-		fmt.Fprintln(os.Stderr, "usage: go run bridge/export.go /path/to/blood [--paths|probes.txt]")
+		fmt.Fprintln(os.Stderr, "usage: go run bridge/export.go /path/to/blood [--paths|--types|probes.txt]")
 		os.Exit(2)
 	}
 	data, err := export(os.Args[1], os.Args[2:])

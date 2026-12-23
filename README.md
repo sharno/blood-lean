@@ -493,6 +493,38 @@ name the same element. `overlapping_reads` proves that every access to the
 parent must then be a read. [Tests](Tests/CompilerIndices.lean) reject
 overlapping mutable slots and missing index operands.
 
+### Comparing types
+
+The [type schema](Blood/Compiler/Schema.lean) includes all 19
+[`TyNode` constructors](https://github.com/anomalyco/blood/blob/05c5a1ce22e43727360824d182130f9f1e2b1394/compiler/ir/ty.blood#L55-L80).
+The execution verifier still rejects types outside its supported fragment.
+[`typed_closed`](Blood/Compiler/Types/Closed.lean) proves every type table
+accepted by the graph verifier contains no inference variables and every
+child refers to a present row. This permits cycles and repeated IDs.
+
+[`Ty.withChildren_iff`](Blood/Compiler/Types/Children.lean) characterizes
+child replacement with an explicit arity check. It preserves the entire
+head including slot paths, binders and failure forwarding. Rebuilding
+with the original children is the identity. Rebuilding with remapped IDs
+implements relocation. Signature children are visited in declaration
+order with the result last.
+
+[`expand_iff`](Blood/Compiler/Types/Exact.lean) proves one step of the
+Lean model of `ty_step` and `ty_kid` succeeds exactly on matching heads
+and arities, with no unresolved variable at either head. It produces
+precisely the ordered pairs of children that still need comparison.
+The caller supplies the two path resolvers. `Distinct` gives the same
+obligations as `Exact`, up to renaming that rule on a view child.
+
+The [matrix replay](Tests/Types/Replay.lean) checks the upstream test
+matrix against the executable model. Its two arenas include all 19
+constructors at different offsets. All 5,934 responses under the three
+rules agree, including one absent row and column. The replay also
+checks replacement and all three child access patterns, and verifies
+503 nodes with 126 child edges from the 129 exported graphs. This
+comparison uses actual compiler output. It does not establish equivalence
+of the model to the compiler's source for arbitrary inputs.
+
 ### Place overlap and hole identity
 
 The [shared rule](Blood/Compiler/Overlap/Specification.lean) distinguishes
