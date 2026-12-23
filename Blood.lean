@@ -1,2 +1,2 @@
 import Blood.LiveGraph
-import Blood.Compiler.Effects
+import Blood.Compiler.Typing

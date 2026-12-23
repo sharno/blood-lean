@@ -142,6 +142,18 @@ access is covered when the caller substitutes actual argument paths.
 sequence of these direct writes. This result concerns direct record fields.
 It assumes the supplied graph and uses the tree memory model for writes.
 
+[Control](Blood/Compiler/Control.lean) translates each raw block to an
+instruction phase and a transfer phase. `Routed.simulate` replays each
+execution of the original block table in that graph. `Routed.progress` and
+`Routed.clean` transfer the graph theorems back to the exported ordinals for
+an instruction semantics with a proved erasure.
+
+[Typing](Blood/Compiler/Typing.lean) checks operand types against the
+exported type table, projection edges and register declarations. In
+particular, `typed_return` guarantees that every return names a register
+with the function's declared result type. A well-typed register can still
+be empty. [These tests](Tests/CompilerTyping.lean) separate the two checks.
+
 ## Comparison with Blood
 
 The Lean checker accepts a temporary move of `p.a` while a helper's returned
