@@ -34,7 +34,7 @@ private def multiply (a b : Int64) : Option (Option Int64) :=
     else reverse a b
 
 theorem mul_link : link basic (excerpt kernel 193 201) = some (mul :: basic) := by
-  refine install (fun f => multiply f.1 f.2.1) (by rfl) ?_
+  refine install (fun f => multiply f.1 f.2.1) (by rw [read, read_range 193 201 (by decide)]; rfl) ?_
   rintro ⟨a, b, _⟩
   simp only [multiply, or_else, mul, checkedMul]
   simp only [decide_eq_true_eq]

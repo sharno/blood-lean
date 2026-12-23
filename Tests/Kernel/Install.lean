@@ -1,5 +1,5 @@
 import Blood.Prove.Numeric.Elab
-import Tests.Surface
+import Tests.Kernel.Trees
 
 namespace Blood.Prove.Numeric.Kernel
 open Blood.Surface.Tests

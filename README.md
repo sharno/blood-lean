@@ -19,6 +19,9 @@ lake env leanchecker --verbose Blood Tests
 
 For a full kernel replay including imported definitions, run
 `lake env leanchecker --fresh Tests`. The model only needs Lean's default imports.
+The [source tests](Tests/Kernel/Trees.lean) also use Lean's bundled elaborator
+to quote candidate syntax trees and construct reflexivity proofs. The kernel
+checks the trees against the parser and checks each proof.
 
 Open [Tests.lean](Tests.lean) to change the examples. With a live view of
 `game.name`, a call to `advance(mut game)` can write `game.score`. If the
@@ -199,7 +202,7 @@ source order, starting with an empty function environment. This proves
 successful elaboration for the listed source slices. It does not by
 itself establish that every primitive succeeds at runtime.
 
-For eight of those declarations, [`exact_library`](Tests/Kernel/Edge.lean)
+For eight signed declarations, [`exact_library`](Tests/Kernel/Edge.lean)
 proves equality between the linked code read from the file and the
 mathematical model implementations. All callees are earlier entries
 from the same source selection. The proof covers `sat_add_i`, `sub_wraps`,
@@ -208,6 +211,16 @@ from the same source selection. The proof covers `sat_add_i`, `sub_wraps`,
 the arithmetic results directly for [source execution](Blood/Prove/Numeric/Execute.lean).
 They use the selected source semantics, including the specified integer
 primitives. They do not assume a successful compiler run.
+
+The [unsigned library](Tests/Kernel/Intervals.lean) proves eight more
+source functions. They cover comparison reversal, saturating addition
+and subtraction, intersection, hull, comparison bounds, arithmetic,
+and division and remainder. `transfer` and `quotient_or_remainder`
+include inverted inputs, both policies and the full word range.
+An inner `none` represents an explicit rejection by the source. The
+proofs rule out a failure of the evaluator, including overflow while
+testing a bound. They also check that converting the result back to
+machine words preserves both endpoints.
 
 ### Checking the verifier's source
 
@@ -261,10 +274,10 @@ remainder interval says nothing about the absence of zero divisors.
 checks to the concrete graph and LLVM interpreters. Under their input
 facts, a removed overflow, zero-divisor or excessive-shift check leaves
 the same defined result. [Tests](Tests/Interval.lean) include the cases
-where a range alone would give insufficient evidence. These are proofs
-of transfer rules on mathematical unsigned endpoints. Establishing the
-incoming facts at each program point and checking Blood's implementation
-of the rules are separate tasks.
+where a range alone would give insufficient evidence. [`strict_transfer`](Tests/Kernel/Intervals.lean)
+connects this criterion to the source computation on word inputs.
+Establishing the incoming facts at each program point in the full
+compiler remains a separate task.
 
 ## Checking compiler output
 

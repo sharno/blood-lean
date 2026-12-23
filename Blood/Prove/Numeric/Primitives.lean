@@ -63,13 +63,19 @@ private def signed (a b : Code Γ .sint) : Op → Option (Term Γ)
   | .lt => some (binary a b .bool fun x y => some (decide (x < y)))
   | .or | .and | .shl | .shr | .bitOr | .bitAnd | .bitXor => none
 
+/-- Both operands are evaluated as words before checked subtraction. -/
+def subtract (x y : UInt64) : Option UInt64 := if x < y then none else some (x - y)
+
+/-- The unsigned primitive has a defined result only for nonzero divisors. -/
+def divide (x y : UInt64) : Option UInt64 := if y = 0 then none else some (x / y)
+
 /-- Operators on unsigned words. Arithmetic can fail even when the later
 conversion of the result to a narrower user interval would have clamped it. -/
 private def unsigned (a b : Code Γ .uint) : Op → Option (Term Γ)
   | .add => some (binary a b .uint fun x y => narrow (x.toNat + y.toNat))
-  | .sub => some (binary a b .uint fun x y => if x < y then none else some (x - y))
+  | .sub => some (binary a b .uint subtract)
   | .mul => some (binary a b .uint fun x y => narrow (x.toNat * y.toNat))
-  | .div => some (binary a b .uint fun x y => if y = 0 then none else some (x / y))
+  | .div => some (binary a b .uint divide)
   | .rem => some (binary a b .uint fun x y => if y = 0 then none else some (x % y))
   | .shl => some (binary a b .uint fun x y => if y < 64 then some (x <<< y) else none)
   | .shr => some (binary a b .uint fun x y => if y < 64 then some (x >>> y) else none)

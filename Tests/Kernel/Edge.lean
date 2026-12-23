@@ -26,6 +26,7 @@ private theorem unpack_keep (v : Option Int64) :
 
 theorem edge_link : link dependencies (excerpt kernel 377 383) = some (edge :: dependencies) := by
   apply link_eq
+  rw [read, read_range 377 383 (by decide)]
   change some _ = _
   apply congrArg some
   funext ⟨b, a, kind, _⟩
