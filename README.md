@@ -608,6 +608,29 @@ The driver supplies the requests and records each returned id.
 The compiler's demand policy and the internal vector and hash map
 implementations remain outside this result.
 
+[Signature paths](Blood/Compiler/Signature/Order.lean) sort by argument
+and then by the constructor and payload order of `blood.PathStep`.
+For reads, an enclosing path subsumes every extension. For changes
+and forwarded loans, [a handle crossing](Blood/Compiler/Signature/Subsumes.lean)
+starts another group. Assigning a reference and writing through it
+therefore remain distinct. The [stack pass](Blood/Compiler/Signature/Compact/Scan.lean)
+retains exactly the minimal paths in sorted order. It proves that
+testing the top surviving ancestor is sufficient. The result is unique
+for any sorted permutation of the input.
+
+[Argument origins](Blood/Compiler/Signature/Origins.lean) move every
+discarded strict storage extension into the held partition before
+reducing it. [Incremental merging](Blood/Compiler/Signature/Merge.lean)
+agrees with reducing all inputs together. The [caller theorem](Blood/Compiler/Signature/Effects.lean)
+proves identical view decisions before and after compaction, plus
+preservation across every covered sequence of direct writes.
+[All 129 exported graphs](Tests/Signature.lean) already have the
+predicted normal forms for 193 reads, 16 changes and 72 origin
+sources across 50 output rows. These are algorithm and output proofs
+for the two argument-relative origin classes in the graph schema.
+The in-place implementation in `compiler/own/sig/paths.blood`, its
+derived comparator and the other source classes require separate checks.
+
 [Control](Blood/Compiler/Control.lean) translates each raw block to an
 instruction phase and a transfer phase. `Routed.simulate` replays each
 execution of the original block table in that graph. `Routed.progress` and
