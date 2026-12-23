@@ -71,8 +71,8 @@ theorem exact_file :
     rendered = include_str "../bridge/upstream/witness.blood" := by decide +kernel
 
 -- Variable resolution must not skip a nearer incompatible declaration.
-example : (resolve "i" .u64 [("i", .u32), ("i", .u64)]).isSome = false := by decide
-example : (resolve "i" .u64 [("i", .u32)]).isSome = false := by decide
+example : (resolve "i" Ty.u64 [("i", .u32), ("i", .u64)]).isSome = false := by decide
+example : (resolve "i" Ty.u64 [("i", .u32)]).isSome = false := by decide
 
 -- An unlinked call is stuck. A linked call can return an ordinary
 -- source-level error without ever evaluating an invalid vector access.

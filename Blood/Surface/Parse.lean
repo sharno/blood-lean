@@ -98,7 +98,22 @@ private def conditional (sub : Rules) : Parser Expr := fun input => do
     | _ => none
   return (.branch test left right, tail)
 
+private def collection (sub : Rules) : Parser Expr
+  | .punct ']' :: tail => some (.vector .nil, tail)
+  | input => do
+    let (item, rest) ← sub.expr .value 0 input
+    match rest with
+    | .word "for" :: .word name :: .word "in" :: source =>
+      let (items, .punct ']' :: tail) ← sub.expr .value 0 source | none
+      return (.comprehension name items item, tail)
+    | .punct ',' :: more =>
+      let (xs, tail) ← separated (sub.expr .value 0) ']' 64 more
+      return (.vector (.cons item (xs.foldr Args.cons .nil)), tail)
+    | .punct ']' :: tail => return (.vector (.cons item .nil), tail)
+    | _ => none
+
 private def primary (sub : Rules) (pos : Position) : Parser Expr
+  | .punct '[' :: rest => collection sub rest
   | .punct '.' :: .word name :: rest => some (.implicitTag name, rest)
   | .word "if" :: rest => conditional sub rest
   | .word "match" :: rest => do
@@ -169,6 +184,15 @@ private def continueBlock (sub : Rules) (first : Expr) : Parser Expr
     | _ => return (.sequence first tail, more)
 
 private def statements (sub : Rules) : Parser Expr
+  | .word "while" :: rest => do
+    let (test, .punct '{' :: inside) ← sub.expr .condition 0 rest | none
+    let (body, after) ← sub.block inside
+    continueBlock sub (.whileLoop test body) after
+  | .word "for" :: .word name :: .word "in" :: rest => do
+    let (lo, .punct '.' :: .punct '.' :: high) ← sub.expr .condition 0 rest | none
+    let (hi, .punct '{' :: inside) ← sub.expr .condition 0 high | none
+    let (body, after) ← sub.block inside
+    continueBlock sub (.rangeLoop name lo hi body) after
   | .word "return" :: result => do
     let (value, rest) ← finalExpr sub result
     return (.leave value, rest)
@@ -198,7 +222,12 @@ private def statements (sub : Rules) : Parser Expr
   | input@(.word "if" :: _) | input@(.word "match" :: _) => do
     let (value, after) ← sub.expr .value 0 input
     continueBlock sub value after
-  | input => finalExpr sub input
+  | input => do
+    let (value, after) ← sub.expr .value 0 input
+    match value, after with
+    | .call .., _ => continueBlock sub value after
+    | _, .punct '}' :: rest => return (value, rest)
+    | _, _ => none
 
 private def arms (sub : Rules) : Parser Arms
   | .punct '}' :: tail => some (.nil, tail)
@@ -228,22 +257,39 @@ private def rules : Nat → Rules
     ⟨expression sub (n+1), statements sub, arms sub⟩
 
 private def parameter : Parser (String × Ty)
+  | .word "mut" :: .word name :: .punct ':' :: rest => do
+    let (t, tail) ← ty 8 rest
+    return ((name, .mutable t), tail)
   | .word name :: .punct ':' :: rest => do
     let (t, tail) ← ty 8 rest
     return ((name, t), tail)
   | _ => none
 
-private def declaration (sub : Rules) : Parser Function
-  | .word vis :: .word "fn" :: .word name :: .punct '(' :: tail => do
-    let visibility ← match vis with
-      | "pub" => some Visibility.pub
-      | "priv" => some Visibility.priv
-      | _ => none
+private def withVisibility (sub : Rules) (visibility : Visibility) : Parser Function
+  | .word "fn" :: .word name :: .punct '(' :: tail => do
     let (params, .arrow :: result) ← separated parameter ')' 64 tail | none
     let (type, .punct '{' :: input) ← ty 8 result | none
     let (body, rest) ← sub.block input
     return (⟨visibility, name, params, type, body⟩, rest)
   | _ => none
+
+private def declaration (sub : Rules) : Parser Function
+  | .word "pub" :: rest => withVisibility sub .pub rest
+  | .word "priv" :: rest => withVisibility sub .priv rest
+  | _ => none
+
+private def methods (sub : Rules) : Nat → Tokens → Option (List Function)
+  | 0, _ => none
+  | _ + 1, [.punct '}'] => some []
+  | n + 1, input => do
+    let (fn, rest) ← withVisibility sub .method input
+    return fn :: (← methods sub n rest)
+
+/-- Read a complete implementation of a named standard trait. -/
+def parseImpl (text : String) (depth : Nat := 64) : Option (String × String × List Function) := do
+  let .word "impl" :: .word "std" :: .punct '.' :: .word trait ::
+      .word "for" :: .word owner :: .punct '{' :: rest ← lex text | none
+  return (trait, owner, ← methods (rules depth) depth rest)
 
 /-- Parse a single expression without ignoring any extra tokens. -/
 def parseExpr (text : String) (depth : Nat := 64) : Option Expr := do

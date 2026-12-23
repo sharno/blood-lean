@@ -8,14 +8,16 @@ semantics here, but their receiver and arguments can still call helpers. -/
 def Expr.calls : Expr → List String
   | .var .. | .number .. | .specialize .. | .implicitTag .. | .skip => []
   | .field e _ | .unary _ e | .isTag e _ | .assign _ e | .leave e => e.calls
-  | .index a b | .pair a b | .binary _ a b | .bind _ _ a b | .sequence a b =>
+  | .vector args => args.calls
+  | .index a b | .pair a b | .binary _ a b | .bind _ _ a b | .sequence a b
+  | .comprehension _ a b | .whileLoop a b =>
     a.calls ++ b.calls
   | .call f args => match f with
     | .var name => name :: args.calls
     | _ => f.calls ++ args.calls
   | .record head fields => head.calls ++ fields.calls
   | .branch test yes no | .early test yes no | .unpack _ test yes no
-  | .destructure _ test yes no =>
+  | .destructure _ test yes no | .rangeLoop _ test yes no =>
     test.calls ++ yes.calls ++ no.calls
   | .casesOf subject arms => subject.calls ++ arms.calls
 

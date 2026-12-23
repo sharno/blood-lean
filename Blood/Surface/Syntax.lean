@@ -74,6 +74,8 @@ inductive Ty where
   | app (name : String) (arg : Ty)
   /-- An immutable slice. -/
   | slice (elem : Ty)
+  /-- An exclusive parameter. The mode is part of its signature. -/
+  | mutable (elem : Ty)
   /-- A pair of independently typed values. -/
   | pair (first second : Ty)
 deriving DecidableEq, Repr
@@ -99,6 +101,10 @@ inductive Expr where
   | call (callee : Expr) (args : Args)
   /-- Tuple of two values. -/
   | pair (left right : Expr)
+  /-- A vector display with its elements in evaluation order. -/
+  | vector (elements : Args)
+  /-- One output per item in the input collection. -/
+  | comprehension (name : String) (collection item : Expr)
   /-- Named record literal in field order. -/
   | record (head : Expr) (fields : Fields)
   /-- Prefix operator. -/
@@ -123,6 +129,10 @@ inductive Expr where
   | leave (value : Expr)
   /-- Execute an effect and continue in the same scope. -/
   | sequence (first rest : Expr)
+  /-- A half-open range with both bounds evaluated before the body. -/
+  | rangeLoop (name : String) (first limit body : Expr)
+  /-- A pre-test loop. -/
+  | whileLoop (test body : Expr)
   /-- Match or return, with the extracted fields in scope in the tail. -/
   | destructure (pattern value fallback tail : Expr)
 deriving DecidableEq, Repr
@@ -162,6 +172,8 @@ inductive Visibility where
   | pub
   /-- Private to the namespace. -/
   | priv
+  /-- Inside an implementation of a trait. -/
+  | method
 deriving DecidableEq, Repr
 
 /-- A complete declaration with ordered parameters. -/

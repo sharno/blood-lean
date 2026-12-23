@@ -1,3 +1,4 @@
+import Blood.Prove.Source.Locals
 import Blood.Prove.Witness.Replay
 
 /-! A typed source language for the verifier. Names resolve by lexical
@@ -44,44 +45,7 @@ deriving DecidableEq, Repr
 /-- Names and types in lexical order, innermost first. -/
 abbrev Context := List (String × Ty)
 
-/-- A reference includes evidence that the local is in scope. A nearer
-binding of the same name cannot be skipped. -/
-inductive Ref (name : String) (t : Ty) : Context → Type where
-  /-- The first binding matches. -/
-  | head {Γ} : Ref name t ((name, t) :: Γ)
-  /-- Look under an unrelated binding. -/
-  | tail {Γ other u} (apart : other ≠ name) (rest : Ref name t Γ) :
-      Ref name t ((other, u) :: Γ)
-
-/-- Resolve one name, failing also when it has the wrong type. -/
-def resolve (name : String) (t : Ty) : (Γ : Context) → Option (Ref name t Γ)
-  | [] => none
-  | (other, u) :: Γ =>
-    if same : other = name then
-      if typed : u = t then some (same.symm ▸ typed.symm ▸ Ref.head) else none
-    else (resolve name t Γ).map (.tail same)
-
-/-- A stack with a value of exactly the indicated type at every depth. -/
-abbrev Env : Context → Type
-  | [] => Unit
-  | (_, t) :: Γ => t.Val × Env Γ
-
-variable {Γ : Context} {name : String} {t : Ty}
-
-/-- Read a resolved variable. -/
-def Ref.get {Γ : Context} : Ref name t Γ → Env Γ → t.Val
-  | .head, env => env.1
-  | .tail _ rest, env => rest.get env.2
-
-/-- Assign a variable without affecting the other slots. -/
-def Ref.set {Γ : Context} : Ref name t Γ → t.Val → Env Γ → Env Γ
-  | .head, v, env => (v, env.2)
-  | .tail _ rest, v, env => (env.1, rest.set v env.2)
-
-@[simp] theorem Ref.get_set (ref : Ref name t Γ) (v : t.Val) (env : Env Γ) :
-    ref.get (ref.set v env) = v := by
-  induction ref with
-  | head => rfl
-  | tail _ _ ih => exact ih env.2
+/-- The witness interpreter uses the common typed lexical environment. -/
+abbrev Env := Environment Ty.Val
 
 end Blood.Prove.Source

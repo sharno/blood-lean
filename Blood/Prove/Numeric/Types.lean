@@ -95,7 +95,7 @@ def kind : Surface.Ty → Option Kind
   | .named "BoundKind" => some .bound
   | .app "Option" t => (kind t).map .maybe
   | .pair a b => do return .pair (← kind a) (← kind b)
-  | .named _ | .app .. | .slice _ => none
+  | .named _ | .app .. | .slice _ | .mutable _ => none
 
 /-- Ordered types for every accessible variable, closest first. -/
 abbrev Context := List (String × Kind)

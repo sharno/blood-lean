@@ -20,6 +20,7 @@ import Tests.WitnessSource
 import Tests.Interval
 import Tests.Signed
 import Tests.Surface
+import Tests.SurfaceGraph
 import Tests.Numeric
 import Tests.Kernel.Limits
 import Tests.Control

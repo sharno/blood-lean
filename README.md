@@ -171,16 +171,18 @@ were dropped.
 [Lean](Tests/Signed.lean) and [Blood](bridge/signed_tests.blood) tests cover
 boundary values and the order of rejection.
 
-### Reading arithmetic source
+### Reading the verifier source
 
 The [surface parser](Blood/Surface/Parse.lean) recognizes first-order
 function bodies with local bindings, conditionals, simple early returns,
 method calls, records, indexing, option unpacking and match arms.
-[Tests](Tests/Surface.lean) and [block checking](Tests/Control.lean)
-parse 40 of the 42 functions from the pinned
-[`kernel.blood`](bridge/upstream/kernel.blood) and reproduce the compiler's
-[`pratt_binop_info`](bridge/upstream/grammar.blood) definition using the
-Lean precedence table. A newline can separate an expression from a
+The [numeric](Tests/Control.lean) and [graph](Tests/SurfaceGraph.lean)
+tests cover all 42 top-level functions and both comparison methods in the
+pinned [`kernel.blood`](bridge/upstream/kernel.blood). The graph routines
+use mutable parameters, vector comprehensions, ranges and while loops.
+[Operator tests](Tests/Surface.lean) reproduce the compiler's
+[`pratt_binop_info`](bridge/upstream/grammar.blood) definition using
+the Lean precedence table. A newline can separate an expression from a
 parenthesized term that would otherwise be read as a call.
 
 This is a reader for the selected syntax. Parsing can fail on other
@@ -416,7 +418,8 @@ constraint `2*a - b ≤ 1` forces an unsigned 64-bit `b` to equal
 `u64.MAX`. The product exceeds `u64` before subtracting the offset,
 so the solver leaves `b` unchanged. [`lost_lower` and `lost_upper`](Tests/Kernel/ScaleFacts.lean)
 compare the forward and reverse cases to equivalent in-range inputs.
-The [Blood tests](bridge/constraints_tests.blood) check the observed results.
+The [Blood tests](bridge/constraints_tests.blood) check the observed results
+reported in [Blood #1784](https://github.com/anomalyco/blood/issues/1784).
 
 ## Checking compiler output
 
