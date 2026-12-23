@@ -196,6 +196,10 @@ inductive Intrinsic where
   | borrow
   /-- Allocate a filled slice in the current arena. -/
   | regionSlice
+  /-- Save the interrupt mask and enter cleanup. -/
+  | unwindBegin
+  /-- Restore the depth saved on cleanup entry. -/
+  | unwindEnd
 deriving DecidableEq
 
 /-- Shapes supported by the checked view constructors. -/
@@ -375,6 +379,18 @@ structure Procedure where
   outer : Decl
   /-- Literals indexed by the enclosing instructions. -/
   literals : List Literal
+deriving DecidableEq
+
+/-- A declaration in the cleanup fragment. The first parameter resolves
+to a non-generic linear record. The field nodes come from the declaration
+of that record, independently of the projections used by the body. -/
+structure ResourceProc where
+  /-- Resolved nominal row in the shared program. -/
+  record : Nat
+  /-- Complete field list of this record. -/
+  fields : List Ty
+  /-- Implementation and slot bindings. -/
+  decl : Decl
 deriving DecidableEq
 
 end Blood.Compiler

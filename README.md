@@ -423,6 +423,27 @@ location in the enclosing caller. The outer signature must cover it.
 In `ignoreView`, the compiler lists both inputs. `captured_only` proves that
 every execution returning a view selects the second input's lender.
 
+## Deferred linear cleanup
+
+[Cleanup](Blood/Compiler/Cleanup/Safety.lean) checks the instructions
+that Blood emits for `defer`, `errdefer` and ordinary consuming calls.
+The machine records actual calls and their mask context. A separate
+source schedule describes which actions must run on each structured exit.
+An explicit trap has no cleanup obligation.
+
+`Verified.instruction` proves that every resource is still present or
+already consumed exactly once at every executed instruction.
+`Verified.call` resolves the callee and replays its destructuring of a
+one-field linear record. `Verified.discharged` proves reverse cleanup
+order, balanced saves and restores of the interrupt mask, and exact
+accounting across both consumed and returned identities.
+
+[Tests](Tests/Cleanup.lean) use seven callers and one non-failing
+destructor. The mixed example consumes both records on failure and
+transfers the second to the caller on success. The proof covers the
+compiler's mask markers, leaving the runtime interrupt implementation
+and fallible destructors outside its scope.
+
 ## Scope
 
 The standalone models use Lean terms. The original summary checker validates

@@ -32,6 +32,7 @@ func render(transcript string) ([]byte, error) {
 		{"LINK", "linked", "Decl", "Linked declaration", "Functions from one shared resolver environment"},
 		{"CALLBACK", "callbacks", "Procedure", "Callback declaration", "Linked callers and callbacks with their literal graphs"},
 		{"VIEWCALL", "readers", "Procedure", "View callback", "Linked callers and callbacks returning views"},
+		{"CLEAN", "cleanups", "ResourceProc", "Linear cleanup", "Cleanup functions and the common linear record"},
 	}
 	names := make(map[string][]string)
 	for line := range strings.Lines(transcript) {

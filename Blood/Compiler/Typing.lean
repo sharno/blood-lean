@@ -142,7 +142,8 @@ def Body.intrinsicOK (b : Body) (out : Ty) (op : Intrinsic) (args : List Arg) : 
   | .regionSlice, [.temp n, .temp init] =>
     b.typeOf (temp n) == some (.int false 64) &&
       (b.temps[init]?).any fun elem => out == .slice elem && (b.types[elem]?).any Ty.bits
-  | .lend, _ | .len, _ | .slice, _ | .borrow, _ | .regionSlice, _ => false
+  | .lend, _ | .len, _ | .slice, _ | .borrow, _ | .regionSlice, _ |
+    .unwindBegin, _ | .unwindEnd, _ => false
 
 /-- Each operand must be a shared view. A record carries the declared field
 types translated into this body's table. Arrays supply a length and element. -/

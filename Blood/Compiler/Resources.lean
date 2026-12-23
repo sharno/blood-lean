@@ -86,7 +86,7 @@ private theorem exchange_balance (ok : Store.exchange p v s = some (old, out)) :
       simp only [inventory_cons, List.count_append] at counts ⊢
       omega
 
-private theorem take_balance (ok : Store.take p s = some (v, out)) :
+theorem take_balance (ok : Store.take p s = some (v, out)) :
     Balance s out [] v.ids := by
   obtain ⟨⟨old, tail⟩, step, result⟩ := Option.bind_eq_some_iff.mp ok
   simp at result
@@ -108,7 +108,7 @@ private theorem move_keeps (ok : Store.move p q s = some out) : Conserves s out 
   have last := put_balance put
   exact ⟨first.layout.trans last.layout, first.resources.trans last.resources⟩
 
-private theorem put_free (free : v.free = true) (ok : Store.put p v s = some out) :
+theorem put_free (free : v.free = true) (ok : Store.put p v s = some out) :
     Conserves s out := by
   have h := put_balance ok
   rw [ids_free free] at h
@@ -215,7 +215,7 @@ one output register of this particular exit. -/
 def deliveredIds (b : Body) (t : Nat) (s : Store α) : List α :=
   inventory (s.filter fun row => decide (row.1 ∈ temp t :: b.retained))
 
-private theorem delivered_inventory {b : Body} {t : Nat} (ok : b.accounted t s = true) :
+theorem delivered_inventory {b : Body} {t : Nat} (ok : b.accounted t s = true) :
     deliveredIds b t s = inventory s := by
   unfold Body.accounted at ok
   induction s with

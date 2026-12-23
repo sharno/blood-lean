@@ -629,6 +629,111 @@ def viaArray : Decl :=
     .held 0 [.field 1]]⟩]]⟩⟩], .ret 1⟩], [[⟨0, []⟩]], [[]], [[⟨[.element], .view,
     [.storage 0 []]⟩]], []⟩⟩
 
+/-- Linear cleanup for finish. -/
+def finish : ResourceProc :=
+  ⟨16, [.int false 64], ⟨18, [16, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17],
+    ⟨[.unit, .named [0] false [], .int false 64], [⟨1, .field 0, 2⟩], [.move], [1, 1, 2], [1, 0,
+    2], 0, 0, [⟨[.read 0 ⟨⟨.local 0, []⟩, .move, .take⟩, .fill ⟨.local 1, []⟩ 0,
+    .read 2 ⟨⟨.local 1, [.field 0]⟩, .value, .copy⟩, .fill ⟨.local 2, []⟩ 2], .jump 1⟩,
+    ⟨[.pure 1 (.bits 0) [] .checked, .scopeEnd [1, 2]], .ret 1⟩], [[⟨0, []⟩]], [[]], [[]], []⟩⟩⟩
+
+/-- Linear cleanup for cleanup. -/
+def cleanup : ResourceProc :=
+  ⟨16, [.int false 64], ⟨19, [16, 18, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17],
+    ⟨[.unit, .named [0] false [], .int true 32], [], [.move], [1], [1, 0, 0, 0, 1, 0, 2, 0], 0,
+    0, [⟨[.pure 3 (.bits 0) [] .checked], .jump 1⟩, ⟨[.intrinsic 6 .unwindBegin []], .jump 3⟩,
+    ⟨[], .ret 3⟩, ⟨[.read 4 ⟨⟨.local 0, []⟩, .value, .take⟩, .call 5 ⟨1, [.temp 4], [.move],
+    ⟨[[⟨0, []⟩]], [[]], [[]]⟩⟩], .jump 4⟩, ⟨[.intrinsic 7 .unwindEnd [.temp 6]], .jump 2⟩], [[⟨0,
+    []⟩]], [[]], [[]], []⟩⟩⟩
+
+/-- Linear cleanup for both. -/
+def both : ResourceProc :=
+  ⟨16, [.int false 64], ⟨20, [16, 18, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17,
+    19], ⟨[.unit, .named [0] false [], .int true 32], [], [.move, .move], [1, 1], [1, 0, 0, 1, 0,
+    0, 0, 1, 0, 2, 0, 1, 0, 2, 0], 0, 0, [⟨[.pure 6 (.bits 0) [] .checked], .jump 1⟩,
+    ⟨[.intrinsic 9 .unwindBegin []], .jump 5⟩, ⟨[], .jump 3⟩, ⟨[.intrinsic 13 .unwindBegin []],
+    .jump 7⟩, ⟨[], .ret 6⟩, ⟨[.read 7 ⟨⟨.local 1, []⟩, .value, .take⟩, .call 8 ⟨1, [.temp 7],
+    [.move], ⟨[[⟨0, []⟩]], [[]], [[]]⟩⟩], .jump 6⟩, ⟨[.intrinsic 10 .unwindEnd [.temp 9]],
+    .jump 2⟩, ⟨[.read 11 ⟨⟨.local 0, []⟩, .value, .take⟩, .call 12 ⟨1, [.temp 11], [.move],
+    ⟨[[⟨0, []⟩]], [[]], [[]]⟩⟩], .jump 8⟩, ⟨[.intrinsic 14 .unwindEnd [.temp 13]], .jump 4⟩],
+    [[⟨0, []⟩], [⟨1, []⟩]], [[], []], [[]], []⟩⟩⟩
+
+/-- Linear cleanup for early. -/
+def early : ResourceProc :=
+  ⟨16, [.int false 64], ⟨21, [16, 18, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17,
+    19, 20], ⟨[.unit, .named [0] false [], .bool, .int false 64, .never, .int true 32], [],
+    [.move, .view], [1, 2], [1, 0, 0, 2, 3, 0, 0, 3, 1, 0, 5, 0, 1, 0, 5, 0, 0], 3, 0,
+    [⟨[.read 3 ⟨⟨.local 1, []⟩, .value, .copy⟩], .branch 3 2 3⟩, ⟨[.pure 5 (.bits 0) [] .checked,
+    .fill ⟨.temp 16, []⟩ 5], .jump 6⟩, ⟨[.pure 4 (.bits 3) [] .checked], .jump 4⟩, ⟨[], .jump 1⟩,
+    ⟨[.intrinsic 10 .unwindBegin []], .jump 9⟩, ⟨[], .ret 4⟩, ⟨[.read 6 ⟨⟨.temp 16, []⟩, .move,
+    .take⟩, .pure 7 (.bits 7) [] .checked], .jump 7⟩, ⟨[.intrinsic 14 .unwindBegin []],
+    .jump 11⟩, ⟨[], .ret 7⟩, ⟨[.read 8 ⟨⟨.local 0, []⟩, .value, .take⟩, .call 9 ⟨1, [.temp 8],
+    [.move], ⟨[[⟨0, []⟩]], [[]], [[]]⟩⟩], .jump 10⟩, ⟨[.intrinsic 11 .unwindEnd [.temp 10]],
+    .jump 5⟩, ⟨[.read 12 ⟨⟨.local 0, []⟩, .value, .take⟩, .call 13 ⟨1, [.temp 12], [.move],
+    ⟨[[⟨0, []⟩]], [[]], [[]]⟩⟩], .jump 12⟩, ⟨[.intrinsic 15 .unwindEnd [.temp 14]], .jump 8⟩],
+    [[⟨0, []⟩], [⟨1, []⟩]], [[], []], [[]], []⟩⟩⟩
+
+/-- Linear cleanup for guarded. -/
+def guarded : ResourceProc :=
+  ⟨16, [.int false 64], ⟨22, [16, 17, 18, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
+    19, 20, 21], ⟨[.unit, .named [0] false [], .bool, .int false 64, .named [1] false [], .never,
+    .int true 32], [], [.move, .move, .view], [1, 1, 2], [1, 0, 0, 1, 0, 0, 2, 4, 0, 0, 3, 1, 0,
+    6, 0, 1, 0, 6, 0, 1, 0, 6, 0, 1, 0, 6, 0, 0], 3, 0, [⟨[.read 6 ⟨⟨.local 2, []⟩, .value,
+    .copy⟩], .branch 6 2 3⟩, ⟨[.pure 8 (.bits 0) [] .checked, .fill ⟨.temp 27, []⟩ 8], .jump 8⟩,
+    ⟨[.make 7 (.record 4 []) []], .jump 4⟩, ⟨[], .jump 1⟩, ⟨[.intrinsic 13 .unwindBegin []],
+    .jump 13⟩, ⟨[], .jump 6⟩, ⟨[.intrinsic 21 .unwindBegin []], .jump 17⟩, ⟨[], .raise 1 7⟩,
+    ⟨[.read 9 ⟨⟨.temp 27, []⟩, .move, .take⟩, .pure 10 (.bits 7) [] .checked], .jump 9⟩,
+    ⟨[.intrinsic 17 .unwindBegin []], .jump 15⟩, ⟨[], .jump 11⟩,
+    ⟨[.intrinsic 25 .unwindBegin []], .jump 19⟩, ⟨[], .ret 10⟩, ⟨[.read 11 ⟨⟨.local 1, []⟩,
+    .value, .take⟩, .call 12 ⟨2, [.temp 11], [.move], ⟨[[⟨0, []⟩]], [[]], [[]]⟩⟩], .jump 14⟩,
+    ⟨[.intrinsic 14 .unwindEnd [.temp 13]], .jump 5⟩, ⟨[.read 15 ⟨⟨.local 1, []⟩, .value, .take⟩,
+    .call 16 ⟨2, [.temp 15], [.move], ⟨[[⟨0, []⟩]], [[]], [[]]⟩⟩], .jump 16⟩,
+    ⟨[.intrinsic 18 .unwindEnd [.temp 17]], .jump 10⟩, ⟨[.read 19 ⟨⟨.local 0, []⟩, .value,
+    .take⟩, .call 20 ⟨2, [.temp 19], [.move], ⟨[[⟨0, []⟩]], [[]], [[]]⟩⟩], .jump 18⟩,
+    ⟨[.intrinsic 22 .unwindEnd [.temp 21]], .jump 7⟩, ⟨[.read 23 ⟨⟨.local 0, []⟩, .value, .take⟩,
+    .call 24 ⟨2, [.temp 23], [.move], ⟨[[⟨0, []⟩]], [[]], [[]]⟩⟩], .jump 20⟩,
+    ⟨[.intrinsic 26 .unwindEnd [.temp 25]], .jump 12⟩], [[⟨0, []⟩], [⟨1, []⟩], [⟨2, []⟩]], [[],
+    [], []], [[], []], [[1]]⟩⟩⟩
+
+/-- Linear cleanup for handoff. -/
+def handoff : ResourceProc :=
+  ⟨16, [.int false 64], ⟨23, [16, 17, 18, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
+    19, 20, 21, 22], ⟨[.unit, .named [0] false [], .bool, .named [1] false [], .never,
+    .int true 32], [], [.move, .view], [1, 2], [1, 0, 0, 2, 3, 0, 0, 1, 1, 0, 5, 0, 0], 1, 0,
+    [⟨[.read 3 ⟨⟨.local 1, []⟩, .value, .copy⟩], .branch 3 2 3⟩, ⟨[.pure 5 (.bits 0) [] .checked,
+    .fill ⟨.temp 12, []⟩ 5], .jump 6⟩, ⟨[.make 4 (.record 3 []) []], .jump 4⟩, ⟨[], .jump 1⟩,
+    ⟨[.intrinsic 10 .unwindBegin []], .jump 7⟩, ⟨[], .raise 1 4⟩, ⟨[.read 6 ⟨⟨.temp 12, []⟩,
+    .move, .take⟩, .read 7 ⟨⟨.local 0, []⟩, .move, .take⟩], .ret 7⟩, ⟨[.read 8 ⟨⟨.local 0, []⟩,
+    .value, .take⟩, .call 9 ⟨2, [.temp 8], [.move], ⟨[[⟨0, []⟩]], [[]], [[]]⟩⟩], .jump 8⟩,
+    ⟨[.intrinsic 11 .unwindEnd [.temp 10]], .jump 5⟩], [[⟨0, []⟩], [⟨1, []⟩]], [[], []], [[],
+    []], [[1]]⟩⟩⟩
+
+/-- Linear cleanup for mixed. -/
+def mixed : ResourceProc :=
+  ⟨16, [.int false 64], ⟨24, [16, 17, 18, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
+    19, 20, 21, 22, 23], ⟨[.unit, .named [0] false [], .bool, .named [1] false [], .never,
+    .int true 32], [], [.move, .move, .view], [1, 1, 2], [1, 0, 0, 1, 0, 0, 2, 3, 0, 0, 1, 1, 0,
+    5, 0, 1, 0, 5, 0, 1, 0, 5, 0, 0], 1, 0, [⟨[.read 6 ⟨⟨.local 2, []⟩, .value, .copy⟩],
+    .branch 6 2 3⟩, ⟨[.pure 8 (.bits 0) [] .checked, .fill ⟨.temp 23, []⟩ 8], .jump 8⟩,
+    ⟨[.make 7 (.record 3 []) []], .jump 4⟩, ⟨[], .jump 1⟩, ⟨[.intrinsic 13 .unwindBegin []],
+    .jump 11⟩, ⟨[], .jump 6⟩, ⟨[.intrinsic 17 .unwindBegin []], .jump 13⟩, ⟨[], .raise 1 7⟩,
+    ⟨[.read 9 ⟨⟨.temp 23, []⟩, .move, .take⟩, .read 10 ⟨⟨.local 1, []⟩, .move, .take⟩], .jump 9⟩,
+    ⟨[.intrinsic 21 .unwindBegin []], .jump 15⟩, ⟨[], .ret 10⟩, ⟨[.read 11 ⟨⟨.local 1, []⟩,
+    .value, .take⟩, .call 12 ⟨2, [.temp 11], [.move], ⟨[[⟨0, []⟩]], [[]], [[]]⟩⟩], .jump 12⟩,
+    ⟨[.intrinsic 14 .unwindEnd [.temp 13]], .jump 5⟩, ⟨[.read 15 ⟨⟨.local 0, []⟩, .value, .take⟩,
+    .call 16 ⟨2, [.temp 15], [.move], ⟨[[⟨0, []⟩]], [[]], [[]]⟩⟩], .jump 14⟩,
+    ⟨[.intrinsic 18 .unwindEnd [.temp 17]], .jump 7⟩, ⟨[.read 19 ⟨⟨.local 0, []⟩, .value, .take⟩,
+    .call 20 ⟨2, [.temp 19], [.move], ⟨[[⟨0, []⟩]], [[]], [[]]⟩⟩], .jump 16⟩,
+    ⟨[.intrinsic 22 .unwindEnd [.temp 21]], .jump 10⟩], [[⟨0, []⟩], [⟨1, []⟩], [⟨2, []⟩]], [[],
+    [], []], [[], []], [[1]]⟩⟩⟩
+
+/-- Linear cleanup for immediate. -/
+def immediate : ResourceProc :=
+  ⟨16, [.int false 64], ⟨25, [16, 18, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17,
+    19, 20, 21, 22, 23, 24], ⟨[.unit, .named [0] false []], [], [.move], [1], [1, 0], 0, 0,
+    [⟨[.read 0 ⟨⟨.local 0, []⟩, .value, .take⟩, .call 1 ⟨1, [.temp 0], [.move], ⟨[[⟨0, []⟩]],
+    [[]], [[]]⟩⟩], .ret 1⟩], [[⟨0, []⟩]], [[]], [[]], []⟩⟩⟩
+
 /-- Callback declaration for callOnce. -/
 def callOnce : Procedure :=
   ⟨⟨16, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], ⟨[.unit, .int false 64,
@@ -873,5 +978,10 @@ def callbacks : List Procedure :=
 def readers : List Procedure :=
   [passView, fetchView, echoView, cutView, callClosed, cutClosed,
    pickCaptured, ignoreView, pickByLen, cutByLen]
+
+/-- Cleanup functions and the common linear record. -/
+def cleanups : List ResourceProc :=
+  [finish, cleanup, both, early, guarded, handoff,
+   mixed, immediate]
 
 end Blood.Compiler.Fixtures

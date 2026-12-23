@@ -153,6 +153,8 @@ priv fn lean_op(c: CheckedBody, env: blood.Sigs, id: blood.cfg.OpId) -> str {
                 else if row is blood.intrinsics.IntrinsicId.Lend { ".lend" }
                 else if row is blood.intrinsics.IntrinsicId.RtBindBorrow { ".borrow" }
                 else if row is blood.intrinsics.IntrinsicId.RegionSliceNew { ".regionSlice" }
+                else if row is blood.intrinsics.IntrinsicId.UnwindBegin { ".unwindBegin" }
+                else if row is blood.intrinsics.IntrinsicId.UnwindEnd { ".unwindEnd" }
                 else { ".unsupported" }
             ".intrinsic ${blood.Ordinal.index(dst)} $kind ${lean_list([lean_arg(c, a) for a in args])}"
         }
@@ -249,6 +251,19 @@ priv fn lean_graph(c: CheckedBody, env: blood.Sigs) -> str {
     let projections = lean_list([lean_projection(g, p) for p in g.places.rows if p.up is .Some])
     let errors = lean_list([if a.forwarded { ".unsupported" } else { lean_list(["$i" for i in a.slots]) } for a in g.header.fails])
     "⟨$types, $projections, $binders, $locals, $temps, ${blood.Ordinal.index(g.header.ret)}, ${blood.Ordinal.index(g.entry)}, $blocks, ${lean_summary(c.facts.sig)}, $errors⟩"
+}
+
+priv fn lean_resource(g: blood.cfg.Cfg, env: blood.Sigs) -> str {
+    if g.header.param_count == 0 { return ".unsupported" }
+    let ty = g.locals.rows[0].ty
+    let .Named { slot, args } = g.types.nodes[blood.Ordinal.index(ty)] else { return ".unsupported" }
+    if args.len() != 0 || slot.forwarded { return ".unsupported" }
+    let .Some(row) = blood.row_at(env, slot) else { return ".unsupported" }
+    let sig = env.sig_view(row.to_u64())
+    let .Struct { fields, ownership, repr, .. } = sig.node else { return ".unsupported" }
+    if !ownership.is_linear() || repr is blood.StructRepr.Union { return ".unsupported" }
+    let nodes = lean_list([lean_type(sig.types.nodes[blood.Ordinal.index(f.ty)]) for f in fields])
+    "$row, $nodes"
 }
 
 test "export checked graphs to Lean" {
@@ -368,6 +383,29 @@ test "export checked graphs to Lean" {
                 let slots = lean_list(["$i" for i in p.env.slot])
                 std.sys.Stdio.eprintln("LINK $name ⟨${p.env.defs.len()}, $slots, ${lean_graph(c, p.env)}⟩")
             } else { std.sys.Stdio.eprintln("Rejected $name ${p.verdict}") }
+        }
+    }
+
+    let cleanup_cases = [
+        ("finish", "linear struct Ticket { raw: u64 }\nstruct Bad {}\nfn finish(move t: Ticket) { let Ticket { raw } = move t }"),
+        ("cleanup", "fn cleanup(move t: Ticket) { defer finish(move t) }"),
+        ("both", "fn both(move a: Ticket, move b: Ticket) { defer finish(move a); defer finish(move b) }"),
+        ("early", "fn early(move t: Ticket, flag: bool) -> u64 { defer finish(move t); if flag { return 3u64 }; 7u64 }"),
+        ("guarded", "fn guarded(move a: Ticket, move b: Ticket, flag: bool) -> u64 fails { Bad } { defer finish(move a); defer finish(move b); if flag { fail Bad {} }; 7u64 }"),
+        ("handoff", "fn handoff(move t: Ticket, flag: bool) -> Ticket fails { Bad } { errdefer finish(move t); if flag { fail Bad {} }; move t }"),
+        ("mixed", "fn mixed(move a: Ticket, move b: Ticket, flag: bool) -> Ticket fails { Bad } { defer finish(move a); errdefer finish(move b); if flag { fail Bad {} }; move b }"),
+        ("immediate", "fn immediate(move t: Ticket) { finish(move t) }"),
+    ]
+    let cleanup_src = std.text.join([src.clone() for (_, src) in cleanup_cases], "\n")
+    let cleanup_program = "$pre$cleanup_src"
+    for (name, _) in cleanup_cases {
+        let p = compile_probe_closed(cleanup_program, ".$name")?
+        assert p.verdict == "accepted"
+        let c = check_body_full(p.cfg.clone(), p.env, p.callees, .None)?
+        let slots = lean_list(["$i" for i in p.env.slot])
+        let record = lean_resource(c.cfg, p.env)
+        provide { std.sys.SystemStdio } {
+            std.sys.Stdio.eprintln("CLEAN $name ⟨$record, ⟨${p.env.defs.len()}, $slots, ${lean_graph(c, p.env)}⟩⟩")
         }
     }
 

@@ -37,6 +37,12 @@ literal bodies. The probe calls Blood's `check_closure_input_ordered` and
 checks each resulting graph. Both the original local ordinals and the
 remapping are kept so Lean can check their agreement.
 
+The `CLEAN` group exports a linear destructor and callers in one slot
+environment, including `UnwindBegin` and `UnwindEnd` instructions. The
+exporter resolves the first argument's nominal declaration, requires a
+non-generic linear record and emits every field type. The verifier checks
+the destructor's projections and matches each call to that declaration.
+
 From the Lean repository root, use a local clone of
 [Blood](https://github.com/anomalyco/blood) containing revision
 `05c5a1ce22e43727360824d182130f9f1e2b1394`. The generator uses `git archive`
@@ -112,8 +118,8 @@ syntax. The [kernel checks](../Tests/LLVMText.lean) the printed form
 against the original definition bytes. Repeating this on
 [dev at e7dca729](https://github.com/anomalyco/blood/commit/e7dca729e184ff7cf081346f13fbd16dc12f0967)
 produced the same LLVM bytes, 50 standalone bodies, four scoped arena
-bodies, 21 linked declarations and 18 callback declarations with 14
-inner graphs.
+bodies, 21 linked declarations, 18 callback declarations with 14
+inner graphs and eight cleanup declarations.
 
 ## Trust boundary
 

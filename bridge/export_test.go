@@ -27,6 +27,7 @@ func TestRejectIncompleteOutput(t *testing.T) {
 		"LEAN accepted ⟨[], 1⟩\nREGION unknown ⟨[.unsupported], 0⟩",
 		"LEAN accepted ⟨[], 1⟩\nCALLBACK unknown ⟨[.unsupported], 0⟩",
 		"LEAN accepted ⟨[], 1⟩\nVIEWCALL unknown ⟨[.unsupported], 0⟩",
+		"LEAN accepted ⟨[], 1⟩\nCLEAN unknown ⟨[.unsupported], 0⟩",
 		"LEAN wrong ⟨[\"raw source\"], 1⟩\n",
 	} {
 		if data, err := render(transcript); err == nil || len(data) != 0 {
