@@ -12,7 +12,8 @@ def difference : Num → Option (Num × Num)
 /-- If a ≤ b ≤ c then a + (c - b) ≤ c. This handles a common loss of
 precision when the two addends are correlated. -/
 def room (fs : Facts) (a diff : Num) : Bool :=
-  (difference diff).any fun (c, b) => decide (.le a b ∈ fs) && decide (.le b c ∈ fs)
+  (difference diff).any fun (c, b) =>
+    decide (a = b ∨ .le a b ∈ fs) && decide (.le b c ∈ fs)
 
 /-- Select an arithmetic optimization by an interval or by a relation
 proved on the current control-flow path. -/
@@ -61,7 +62,10 @@ private theorem room_bound (valid : Holds args fs) (known : room fs a b = true) 
     a.eval args + b.eval args ≤ ceiling := by
   simp only [room, Option.any_eq_true, Bool.and_eq_true, decide_eq_true_eq] at known
   obtain ⟨⟨c, base⟩, eq, low, high⟩ := known
-  have h : a.eval args ≤ base.eval args := (valid _ low).1
+  have h : a.eval args ≤ base.eval args := by
+    rcases low with rfl | known
+    · exact Nat.le_refl _
+    · exact (valid _ known).1
   have upper : base.eval args ≤ c.eval args ∧ c.eval args ≤ ceiling := valid _ high
   rw [difference_eval eq upper.1 upper.2]
   omega

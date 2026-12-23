@@ -149,6 +149,7 @@ structure Definition where
   mode : Mode
   /-- Body scoped by the formal parameters. -/
   body : Expr abi
+deriving DecidableEq
 
 /-- Invoke a well-scoped source function. -/
 def Definition.call (f : Definition) (args : Inputs f.abi) : Result := f.body.eval f.mode args

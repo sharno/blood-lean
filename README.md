@@ -355,9 +355,18 @@ induction on expressions. Each branch receives the facts proved on that
 path. [The guard rules](Blood/Scalar/Emit/Guards.lean) use interval bounds
 and relationships between symbolic values to justify omitted branches.
 The lowering also handles checked and masked shifts, the slice size
-assumption, pointer arithmetic and repeated loads. Equality of plans is
-sufficient for validation. A different correct optimization can still
-be rejected. No claim is made about functions that fail this check.
+assumption, pointer arithmetic and repeated loads.
+[`simplify_correct`](Blood/LLVM/Simplify.lean) proves that retesting a
+condition on immutable inputs has the same result along the current
+path. This lets the two plans differ by redundant checks, even if one
+plan gets stuck. Other correct optimizations can still be rejected.
+
+[`Batch.verified`](Blood/Scalar/Batch.lean) lifts validation to every
+export of a nonempty [canonical source file](Blood/Scalar/Read.lean).
+It checks the full source, generated driver, manifest, individual probes,
+graph rows and printed LLVM. A certificate cannot skip a definition or
+certify the same name twice. [Tests](Tests/Batch.lean) cover mismatched
+names, unsupported expressions, changed inputs and duplicate outputs.
 
 [`validated`](Tests/Translation.lean) proves that **every input to each of
 20 functions** has the same return value or specific trap in three places.

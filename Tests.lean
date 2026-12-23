@@ -21,6 +21,7 @@ import Tests.Interval
 import Tests.LLVMProof
 import Tests.LLVMArithmetic
 import Tests.Translation
+import Tests.Batch
 import Tests.Validate
 import Tests.MoreGraphs
 

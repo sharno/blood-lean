@@ -1,15 +1,15 @@
 import Blood.Scalar.Emit.Lower
 import Blood.Scalar.Scan
 import Blood.LLVM.Correct
+import Blood.LLVM.Simplify
 
 namespace Blood.Scalar
 open Blood.LLVM.Residual
 
-/-- Compare a target function with the reference lowering, retaining
-every partial operation and handler branch. The block search bound is
-a checker parameter. -/
+/-- Compare a target function with the reference lowering modulo
+tests already established by the current path. -/
 def Translation.matches (t : Translation) (fuel : Nat) : Bool :=
-  decide (compile t.dst fuel = some (Emit.emit t.src))
+  (compile t.dst fuel).any fun p => decide (simplify [] p = simplify [] (Emit.emit t.src))
 
 /-- One executable check for the complete triple. The dependent type
 of Translation already requires equal source and target ABIs. -/
@@ -31,8 +31,10 @@ source on every input. A missing answer cannot pass as a trap. -/
 theorem Translation.target_correct {t : Translation} {fuel : Nat}
     (checked : t.matches fuel = true) (a : Inputs t.src.abi) (extra : Nat) :
     t.dst.eval (fuel + extra) (t.args a) = some (answer (t.src.call a)) := by
-  apply certifies (of_decide_eq_true checked)
-  rw [same_inputs]
+  simp only [Translation.matches, Option.any_eq_true, decide_eq_true_eq] at checked
+  obtain ⟨_, found, eq⟩ := checked
+  apply certifies found
+  rw [same_inputs, equivalent eq]
   exact Emit.correct t.src a
 
 /-- Arbitrary accepted source, graph and LLVM triples agree on all

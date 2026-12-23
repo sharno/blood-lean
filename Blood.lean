@@ -9,4 +9,4 @@ import Blood.Compiler.Scope.Safety
 import Blood.Prove.Source.Correct
 import Blood.Prove.Source.Print
 import Blood.Prove.Interval.Guards
-import Blood.Scalar.Validate
+import Blood.Scalar.Batch
