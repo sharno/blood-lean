@@ -292,6 +292,21 @@ connects this criterion to the source computation on word inputs.
 Establishing the incoming facts at each program point in the full
 compiler remains a separate task.
 
+### Width-tagged spans
+
+[The range model](Blood/Prove/Stamped/Domain.lean) represents signed
+and unsigned endpoints in mathematical integers and retains each
+span's width. Its invariant requires ordered, representable endpoints.
+Floating spans keep their opaque endpoint bits and NaN flag.
+
+[`shift_exact`](Blood/Prove/Stamped/Shift.lean) proves that translation
+of a valid integer span succeeds exactly when every translated value
+fits. The output has the exact endpoints. On rejection, `shift_failure`
+identifies at least one endpoint outside the format. A zero offset also
+preserves either kind of floating span. [Boundary tests](Tests/Stamped.lean)
+cover the exceptional cases at the minimum signed offset and width zero.
+These theorems concern the [model of the span operations](Blood/Prove/Stamped/Move.lean).
+
 ## Checking compiler output
 
 The [bridge](bridge/README.md) exports checked graphs from a pinned Blood

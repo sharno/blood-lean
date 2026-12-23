@@ -1,0 +1,22 @@
+/// Run inside compiler/prove of an unpacked Blood checkout.
+namespace blood.prove;
+
+test "non-wrapping translation at both ends of the signed offset range" {
+    let whole = Span.Signed { bits: 64u8, lo: 0, hi: std.i64.MAX }
+    let result = Span.Signed { bits: 64u8, lo: std.i64.MIN, hi: -1 }
+    assert shift_span_exact(whole, std.i64.MIN) is .Some(out) && out == result
+    let negative = Span.Signed { bits: 64u8, lo: -1, hi: 0 }
+    assert shift_span_exact(negative, std.i64.MIN) is .None
+    let narrow = Span.Signed { bits: 63u8, lo: 0, hi: 4611686018427387903 }
+    assert shift_span_exact(narrow, std.i64.MIN) is .None
+    let high = Span.Unsigned { bits: 64u8, lo: 9223372036854775808u64, hi: 9223372036854775810u64 }
+    let low = Span.Unsigned { bits: 64u8, lo: 0, hi: 2 }
+    assert shift_span_exact(high, std.i64.MIN) is .Some(out) && out == low
+    let edge = Span.Unsigned { bits: 8u8, lo: 0, hi: 254 }
+    let last = Span.Unsigned { bits: 8u8, lo: 1, hi: 255 }
+    assert shift_span_exact(edge, 1) is .Some(out) && out == last
+    assert shift_span_exact(last, 1) is .None
+    let zero = Span.Unsigned { bits: 0u8, lo: 0, hi: 0 }
+    assert shift_span_exact(zero, 1) is .None
+    assert shift_span_exact(zero, 0) is .Some(out) && out == zero
+}

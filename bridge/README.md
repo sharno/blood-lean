@@ -196,20 +196,25 @@ lake build Tests.WitnessSource Tests.Surface
 The [source theorem](../Tests/WitnessSource.lean) checks the complete file
 independently of the compiler bridge or LLVM extraction.
 
-Run the matching signed arithmetic cases on both Blood engines in the
+Run the signed arithmetic and width-tagged span cases on both Blood engines in the
 unpacked archive, with `work` set as in the preceding example.
 
 ```sh
-src=compiler/prove/lean_signed_tests.blood
-cp bridge/signed_tests.blood "$work/$src"
+for suite in signed stamped; do
+  src="compiler/prove/lean_${suite}_tests.blood"
+  cp "bridge/${suite}_tests.blood" "$work/$src" || exit 1
+  (
+    cd "$work" &&
+    blood check "$src" && blood lint "$src" &&
+    blood test "$src" --engine vm &&
+    blood test "$src" --engine native
+  ) || exit 1
+done
 (
   cd "$work" &&
-  blood check "$src" && blood lint "$src" &&
-  blood test "$src" --engine vm &&
-  blood test "$src" --engine native &&
   blood test compiler/prove/verify_bir_domain_xfer_tests.blood --engine native
 )
-lake build Tests.Signed
+lake build Tests.Signed Tests.Kernel.Limits Tests.Stamped
 ```
 
 ## Trust boundary
