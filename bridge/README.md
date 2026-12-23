@@ -162,3 +162,9 @@ proof](../Tests/Translation.lean) compares the source, checked graph and
 internal LLVM semantics for all inputs. The compiler invocation, extraction
 of the selected definitions, LLVM implementation and actual machine code
 remain outside the proof.
+
+The [general validator](../Blood/Scalar/Validate.lean) has no fixture
+names in its implementation. It checks any triple represented in the
+supported languages. A successful check guarantees agreement on every
+input even when the emitted target has eliminated guards. It may reject
+equivalent output with a different residual plan.

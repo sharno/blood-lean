@@ -58,6 +58,22 @@ def run (b : Body) : Nat → State → Option State
   | n + 1, .live i f => (step b i f).bind (run b n)
   | _ + 1, st@(.returned ..) | _ + 1, st@(.trapped _) => some st
 
+/-- Two execution intervals give the same result as one uninterrupted
+observation, even when a trap or return occurs in the first interval. -/
+theorem run_add (b : Body) (st : State) (n extra : Nat) :
+    (run b n st).bind (run b extra) = run b (n + extra) st := by
+  induction n generalizing st with
+  | zero => simp [run]
+  | succ n ih =>
+    rw [Nat.succ_add]
+    cases st with
+    | live pc f =>
+      simp only [run]
+      cases step b pc f with
+      | none => rfl
+      | some next => exact ih next
+    | trapped | returned => cases extra <;> rfl
+
 /-- Unique input identities from the graph layout. -/
 def start (b : Body) (initial : Memory) : State :=
   .live b.entry ⟨b.start id, initial⟩

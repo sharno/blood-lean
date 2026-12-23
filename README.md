@@ -342,6 +342,23 @@ that computing an extra quotient and discarding it can change the outcome.
 
 ## Source through emitted LLVM
 
+[`Translation.correct`](Blood/Scalar/Validate.lean) is a single theorem
+for **any** accepted source, checked graph and LLVM function in the
+scalar language. The validator runs the ownership checker, compares
+recovered graph operations with the source, specializes LLVM and compares
+the resulting plan with a verified lowering. A successful check gives
+equality on all inputs, including the first trap. The graph and target
+block budgets can be increased independently after acceptance.
+
+[`Emit.correct`](Blood/Scalar/Emit/Lower.lean) proves the lowering by
+induction on expressions. Each branch receives the facts proved on that
+path. [The guard rules](Blood/Scalar/Emit/Guards.lean) use interval bounds
+and relationships between symbolic values to justify omitted branches.
+The lowering also handles checked and masked shifts, the slice size
+assumption, pointer arithmetic and repeated loads. Equality of plans is
+sufficient for validation. A different correct optimization can still
+be rejected. No claim is made about functions that fail this check.
+
 [`validated`](Tests/Translation.lean) proves that **every input to each of
 20 functions** has the same return value or specific trap in three places.
 
@@ -350,8 +367,13 @@ that computing an extra quotient and discarding it can change the outcome.
 2. The actual [checked graph](Tests/Fixtures.lean) exported from the
    compiler's closed probe. Every graph also passes the ownership and type
    checkers.
-3. The [emitted LLVM definition](Tests/LLVMProof.lean) under the target
+3. The [emitted LLVM definition](Tests/Emitted.lean) under the target
    semantics below.
+
+[Mutation tests](Tests/Validate.lean) check that the validator rejects a
+missing guard, the wrong trap handler or result, a different graph and
+an unjustified no-wrap flag. The older direct calculations for individual
+definitions remain as independent tests.
 
 [`exact_source`](Tests/SourceText.lean) checks all 20 bodies and annotations
 against the package source. The surrounding driver is literal text.

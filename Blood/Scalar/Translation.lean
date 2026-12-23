@@ -34,9 +34,23 @@ def project : State → Option Answer
   | .trapped (.bounds _) => some .bounds
   | .trapped .explicit | .live .. => none
 
-/-- Four blocks suffice for both paths of the diamond. -/
-def graph (b : Body) (m : Memory) : Option Answer :=
-  (run b 4 (start b m)).bind project
+/-- Observe a checked graph up to the supplied block bound. -/
+def graphAt (b : Body) (m : Memory) (n : Nat) : Option Answer :=
+  (run b n (start b m)).bind project
+
+/-- Four blocks suffice for both paths of the initial diamond. -/
+def graph (b : Body) (m : Memory) : Option Answer := graphAt b m 4
+
+/-- Once an actual return or trap has been observed, further steps
+cannot affect it. A running or stuck computation has no answer. -/
+theorem graph_more {b : Body} {m : Memory} {n : Nat} {a : Answer}
+    (observed : graphAt b m n = some a) (extra : Nat) :
+    graphAt b m (n + extra) = some a := by
+  obtain ⟨st, ran, result⟩ := Option.bind_eq_some_iff.mp observed
+  rw [graphAt, ← run_add, ran, Option.bind_some]
+  cases st with
+  | live => contradiction
+  | trapped | returned => cases extra <;> exact result
 
 /-- The same binding order for source and machine arguments. -/
 def memory : (k : ABI) → Inputs k → Nat → Memory
@@ -68,9 +82,19 @@ structure Translation where
 def Translation.args (t : Translation) (a : Inputs t.src.abi) : Inputs t.dst.abi :=
   t.signature ▸ a
 
+/-- Finite search limits for certification, graph recovery and LLVM
+specialization. They do not bound the input values. -/
+structure Budget where
+  /-- Ownership certificate search. -/
+  ownership : Nat
+  /-- Checked graph blocks. -/
+  graph : Nat
+  /-- LLVM blocks. -/
+  llvm : Nat
+
 /-- A completed validation covers all inputs, arbitrary initial bytes
-outside the slice, and arbitrarily large target execution budgets. -/
-structure Translation.Valid (t : Translation) : Prop where
+outside the slice, and independently extensible execution budgets. -/
+structure Translation.ValidAt (t : Translation) (budget : Budget) : Prop where
   /-- The target is the named definition. -/
   symbol : t.src.name = t.dst.name
   /-- The exported code passes the independent ownership and type checks. -/
@@ -78,8 +102,15 @@ structure Translation.Valid (t : Translation) : Prop where
   /-- The payload machine supports every operation. -/
   scalar : t.ir.scalarBody = true
   /-- Every evaluation has the source value or reaches its specific trap. -/
-  runs : ∀ (a : Inputs t.src.abi) (outside extra : Nat),
-    graph t.ir (memory t.src.abi a outside) = some (answer (t.src.call a)) ∧
-    t.dst.eval (6 + extra) (t.args a) = some (answer (t.src.call a))
+  runs : ∀ (a : Inputs t.src.abi) (outside graphExtra llvmExtra : Nat),
+    graphAt t.ir (memory t.src.abi a outside) (budget.graph + graphExtra) =
+      some (answer (t.src.call a)) ∧
+    t.dst.eval (budget.llvm + llvmExtra) (t.args a) = some (answer (t.src.call a))
+
+/-- Budgets sufficient for the initial compiler corpus. -/
+def standard : Budget := ⟨32, 4, 6⟩
+
+/-- Validation for the initial corpus. -/
+abbrev Translation.Valid (t : Translation) := t.ValidAt standard
 
 end Blood.Scalar

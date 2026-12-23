@@ -67,22 +67,6 @@ theorem Job.Stable.memory_eq (stable : j.Stable values) :
     obtain ⟨word, cur, orig⟩ := stable k mem
     simp [cur, orig]
 
-/-- A worker can yield and resume with exactly the behavior of one
-uninterrupted run, including early traps and completed returns. -/
-theorem resume (b : Body) (st : Machine.State) (a b' : Nat) :
-    (Machine.run b a st).bind (Machine.run b b') = Machine.run b (a + b') st := by
-  induction a generalizing st with
-  | zero => simp [Machine.run]
-  | succ n ih =>
-    rw [Nat.succ_add]
-    cases st with
-    | live pc f =>
-      simp only [Machine.run]
-      cases Machine.step b pc f with
-      | none => rfl
-      | some next => exact ih next
-    | trapped | returned => cases b' <;> rfl
-
 /-- A worker which previously ran for `elapsed` steps can continue at
 any later parent cut where its loan is pending. This includes a cancelled
 worker. The new state is safe and agrees with using the current parent
@@ -99,6 +83,6 @@ theorem Safe.resume_worker (ok : Safe s) (member : c ∈ s.children)
   obtain ⟨out, ran, safe⟩ := Machine.sound c.job.worker.checked c.job.worker.scalar
     (c.job.worker.typed c.job.original) (elapsed + extra)
   refine ⟨out, ?_, by rw [eq]; exact ran, safe⟩
-  rwa [← resume, prior, Option.bind_some] at ran
+  rwa [← Machine.run_add, prior, Option.bind_some] at ran
 
 end Blood.Compiler.Scope
