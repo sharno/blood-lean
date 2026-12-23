@@ -206,7 +206,8 @@ git -C "$HOME/src-sharno/blood" archive 05c5a1ce22e43727360824d182130f9f1e2b1394
   cd "$work/compiler" &&
   blood load --stage-only . &&
   blood build --dev blood.drive.main -o "$work/blood-dev" &&
-  BLOOD_STD_STORE=0 "$work/blood-dev" build --std-store "$work/std-store"
+  BLOOD_STD_STORE=0 "$work/blood-dev" build --std-store "$work/std-store" &&
+  rm -rf "$work/compiler/.blood" # about 3 GB; the later steps don't use it
 )
 go test bridge/ir/*.go
 (cd bridge/ir/decode && go test *.go)
@@ -248,6 +249,7 @@ the pinned source archive. It then asks Lean to validate both outputs.
 The last command replays the result independently of Blood and Go.
 An unsuccessful run can leave intermediate files for diagnosis. Check
 the exit status or replay the proof before trusting a result.
+Delete `$work` when you are done with this revision.
 
 Replace the first argument with a file like this one, including the
 newline at EOF. Skip the comparison with the example when doing so.
