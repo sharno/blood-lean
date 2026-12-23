@@ -21,6 +21,7 @@ import Tests.Interval
 import Tests.Signed
 import Tests.Surface
 import Tests.Numeric
+import Tests.Kernel.Checked
 import Tests.LLVMProof
 import Tests.LLVMArithmetic
 import Tests.Translation

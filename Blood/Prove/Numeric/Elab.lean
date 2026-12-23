@@ -76,10 +76,8 @@ private def letSome (infer : Infer) (scope : Context) (result : Kind) (name : St
   let ⟨.maybe k, optional⟩ ← infer scope .value none value | none
   let absent ← check infer scope .value result fallback
   let present ← check infer ((name, k) :: scope) .tail result tail
-  return ⟨result, fun env => do
-    match ← optional env with
-    | some v => present (v, env)
-    | none => absent env⟩
+  return ⟨result, fun env => (optional env).bind fun arm =>
+    arm.elim (absent env) (fun v => present (v, env))⟩
 
 private def conditional (infer : Infer) (scope : Context) (pos : Position) (type : Option Kind)
     (condition yes no : Expr) : Option (Term scope) := do

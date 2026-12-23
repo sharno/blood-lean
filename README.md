@@ -164,7 +164,7 @@ as `x + 1 < y + 3` to its inclusive edge `x - y ≤ 1`. It checks the
 intermediate subtraction before subtracting one. A successful witness
 between representable goals and premises implies the original comparison.
 A negative cycle proves inconsistency even if some unrepresentable guards
-were dropped. These are statements about a model of the arithmetic routines.
+were dropped.
 [Lean](Tests/Signed.lean) and [Blood](bridge/signed_tests.blood) tests cover
 boundary values and the order of rejection.
 
@@ -198,6 +198,16 @@ dispatch tables, including pairs of enums, have a branch for every key.
 source order, starting with an empty function environment. This proves
 successful elaboration for the listed source slices. It does not by
 itself establish that every primitive succeeds at runtime.
+
+For eight of those declarations, [`exact_library`](Tests/Kernel/Edge.lean)
+proves equality between the linked code read from the file and the
+mathematical model implementations. All callees are earlier entries
+from the same source selection. The proof covers `sat_add_i`, `sub_wraps`,
+`add_i64`, `sub_i64`, `mul_i64`, `floor_div_pos`, `ceil_div_pos` and
+`edge_weight`. The [execution theorems](Tests/Kernel/Checked.lean) state
+the arithmetic results directly for [source execution](Blood/Prove/Numeric/Execute.lean).
+They use the selected source semantics, including the specified integer
+primitives. They do not assume a successful compiler run.
 
 ### Checking the verifier's source
 
