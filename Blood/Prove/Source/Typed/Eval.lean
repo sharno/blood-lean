@@ -12,7 +12,9 @@ def Term.erase {Γ : L.Scope} {k : L.Kind} : Term L Γ k → Surface.Expr
   | .lit v => L.constant v
   | .one op x => L.unary op x.erase
   | .two op x y => L.binary op x.erase y.erase
-  | .call f args => .call (.var (L.name f)) args.erase
+  | .call f args => match L.recordHead f with
+    | none => .call (.var (L.name f)) args.erase
+    | some head => .record head args.fields
   | .both a b => .binary .and a.erase b.erase
   | .either a b => .binary .or a.erase b.erase
   | .choose test yes no => .branch test.erase yes.erase no.erase
@@ -21,17 +23,35 @@ def Term.erase {Γ : L.Scope} {k : L.Kind} : Term L Γ k → Surface.Expr
   | .isTag x p => .isTag x.erase (L.pattern p)
   | .ifLet x p yes no => .branch (.isTag x.erase (L.pattern p)) yes.erase no.erase
   | .casesOf x arms => .casesOf x.erase arms.erase
+  | .first name lo hi test value fallback =>
+    .loopElse (.rangeLoop name none lo.erase hi.erase
+      (.branch test.erase (.breakWith value.erase) .skip)) fallback.erase
+  | .rangeMap name _ lo hi item => .rangeMap name lo.erase hi.erase item.erase
 
 /-- Keep bindings in declaration order. -/
 def Choices.erase {Γ : L.Scope} {k t : L.Kind} : Choices L Γ k t → Surface.Arms
   | .nil => .nil
   | .cons p body rest => .cons (L.pattern p) body.erase rest.erase
+  | .guarded p test body rest => .guarded (L.pattern p) test.erase body.erase rest.erase
 
 /-- Preserve argument order in the rendered call. -/
 def Actuals.erase {Γ Δ : L.Scope} : Actuals L Γ Δ → Surface.Args
   | .nil => .nil
   | .cons arg rest => .cons arg.erase rest.erase
+
+/-- Field names are taken from the typed constructor signature. -/
+def Actuals.fields {Γ Δ : L.Scope} : Actuals L Γ Δ → Surface.Fields
+  | .nil => .nil
+  | @Actuals.cons _ _ name _ _ arg rest => .cons name arg.erase rest.fields
 end
+
+/-- Execute a range up to the first successful test. An invalid access
+inside the predicate propagates failure instead of choosing the fallback. -/
+def firstIndex (test : Nat → Option Bool) : Nat → Nat → Option (Option Nat)
+  | _, 0 => some none
+  | start, n+1 => do
+    if ← test start then return some start
+    firstIndex test (start+1) n
 
 mutual
 /-- A failed lookup, operand, call or selected arm aborts evaluation.
@@ -59,6 +79,18 @@ def Term.eval (M : Meaning L) : {Γ : L.Scope} → {k : L.Kind} →
     | none => no.eval M env
     | some args => yes.eval M (prepend args env)
   | _, _, .casesOf x arms, env => do arms.eval M (← x.eval M env) env
+  | _, _, .first _ lo hi test value fallback, env => do
+    let start := M.bound (← lo.eval M env)
+    let stop := M.bound (← hi.eval M env)
+    let atIndex := fun i => (M.index i, env)
+    match ← firstIndex (fun i => (test.eval M (atIndex i)).map M.test) start (stop - start) with
+    | none => fallback.eval M env
+    | some i => value.eval M (atIndex i)
+  | _, _, .rangeMap _ kind lo hi item, env => do
+    let start := M.bound (← lo.eval M env)
+    let stop := M.bound (← hi.eval M env)
+    let xs ← (List.range (stop - start)).mapM fun i => item.eval M (M.index (start + i), env)
+    return M.collect kind xs
 
 /-- Pattern mismatch continues the match. A failed selected branch does
 not fall through and a missing branch produces no result. -/
@@ -69,6 +101,12 @@ def Choices.eval (M : Meaning L) : {Γ : L.Scope} → {k t : L.Kind} →
     match M.select p value with
     | some args => body.eval M (prepend args env)
     | none => rest.eval M value env
+  | _, _, _, .guarded p test body rest, value, env => do
+    match M.select p value with
+    | none => rest.eval M value env
+    | some args =>
+      let scope := prepend args env
+      if M.test (← test.eval M scope) then body.eval M scope else rest.eval M value env
 
 /-- Failure in any operand prevents entry into the callee. -/
 def Actuals.eval (M : Meaning L) : {Γ Δ : L.Scope} →

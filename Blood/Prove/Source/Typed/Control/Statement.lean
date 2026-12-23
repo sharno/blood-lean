@@ -61,6 +61,9 @@ inductive Stmt (A : Actions L) (r : Option L.Kind) : L.Scope → Type where
   /-- Conditional return in a value-returning routine. -/
   | early {Γ k} (typed : r = some k) (test : Term L Γ L.truth) (value : Term L Γ k)
       (tail : Stmt A r Γ) : Stmt A r Γ
+  /-- An early return may refer to the names bound in its pattern. -/
+  | earlyLet {Γ k s Δ} (typed : r = some k) (x : Term L Γ s) (pattern : L.Pattern s Δ)
+      (value : Term L (Δ ++ Γ) k) (tail : Stmt A r Γ) : Stmt A r Γ
   /-- Return from a procedure. -/
   | leave {Γ} (typed : r = none) : Stmt A r Γ
   /-- Conditional return from a procedure. -/
@@ -138,6 +141,7 @@ def Stmt.erase {Γ : L.Scope} : Stmt A r Γ → Surface.Expr
   | .result _ x => x.erase
   | .exitValue _ x => .leave x.erase
   | .early _ test x tail => .early test.erase x.erase tail.erase
+  | .earlyLet _ x p value tail => .early (.isTag x.erase (L.pattern p)) value.erase tail.erase
   | .leave _ => .leave .skip
   | .leaveIf _ test tail => .early test.erase .skip tail.erase
   | .discardOrBreak op => .discardOrBreak (A.erase op)

@@ -30,6 +30,10 @@ def Stmt.run (M : Runtime A) (fuel : Nat) {Γ : L.Scope} :
     if M.test (← test.eval M.toMeaning env) then
       return (.returned (inject M h (← x.eval M.toMeaning env)), env)
     tail.run M fuel env
+  | .earlyLet h x p value tail, env => do
+    match M.select p (← x.eval M.toMeaning env) with
+    | some args => return (.returned (inject M h (← value.eval M.toMeaning (prepend args env))), env)
+    | none => tail.run M fuel env
   | .leave h, env => some (.returned (h.symm ▸ (show Output M.Value none from ())), env)
   | .leaveIf h test tail, env => do
     if M.test (← test.eval M.toMeaning env) then

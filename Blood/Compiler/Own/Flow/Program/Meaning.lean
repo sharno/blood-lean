@@ -68,6 +68,7 @@ abbrev meaning (lib : Calls) : Meaning language where
   unary := unary
   binary := binary lib
   invoke := lib
+  collect := Empty.elim
   select := select
 
 /-- An optional id is already represented by its exact payload type. -/

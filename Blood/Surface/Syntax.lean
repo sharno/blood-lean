@@ -119,6 +119,8 @@ inductive Expr where
   | vector (elements : Args)
   /-- One output per item in the input collection. -/
   | comprehension (name : String) (collection item : Expr)
+  /-- One output per index in a half-open range. -/
+  | rangeMap (name : String) (lo hi item : Expr)
   /-- Named record literal in field order. -/
   | record (head : Expr) (fields : Fields)
   /-- Prefix operator. -/

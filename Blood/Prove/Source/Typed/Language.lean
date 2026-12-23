@@ -29,6 +29,12 @@ structure Language where
   Call : List (String × Kind) → Kind → Type
   /-- Callee name in the module. -/
   name : {args : List (String × Kind)} → {k : Kind} → Call args k → String
+  /-- A record constructor supplies the source head and uses named fields
+  in the order of its formal arguments. Ordinary calls use positional arguments. -/
+  recordHead : {args : List (String × Kind)} → {k : Kind} → Call args k → Option Surface.Expr :=
+    fun _ => none
+  /-- Element and collection types for vector comprehensions. -/
+  Collection : Kind → Kind → Type := fun _ _ => Empty
   /-- Ordered patterns, indexed by subject and introduced bindings. -/
   Pattern : Kind → List (String × Kind) → Type
   /-- Literal, enum member or other constant. -/
@@ -67,6 +73,8 @@ structure Meaning (L : Language) where
     Environment Value args → Option (Value k)
   /-- Match a pattern and return its bindings in lexical order. -/
   select : {k : L.Kind} → {Δ : L.Scope} → L.Pattern k Δ → Value k → Option (Environment Value Δ)
+  /-- Construct a vector once all elements have evaluated successfully. -/
+  collect : {a b : L.Kind} → L.Collection a b → List (Value a) → Value b
 
 variable {L : Language}
 
@@ -123,6 +131,13 @@ inductive Term (L : Language) : L.Scope → L.Kind → Type where
       (yes : Term L (Δ ++ Γ) t) (no : Term L Γ t) : Term L Γ t
   /-- Ordered pattern match. -/
   | casesOf {Γ k t} (x : Term L Γ k) (arms : Choices L Γ k t) : Term L Γ t
+  /-- A first hit exits the range with a value. The fallback is lazy. -/
+  | first {Γ k} (name : String) (lo hi : Term L Γ L.size)
+      (test : Term L ((name, L.size) :: Γ) L.truth)
+      (value : Term L ((name, L.size) :: Γ) k) (fallback : Term L Γ k) : Term L Γ k
+  /-- A vector comprehension with the range index bound only in its item. -/
+  | rangeMap {Γ k t} (name : String) (kind : L.Collection k t)
+      (lo hi : Term L Γ L.size) (item : Term L ((name, L.size) :: Γ) k) : Term L Γ t
 
 /-- All branches share the result type, each with a separate scope. -/
 inductive Choices (L : Language) : L.Scope → L.Kind → L.Kind → Type where
@@ -131,6 +146,9 @@ inductive Choices (L : Language) : L.Scope → L.Kind → L.Kind → Type where
   /-- Try one pattern, then fall through to the rest on mismatch. -/
   | cons {Γ k t Δ} (p : L.Pattern k Δ) (body : Term L (Δ ++ Γ) t)
       (rest : Choices L Γ k t) : Choices L Γ k t
+  /-- A failed guard continues at the next arm in the original scope. -/
+  | guarded {Γ k t Δ} (p : L.Pattern k Δ) (test : Term L (Δ ++ Γ) L.truth)
+      (body : Term L (Δ ++ Γ) t) (rest : Choices L Γ k t) : Choices L Γ k t
 
 /-- Actual operands of a call evaluated in the same caller scope. -/
 inductive Actuals (L : Language) : L.Scope → L.Scope → Type where

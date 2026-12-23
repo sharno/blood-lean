@@ -142,6 +142,7 @@ abbrev meaning (check : Alias) : Meaning language where
     | .le, a, b => some (decide (a ≤ b))
     | .ne, a, b => some (decide (a ≠ b))
     | .alias, a, b => check a b
+  collect := Empty.elim
   select := Empty.elim
 
 end Blood.Compiler.Own.Source

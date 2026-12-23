@@ -1,0 +1,10 @@
+pub enum Binder { View, Mut, Move }
+
+/// Calling convention a source parameter binder maps to on BIR.
+pub fn binder_convention(b: Binder) -> compiler.ParamConvention {
+    match b {
+        Binder.View => compiler.ParamConvention.Read
+        Binder.Mut => compiler.ParamConvention.Inout
+        Binder.Move => compiler.ParamConvention.Move
+    }
+}

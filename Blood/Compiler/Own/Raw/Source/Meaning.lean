@@ -78,6 +78,7 @@ abbrev meaning (lookup : Lookup) : Meaning language where
   constant := literal
   unary := unary
   binary := binary lookup
+  collect := Empty.elim
   select := select
 
 /-- Use an unavailable import during interpretation of a leaf function. -/

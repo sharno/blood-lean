@@ -110,6 +110,7 @@ abbrev meaning (lib : Code.Calls) : Meaning language where
     | .path, x, ys => some ⟨x, ys⟩
     | .make tag, x, ys => some (tag.make ⟨x, ys⟩)
   invoke := invoke lib
+  collect := Empty.elim
   select := select
 
 end Blood.Compiler.Signature.Sources.Program

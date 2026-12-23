@@ -227,6 +227,10 @@ sed -n '270,289p' "$work/compiler/own/flow.blood" | cmp bridge/upstream/flow_for
 sed -n '454,464p' "$work/compiler/own/types.blood" | cmp bridge/upstream/flow_handles.blood -
 sed -n '421,425p' "$work/compiler/own/types/queries.blood" | cmp bridge/upstream/flow_queries.blood -
 sed -n '1,21p' "$work/compiler/ir/facts.blood" | cmp bridge/upstream/path_step.blood -
+sed -n '128,194p' "$work/compiler/ir/ty.blood" | cmp bridge/upstream/type_step.blood -
+sed -n '565,631p' "$work/compiler/ir/ty.blood" | cmp bridge/upstream/type_children.blood -
+sed -n '19,34p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream/type_rel.blood -
+sed -n '18,27p' "$work/compiler/ir/ty.blood" | cmp bridge/upstream/type_builtin.blood -
 sed -n '382,400p' "$work/compiler/prove/kernel/propagate.blood" | cmp bridge/upstream/signed_mul_span.blood -
 cmp bridge/upstream/grammar.blood "$work/compiler/syntax/parse/expr/grammar.blood"
 (cd "$work" && blood test compiler/prove/witness_tests.blood --engine native)
@@ -236,6 +240,7 @@ cmp bridge/upstream/grammar.blood "$work/compiler/syntax/parse/expr/grammar.bloo
 (cd "$work" && blood test compiler/own/sig_widen_tests.blood -k sg_path_subsumed -k sg_canonicalize --engine native)
 lake build Tests.WitnessSource Tests.Kernel.Coverage Tests.Overlap.Bridge Tests.Own.Decisions
 lake build Tests.Signature.Library Tests.Signature.Lookup
+lake build Tests.Types.Linked
 ```
 
 The [source theorem](../Tests/WitnessSource.lean) checks the complete file

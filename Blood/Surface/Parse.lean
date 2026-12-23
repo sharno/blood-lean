@@ -135,8 +135,13 @@ private def collection (sub : Rules) : Parser Expr
     let (item, rest) ← sub.expr .value 0 input
     match rest with
     | .word "for" :: .word name :: .word "in" :: source =>
-      let (items, .punct ']' :: tail) ← sub.expr .value 0 source | none
-      return (.comprehension name items item, tail)
+      let (items, more) ← sub.expr .value 0 source
+      match more with
+      | .punct ']' :: tail => return (.comprehension name items item, tail)
+      | .punct '.' :: .punct '.' :: high =>
+        let (hi, .punct ']' :: tail) ← sub.expr .value 0 high | none
+        return (.rangeMap name items hi item, tail)
+      | _ => none
     | .punct ',' :: more =>
       let (xs, tail) ← separated (sub.expr .value 0) ']' 64 more
       return (.vector (.cons item (xs.foldr Args.cons .nil)), tail)
@@ -201,6 +206,8 @@ private def primary (sub : Rules) (pos : Position) : Parser Expr
 private def patternAfterIs (sub : Rules) (pos : Position) : Parser Expr := fun input => do
   let (tag, rest) ← sub.expr pos Op.bitOr.level input
   match pos, rest with
+  | .condition, .punct '{' :: .word name :: .punct '}' :: tail@(.punct '{' :: _) =>
+    return (.record tag (.cons name (.var name) .nil), tail)
   | .condition, .punct '{' :: fields@(.word _ :: .punct ':' :: _) => do
     let (items, tail) ← separated (component sub) '}' 64 fields
     return (.record tag (← fieldList items), tail)
@@ -276,7 +283,13 @@ private def statements (sub : Rules) : Parser Expr
     continueBlock sub (.whileLoop test body) after
   | .word "for" :: .word name :: rest => do
     let (loop, more) ← forLoop sub name rest
-    continueBlock sub loop more
+    -- A final for-else is itself the block's value. Treating the else as
+    -- a separate record expression would also parse a one-word fallback.
+    match more with
+    | .word "else" :: .punct '{' :: inside =>
+      let (fallback, tail) ← sub.block inside
+      continueBlock sub (.loopElse loop fallback) tail
+    | _ => continueBlock sub loop more
   | .word "return" :: .punct '}' :: rest => some (.leave .skip, rest)
   | .word "return" :: result => do
     let (value, rest) ← finalExpr sub result
@@ -369,7 +382,8 @@ private def parameter : Parser (String × Ty)
   | _ => none
 
 private def withVisibility (sub : Rules) (visibility : Visibility) : Parser Function
-  | .word "fn" :: .word name :: .punct '(' :: tail => do
+  | .word "fn" :: .word first :: more => do
+    let (name, .punct '(' :: tail) ← typeName first more | none
     let (params, result) ← separated parameter ')' 64 tail
     let (type, after) ← (match result with
       | .arrow :: rest => ty 8 rest

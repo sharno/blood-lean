@@ -1,0 +1,67 @@
+/// Whether an `IntrinsicId.Cast` between `src` and `dst` is a lossless integer widening (or
+/// identity): `uN -> uM` (`N <= M`), `iN -> iM` (`N <= M`), or `uN -> iM` (`N < M`). Narrowing,
+/// sign-losing (`iN -> uM`), and float conversions return `false`.
+pub fn lossless_int_cast_tys(types: Types, src: TyId, dst: TyId) -> bool {
+    let si = Ordinal.index(src)
+    let di = Ordinal.index(dst)
+    if si >= types.nodes.len() || di >= types.nodes.len() { return false }
+    match (types.nodes[si], types.nodes[di]) {
+        (TyNode.Int { signed: sa, bits: ba }, TyNode.Int { signed: sb, bits: bb }) =>
+            (!sa && !sb && ba <= bb) || (sa && sb && ba <= bb) || (!sa && sb && ba < bb)
+        _ => false
+    }
+}
+
+/// Child `i` in signature order, without materializing a vector. A function
+/// or closure visits its parameters first, then its result.
+pub fn ty_child_at(n: TyNode, i: u64) -> Option<TyId> {
+    match n {
+        TyNode.Named { args } | TyNode.Tuple { items: args } => if i < args.len() { .Some(args[i]) } else { .None }
+        TyNode.Array { elem } | TyNode.Slice { elem } | TyNode.Buf { elem }
+        | TyNode.View { elem } | TyNode.Mut { elem } | TyNode.Simd { lane: elem } =>
+            if i == 0 { .Some(elem) } else { .None }
+        TyNode.Fn { params, ret } | TyNode.Closure { params, ret } => {
+            if i < params.len() { .Some(params[i].ty) } else if i == params.len() { .Some(ret) } else { .None }
+        }
+        TyNode.Unit | TyNode.Never | TyNode.Bool | TyNode.Int | TyNode.Float
+        | TyNode.Str | TyNode.Param | TyNode.Variant | TyNode.Infer => .None
+    }
+}
+
+/// Walkers that need an owned list can copy a stored list in bulk.
+pub fn ty_children(n: TyNode) -> Vec<TyId> {
+    if n is TyNode.Named { args } { return args.clone() }
+    if n is TyNode.Tuple { items } { return items.clone() }
+    let children: Vec<TyId> = []
+    while ty_child_at(n, children.len()) is .Some(child) { children.push(child) }
+    children
+}
+
+/// n with its children replaced by kids, in `ty_children`'s order and number; every other
+/// field (slot, length, width, binders) is kept. Tests: sig_value_import's dependency copies.
+pub fn ty_with_children(n: TyNode, kids: Vec<TyId>) -> TyNode {
+    match n {
+        TyNode.Named { slot, .. } => TyNode.Named { slot: slot.clone(), args: kids.clone() }
+        TyNode.Tuple => TyNode.Tuple { items: kids.clone() }
+        TyNode.Array { len, .. } => TyNode.Array { len, elem: kids[0] }
+        TyNode.Slice => TyNode.Slice { elem: kids[0] }
+        TyNode.Buf => TyNode.Buf { elem: kids[0] }
+        TyNode.View => TyNode.View { elem: kids[0] }
+        TyNode.Mut => TyNode.Mut { elem: kids[0] }
+        TyNode.Simd { width, .. } => TyNode.Simd { lane: kids[0], width }
+        TyNode.Fn { params, .. } => TyNode.Fn { params: [SigParam { binder: params[i].binder, ty: kids[i] } for i in 0..params.len()], ret: kids[params.len()] }
+        TyNode.Closure { params, forwards_fails, .. } => TyNode.Closure { params: [SigParam { binder: params[i].binder, ty: kids[i] } for i in 0..params.len()], ret: kids[params.len()], forwards_fails }
+        TyNode.Unit | TyNode.Never | TyNode.Bool | TyNode.Int | TyNode.Float | TyNode.Str | TyNode.Param | TyNode.Variant | TyNode.Infer => n.clone()
+    }
+}
+
+/// The parts a value of this type holds itself, its `ty_children` when it stores them: a tuple's
+/// items, an array's or owned buffer's element, a SIMD lane. Borrows (slice, view, mut), functions and nominals are each walk's own
+/// decision, so they list nothing here.
+pub fn ty_stored(n: TyNode) -> Vec<TyId> {
+    match n {
+        TyNode.Tuple | TyNode.Array | TyNode.Buf | TyNode.Simd => ty_children(n)
+        TyNode.Named | TyNode.Slice | TyNode.View | TyNode.Mut | TyNode.Fn | TyNode.Closure
+            | TyNode.Unit | TyNode.Never | TyNode.Bool | TyNode.Int | TyNode.Float | TyNode.Str | TyNode.Param | TyNode.Variant | TyNode.Infer => []
+    }
+}

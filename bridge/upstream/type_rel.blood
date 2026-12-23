@@ -1,0 +1,16 @@
+pub enum Rel { Read, Write, Exact }
+
+pub fn Rel.view_rule(r: Rel) -> blood.ViewRule {
+    match r {
+        Rel.Read => blood.ViewRule.Collapse
+        Rel.Write => blood.ViewRule.Distinct
+        Rel.Exact => blood.ViewRule.Exact
+    }
+}
+
+pub fn Rel.from_binder(b: blood.Binder) -> Rel {
+    match b {
+        blood.Binder.View => Rel.Read
+        blood.Binder.Mut | blood.Binder.Move => Rel.Write
+    }
+}

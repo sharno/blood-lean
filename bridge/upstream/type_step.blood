@@ -1,0 +1,67 @@
+/// The id no table holds: what `ty_kid` answers past a node's children and `detach_ty` past a table.
+priv fn ty_absent() -> TyId { Ordinal.of(std.u32.MAX.to_u64()) }
+
+/// Child `i` of `t`'s node `id` as a Kids or Nominal step pairs it: a Tuple's item, a Named's type
+/// argument, or a Fn's or Closure's parameter type with its return last. Read in place, never
+/// collected; `ty_absent` past the node's children or for a node with none.
+pub fn ty_kid(t: Types, id: TyId, i: u64) -> TyId {
+    let at = Ordinal.index(id)
+    if at >= t.nodes.len() { return ty_absent() }
+    match t.nodes[at] {
+        TyNode.Tuple { items } => if i < items.len() { items[i] } else { ty_absent() }
+        TyNode.Named { args, .. } => if i < args.len() { args[i] } else { ty_absent() }
+        TyNode.Fn { params, ret } | TyNode.Closure { params, ret, .. } =>
+            if i < params.len() { params[i].ty } else if i == params.len() { ret } else { ty_absent() }
+        _ => ty_absent()
+    }
+}
+
+/// Whether two parameter lists pair the same binders, so only their types remain to compare.
+priv fn ty_binders_same(ps: Vec<SigParam>, qs: Vec<SigParam>) -> bool {
+    if ps.len() != qs.len() { false } else {
+        for i in 0..ps.len() { if !ps[i].binder.eq(qs[i].binder) { break false } } else { true }
+    }
+}
+
+/// The nodes with no child types. Same is reserved for these; a child-carrying variant without
+/// its own arm in ty_step answers Differ, never a Same by raw ids.
+priv fn ty_leaf(n: TyNode) -> bool {
+    n is TyNode.Unit || n is TyNode.Never || n is TyNode.Bool || n is TyNode.Int || n is TyNode.Float || n is TyNode.Str || n is TyNode.Param
+}
+
+/// The one shape rule for type sameness; check.ty_same, check.emit_same_step, link's plan_same_tree_node
+/// and the impl-overlap unifier walk with it. A node with no child types is the same when
+/// it is equal; two different shapes differ. A function or closure type's children are its
+/// parameters' types then its return, paired by the same binders — and a closure's forwards_fails —
+/// so ids from two tables never decide it; those children compare exactly, an owned result never a
+/// borrowed one, whatever policy the enclosing value came in under. A container — Slice, Buf, Array,
+/// Tuple, Simd or Mut — states Exact for its children for that same reason, as `InferTable.unify`
+/// does: a value may be read as a view, but `[view str]` is never `[str]` and `[mut view str]`
+/// never `[mut str]`. Every answer is inline: no child list is collected and no slot path cloned.
+pub fn ty_step(a: Types, x: TyId, b: Types, y: TyId, rule: ViewRule) -> TyStep {
+    let xi = Ordinal.index(x)
+    let yi = Ordinal.index(y)
+    if xi >= a.nodes.len() || yi >= b.nodes.len() { TyStep.Differ } else {
+        let collapse = rule is ViewRule.Collapse
+        match (a.nodes[xi], b.nodes[yi]) {
+            (TyNode.Named { args: xs, .. }, TyNode.Named { args: ys, .. }) =>
+                if xs.len() == ys.len() { TyStep.Nominal { count: xs.len() } } else { TyStep.Differ }
+            (TyNode.Variant { variant: v, .. }, TyNode.Variant { variant: w, .. }) =>
+                if v == w { TyStep.Nominal { count: 0 } } else { TyStep.Differ }
+            (TyNode.Slice { elem: e }, TyNode.Slice { elem: f }) => TyStep.Kid { left: e, right: f, rule: ViewRule.Exact }
+            (TyNode.Buf { elem: e }, TyNode.Buf { elem: f }) => TyStep.Kid { left: e, right: f, rule: ViewRule.Exact }
+            (TyNode.View { elem: e }, TyNode.View { elem: f }) => TyStep.Kid { left: e, right: f, rule }
+            (TyNode.View { elem: e }, _) if collapse => TyStep.Kid { left: e, right: y, rule }
+            (_, TyNode.View { elem: f }) if collapse => TyStep.Kid { left: x, right: f, rule }
+            (TyNode.Mut { elem: e }, TyNode.Mut { elem: f }) => TyStep.Kid { left: e, right: f, rule: ViewRule.Exact }
+            (TyNode.Array { len: m, elem: e }, TyNode.Array { len: k, elem: f }) => if m == k { TyStep.Kid { left: e, right: f, rule: ViewRule.Exact } } else { TyStep.Differ }
+            (TyNode.Simd { lane: e, width: m }, TyNode.Simd { lane: f, width: k }) => if m == k { TyStep.Kid { left: e, right: f, rule: ViewRule.Exact } } else { TyStep.Differ }
+            (TyNode.Tuple { items: xs }, TyNode.Tuple { items: ys }) => if xs.len() == ys.len() { TyStep.Kids { count: xs.len() } } else { TyStep.Differ }
+            (TyNode.Fn { params: ps, .. }, TyNode.Fn { params: qs, .. }) =>
+                if ty_binders_same(ps, qs) { TyStep.Kids { count: ps.len() + 1 } } else { TyStep.Differ }
+            (TyNode.Closure { params: ps, forwards_fails: f, .. }, TyNode.Closure { params: qs, forwards_fails: g, .. }) =>
+                if f == g && ty_binders_same(ps, qs) { TyStep.Kids { count: ps.len() + 1 } } else { TyStep.Differ }
+            (l, r) => if l.eq(r) && ty_leaf(l) { TyStep.Same } else { TyStep.Differ }
+        }
+    }
+}

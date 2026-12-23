@@ -21,7 +21,7 @@ def Expr.calls : Expr → List String
     | _ => f.calls ++ args.calls
   | .record head fields => head.calls ++ fields.calls
   | .branch test yes no | .early test yes no | .unpack _ test yes no
-  | .destructure _ test yes no | .rangeLoop _ _ test yes no =>
+  | .destructure _ test yes no | .rangeLoop _ _ test yes no | .rangeMap _ test yes no =>
     test.calls ++ yes.calls ++ no.calls
   | .casesOf subject arms => subject.calls ++ arms.calls
 

@@ -522,8 +522,24 @@ constructors at different offsets. All 5,934 responses under the three
 rules agree, including one absent row and column. The replay also
 checks replacement and all three child access patterns, and verifies
 503 nodes with 126 child edges from the 129 exported graphs. This
-comparison uses actual compiler output. It does not establish equivalence
-of the model to the compiler's source for arbitrary inputs.
+finite comparison uses actual compiler output.
+
+The [checked decoder](Tests/Types/Linked.lean) ties the general result
+to the [pinned declarations](Tests/Types/Source.lean). The typed
+interpreter runs `ty_step`, `ty_kid`, the absent-ID helper, the leaf
+predicate and the binder loop. `decoder_exact` proves agreement for
+arbitrary pairs of tables, indices and view rules, including mismatched
+or absent rows. [Ordered pattern guards](Blood/Compiler/Types/Program/Arms.lean)
+check both leading views before considering either unilateral collapse.
+The parsed binder convention and both `Rel` helpers also agree with the
+read and write policies.
+
+[`source_decision`](Tests/Types/Linked.lean) runs these declarations in
+the [work list](Blood/Compiler/Types/Program/Decoder.lean) below. It
+distinguishes interpreter failure, exhausted budget and type disagreement,
+and excludes the first two for closed tables and valid roots. The outer
+walks and name resolvers are Lean models. The interpreter uses
+mathematical indices and assumes representable vector lengths.
 
 #### Equality of cyclic type graphs
 

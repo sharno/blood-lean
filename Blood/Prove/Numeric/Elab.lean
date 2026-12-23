@@ -169,7 +169,7 @@ private def step (infer : Infer) (lib : Library) (scope : Context) (pos : Positi
   | .isTag value pattern => do checkTag (← infer scope .value none value) pattern
   | .specialize .. | .index .. | .implicitTag .. => none
   | .skip | .assign .. | .leave .. | .sequence .. | .destructure ..
-  | .vector .. | .comprehension .. | .rangeLoop .. | .whileLoop .. | .next
+  | .vector .. | .comprehension .. | .rangeLoop .. | .rangeMap .. | .whileLoop .. | .next
   | .unitValue | .byMove .. | .forever .. | .loopElse .. | .breakWith ..
   | .orAssert .. | .orReturn .. | .orBreak .. | .requires ..
   | .store .. | .forEach .. | .discardOrBreak .. | .typeArgs .. | .byMut .. => none
@@ -322,7 +322,7 @@ private theorem step_eq (rec : Respects l r f g) : Respects l r (step f l) (step
   | case1 | case2 | case3 | case4 | case5 | case6 | case7 | case16 | case18
   | case23 | case24 | case25 | case26 | case27 | case28 | case29 | case30
   | case31 | case32 | case33 | case34 | case35 | case36 | case37 | case38 | case39 | case40
-  | case41 | case42 | case43 | case44 | case45 | case46 | case47 | case48 | case49 =>
+  | case41 | case42 | case43 | case44 | case45 | case46 | case47 | case48 | case49 | case50 =>
     simp_all only [step]
   | case8 pos owner name =>
     rw [Expr.calls] at h
