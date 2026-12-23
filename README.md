@@ -631,6 +631,19 @@ for the two argument-relative origin classes in the graph schema.
 The in-place implementation in `compiler/own/sig/paths.blood`, its
 derived comparator and the other source classes require separate checks.
 
+[Binary search](Blood/Compiler/Signature/Search/Binary.lean) finds
+the exact insertion point in at most 64 comparisons when the vector
+length fits in a `u64`. For changes, a handle-crossing predecessor
+can hide a shorter prefix that still subsumes a query. [The proof
+of the retry rule](Blood/Compiler/Signature/Search/Prior.lean) shows
+why the common prefix is sufficient and why the search can stop at
+the last handle. [Membership](Blood/Compiler/Signature/Search/Lookup.lean)
+agrees with existential search. [Incremental updates](Blood/Compiler/Signature/Search/Accumulate.lean)
+and batch reduction produce identical ordered rows for inputs with
+the same members, even with different duplicates. [The graph tests](Tests/Signature/Lookup.lean)
+rebuild rows in reverse order and specialize the proofs to every new
+query path on each exported row.
+
 [Control](Blood/Compiler/Control.lean) translates each raw block to an
 instruction phase and a transfer phase. `Routed.simulate` replays each
 execution of the original block table in that graph. `Routed.progress` and
