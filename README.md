@@ -180,6 +180,12 @@ The [numeric](Tests/Control.lean) and [graph](Tests/SurfaceGraph.lean)
 tests cover all 42 top-level functions and both comparison methods in the
 pinned [`kernel.blood`](bridge/upstream/kernel.blood). The graph routines
 use mutable parameters, vector comprehensions, ranges and while loops.
+[`all_located`](Tests/Kernel/Inventory.lean) lexes every line of that
+file and checks all 44 names and matching opening and closing lines.
+[`complete`](Tests/Kernel/Coverage.lean) connects the inventory to the
+texts supplied to the numeric library and to both graph programs.
+This counts executable definitions. The type declarations, constants
+and imports are modeled separately.
 [Operator tests](Tests/Surface.lean) reproduce the compiler's
 [`pratt_binop_info`](bridge/upstream/grammar.blood) definition using
 the Lean precedence table. A newline can separate an expression from a

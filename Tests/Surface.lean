@@ -1,4 +1,5 @@
 import Blood.Surface.Parse
+import Blood.Surface.Locations
 
 /-! The upstream text in bridge/upstream is covered by its MIT license.
 All references below use one-based inclusive line numbers. -/
@@ -66,15 +67,6 @@ example : parse "pub fn f(x: u64) -> u64 { x $ }" = none := by decide +kernel
 /-- The unmodified file from compiler/prove. -/
 def kernel := include_str "../bridge/upstream/kernel.blood"
 
-/-- A selected function and the exact line range of its definition. -/
-structure Site where
-  /-- Expected name in the source. -/
-  name : String
-  /-- First line. -/
-  first : Nat
-  /-- Last line. -/
-  last : Nat
-
 /-- Selected numeric kernel declarations in source order. -/
 def sites : List Site :=
   [⟨"cmp_flip", 72, 78⟩, ⟨"signed_max", 84, 84⟩,
@@ -119,9 +111,9 @@ def imperativeSites : List Site :=
 def productSource := include_str "../bridge/upstream/signed_mul_span.blood"
 
 /-- Parse the actual source for each declaration. -/
-def Site.read (s : Site) := parse (excerpt kernel s.first s.last)
+def readSite (s : Site) := parse (excerpt kernel s.first s.last)
 
-theorem parsed : (sites.mapM Site.read).map (List.map Function.name) =
+theorem parsed : (sites.mapM readSite).map (List.map Function.name) =
     some (sites.map Site.name) := by decide +kernel
 
 end Blood.Surface.Tests

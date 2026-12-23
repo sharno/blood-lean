@@ -26,7 +26,7 @@ open Lean Elab Term in
 only by the separate proof below, which runs the full reader again. -/
 elab "numericTrees%" : term => do
   let rows ← (sites ++ payloadSites).mapM fun s => do
-    let some tree := s.read | throwError "parse failed for {s.name}"
+    let some tree := readSite s | throwError "parse failed for {s.name}"
     return ((s.first, s.last), tree)
   return toExpr rows
 

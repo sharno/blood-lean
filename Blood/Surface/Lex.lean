@@ -35,7 +35,7 @@ private def single : Char → Option Token
   | '^' => some (.op .bitXor)
   | '|' => some (.op .bitOr)
   | '&' => some (.op .bitAnd)
-  | c => if "()[]{},.:;=!~".toList.contains c then some (.punct c) else none
+  | c => if "()[]{},.:;=!~@".toList.contains c then some (.punct c) else none
 
 private def double : Char → Char → Option Token
   | '-', '>' => some .arrow

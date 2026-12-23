@@ -26,6 +26,7 @@ import Tests.BlockSource
 import Tests.Numeric
 import Tests.Kernel.Limits
 import Tests.Control
+import Tests.Kernel.Coverage
 import Tests.Constraints
 import Tests.Stamped
 import Tests.LLVMProof

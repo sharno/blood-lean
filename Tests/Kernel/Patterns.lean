@@ -20,7 +20,7 @@ This establishes typing and complete matches, independently of whether
 the integer arithmetic has enough space on a particular input. -/
 theorem span_linked :
     (build (Tests.sources ++ spanSources)).map (fun fs => fs.reverse.map (·.header.name)) =
-      some ((sites ++ directSites).map Site.name) := by
+      some ((sites ++ directSites).map (·.name)) := by
   rw [extend_build exact_library]
   decide +kernel
 

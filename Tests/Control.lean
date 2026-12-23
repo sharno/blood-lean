@@ -9,7 +9,7 @@ set_option maxHeartbeats 16000000
 /-- Manifest independent of dependency order. This compares the list
 of parsed definitions with all the entries proved in the closed library. -/
 def expected : List String :=
-  (sites ++ payloadSites ++ imperativeSites).map Site.name ++ ["signed_mul_span"]
+  (sites ++ payloadSites ++ imperativeSites).map (·.name) ++ ["signed_mul_span"]
 
 theorem linked : ∃ fs, Kernel.Scales.module.load = some fs ∧
     (fs.map (·.header.name)).Perm expected := by

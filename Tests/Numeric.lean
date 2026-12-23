@@ -12,7 +12,7 @@ def sources : List String := sites.map (fun s => excerpt kernel s.first s.last)
 
 /-- No stubs or model functions are installed for this check. -/
 theorem linked : (build sources).map (fun fs => fs.reverse.map (·.header.name)) =
-    some (sites.map Site.name) := by decide +kernel
+    some (sites.map (·.name)) := by decide +kernel
 
 private def accepted (body : String) :=
   (build ["pub fn f(x: i64) -> i64 { " ++ body ++ " }"]).isSome

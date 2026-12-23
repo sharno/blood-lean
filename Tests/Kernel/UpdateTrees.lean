@@ -6,7 +6,7 @@ open Lean Elab Term in
 /-- Propose the trees for functions containing local updates. -/
 elab "updateTrees%" : term => do
   let rows ← imperativeSites.mapM fun s => do
-    let some tree := s.read | throwError "parse failed for {s.name}"
+    let some tree := readSite s | throwError "parse failed for {s.name}"
     return ((s.first, s.last), tree)
   return toExpr rows
 
