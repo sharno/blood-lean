@@ -245,6 +245,23 @@ root and component loans. [Link tests](Tests/CompilerLink.lean) distinguish
 two local slot numbers for the same record, alter a callee signature and
 exercise exclusive access to sibling fields.
 
+[Substitution](Blood/Compiler/Substitution.lean) rebases each actual loan
+and the callee's effect paths. [Calls](Blood/Compiler/Calls.lean) checks an
+acyclic chain of forwarding calls ending in a verified leaf. The leaf itself
+may loop. `Entered.preservation` relates every entered function to the
+outermost signature, including reads and changes. `Calls.view_preserved`
+protects caller storage against writes from any of those frames.
+
+[Return](Blood/Compiler/Return.lean) proves that every returned view and
+every component of a package has the same defined lender at the leaf
+and the root. The root's origin table must cover it. [Call tests](Tests/CompilerCalls.lean)
+check all 17 functions, including a two-call chain. They reject a missing
+branch alternative, a loan from a copied argument, a dropped nested write,
+and missing or ambiguous callees. The proof covers direct wrappers that
+only prepare arguments and return the call result unchanged. It leaves
+general continuations, recursive calls in the exported IR and dynamic
+dispatch open.
+
 ## Comparison with Blood
 
 The Lean checker accepts a temporary move of `p.a` while a helper's returned

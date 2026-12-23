@@ -8,6 +8,7 @@ import Tests.CompilerPackages
 import Tests.CompilerIndices
 import Tests.CompilerMachine
 import Tests.CompilerLink
+import Tests.CompilerCalls
 
 namespace Blood.Tests
 
