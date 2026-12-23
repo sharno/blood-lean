@@ -171,6 +171,7 @@ private def step (infer : Infer) (lib : Library) (scope : Context) (pos : Positi
   | .skip | .assign .. | .leave .. | .sequence .. | .destructure ..
   | .vector .. | .comprehension .. | .rangeLoop .. | .rangeMap .. | .whileLoop .. | .next
   | .unitValue | .byMove .. | .forever .. | .loopElse .. | .breakWith .. | .lambda ..
+  | .fails .. | .raise .. | .propagate ..
   | .orAssert .. | .orReturn .. | .orBreak .. | .requires ..
   | .store .. | .forEach .. | .discardOrBreak .. | .typeArgs .. | .byMut .. => none
 
@@ -323,7 +324,7 @@ private theorem step_eq (rec : Respects l r f g) : Respects l r (step f l) (step
   | case23 | case24 | case25 | case26 | case27 | case28 | case29 | case30
   | case31 | case32 | case33 | case34 | case35 | case36 | case37 | case38 | case39 | case40
   | case41 | case42 | case43 | case44 | case45 | case46 | case47 | case48 | case49 | case50
-  | case51 =>
+  | case51 | case52 | case53 | case54 =>
     simp_all only [step]
   | case8 pos owner name =>
     rw [Expr.calls] at h

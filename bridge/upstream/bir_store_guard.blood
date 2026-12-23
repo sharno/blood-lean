@@ -1,0 +1,11 @@
+priv fn own_linear_kind(lin: Vec<u8>, ty: u32) -> u8 { if ty.to_u64() < lin.len() { lin[ty.to_u64()] } else { 0u8 } }
+priv fn own_slot_bound(f: compiler.BirFunction, bi: u64, ii: u64, slot: u32, ns: u64) fails { OwnInvalid } {
+    if slot.to_u64() >= ns { fail own_fail(f, bi.to_u32(), ii.to_u32(), OwnRule.Dimensions) }
+}
+                if pl.op_tag.get(k) is OwnOpTag.StoreProjected && inst_cur.op is compiler.BirOp.StorePlace { place }
+                    && place.projections.any(|step| step is compiler.BirProj.Index) {
+                    own_slot_bound(f, bi, ii, place.root, ns)?
+                    let kind = own_linear_kind(om.linear_types, compiler.place_ty(f, place))
+                    if kind == 2u8 { fail own_fail(f, bi.to_u32(), ii.to_u32(), OwnRule.Dimensions) }
+                    if kind == 1u8 { fail own_fail(f, bi.to_u32(), ii.to_u32(), OwnRule.FillOccupied) }
+                }

@@ -61,6 +61,22 @@ including a concrete occupied alternative for every refusal. It treats all
 CFG edges as possible. The test suite checks that a plausible but overly
 conservative row passes inclusion and fails the witness check.
 
+The [store probes](stores_tests.blood) take six of the [same source
+programs](refill_cases.blood) through `check_body_full`, `plan_cfg`,
+`emit_bir`, `verify_fn` and `verify_bir_own` with the upstream test
+environment `gate_env`. They add one ordinary element and one direct
+linear field. The export preserves each indexed CFG decision, all slot
+types, the linearity table and every BIR store, including the register,
+projection bounds and ownership annotation. The full verifier's error
+is projected onto its location and rule. An unsupported error or note
+fails generation. Lean checks the register correspondence and compares
+the isolated guard against all eight full-verifier results.
+
+```sh
+go run bridge/export.go "$BLOOD" --stores | cmp Tests/BIR/Stores/Fixtures.lean -
+lake build Tests.BIR.Stores.Controls
+```
+
 `REGION` bodies use the compiler test prelude for `std.slice.new`. The
 export retains provider entry, exit, slice allocation and index registers.
 Lean checks them separately with the scoped arena verifier.
@@ -252,6 +268,9 @@ sed -n '111,125p' "$work/compiler/own/sig/ceiling.blood" | cmp bridge/upstream/s
 sed -n '69,112p' "$work/compiler/own/flow/slots.blood" | cmp bridge/upstream/flow_slots.blood -
 sed -n '113,166p' "$work/compiler/own/flow/solve.blood" | cmp bridge/upstream/flow_join.blood -
 sed -n '155,179p' "$work/compiler/own/flow/step.blood" | cmp bridge/upstream/flow_refill.blood -
+sed -n '1074,1088p' "$work/compiler/bir/types.blood" | cmp bridge/upstream/bir_place_ty.blood -
+sed -n '96p' "$work/compiler/prove/verify_bir_own.blood" | cmp bridge/upstream/bir_own_fail.blood -
+sed -n '581p;2683,2685p;10418,10424p' "$work/compiler/prove/verify_bir_own.blood" | cmp bridge/upstream/bir_store_guard.blood -
 sed -n '107,154p' "$work/compiler/own/flow/sources.blood" | cmp bridge/upstream/flow_sources.blood -
 sed -n '270,289p' "$work/compiler/own/flow.blood" | cmp bridge/upstream/flow_formals.blood -
 sed -n '454,464p' "$work/compiler/own/types.blood" | cmp bridge/upstream/flow_handles.blood -

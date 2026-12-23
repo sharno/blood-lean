@@ -1,0 +1,15 @@
+pub fn proj_ty(hop: BirProj) -> u32 {
+    match hop {
+        BirProj.Field { field_ty } | BirProj.UnionField { field_ty } | BirProj.Variant { field_ty } => field_ty,
+        BirProj.Index { elem_ty } | BirProj.Deref { elem_ty, .. } => elem_ty,
+    }
+}
+
+/// The BIR type id addressed by `place` (its root slot's type when unprojected, else its last hop).
+@inline
+@overflow(wrap)
+pub fn place_ty(f: BirFunction, place: BirPlace) -> u32 {
+    if place.projections.len() == 0 { f.slots[place.root.to_u64()].ty } else {
+        proj_ty(place.projections[place.projections.len() - 1])
+    }
+}

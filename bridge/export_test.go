@@ -55,6 +55,25 @@ func TestRenderVacancies(t *testing.T) {
 	}
 }
 
+func TestRenderStores(t *testing.T) {
+	const store = "STORES swap ⟨[⟨10, .intoEmpty, true⟩], [3], [0, 1], [⟨1, 2, ⟨0, [.index 5 1 .checked]⟩, 6, .plain⟩], .failed ⟨1, 2, .fillOccupied⟩⟩"
+	data, err := renderStores("VACANCY ignore ⟨[]⟩\n" + store + "\n")
+	if err != nil || strings.Contains(string(data), "ignore") ||
+		!strings.Contains(string(data), "import Blood.Compiler.BIR.Stores.Model") ||
+		!strings.Contains(string(data), "def swap : Snapshot") ||
+		!strings.Contains(string(data), ".failed ⟨1, 2, .fillOccupied⟩") ||
+		!strings.Contains(string(data), "def snapshots : List Snapshot :=\n  [swap]") {
+		t.Fatalf("unexpected stores %q (%v)", data, err)
+	}
+	for _, bad := range []string{"ok\n", store + "\nSTORES x ⟨[]",
+		strings.Replace(store, ".plain", ".unsupported", 1),
+		strings.Replace(store, ".fillOccupied", ".unsupported", 1)} {
+		if data, err := renderStores(bad); err == nil || len(data) != 0 {
+			t.Errorf("accepted bad store %q", bad)
+		}
+	}
+}
+
 func TestRejectIncompleteOutput(t *testing.T) {
 	for _, transcript := range []string{
 		"ok\n",

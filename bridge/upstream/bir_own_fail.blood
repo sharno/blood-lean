@@ -1,0 +1,1 @@
+priv fn own_fail(f: compiler.BirFunction, bi: u32, ii: u32, rule: OwnRule) -> OwnInvalid { OwnInvalid { block: bi, inst: ii, rule, origin: own_origin(f, bi, ii) } }

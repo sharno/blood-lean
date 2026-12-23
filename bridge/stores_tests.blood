@@ -1,0 +1,91 @@
+/// Run the normal plan gate through both BIR judges. Keep the writer's
+/// store operands and the ownership judge's result as independent data.
+namespace blood.own;
+
+priv fn store_list(items: Vec<str>) -> str { "[${std.text.join(items, ", ")}]" }
+
+priv fn store_bounds(b: compiler.Bounds) -> str {
+    match b { .Checked => ".checked", .Proved => ".proved", .IndexMax { max } => "(.indexMax $max)" }
+}
+
+priv fn store_proj(s: compiler.BirProj) -> str {
+    match s {
+        .Field { field_idx, field_ty } => ".field $field_idx $field_ty"
+        .Variant { variant_idx, field_idx, field_ty } => ".variant $variant_idx $field_idx $field_ty"
+        .UnionField { field_idx, field_ty } => ".unionField $field_idx $field_ty"
+        .Index { index, elem_ty, bounds } => ".index $index $elem_ty ${store_bounds(bounds)}"
+        .Deref { elem_ty, mutable } => ".deref $elem_ty $mutable"
+    }
+}
+
+priv fn store_action(action: blood.cfg.StoreAction) -> str {
+    match action { .IntoEmpty => ".intoEmpty", .ReplaceOld => ".replaceOld" }
+}
+
+priv fn store_result(m: compiler.BirModule, f: compiler.BirFunction) -> str {
+    try { blood.prove.verify_bir_own(m, f)? } catch {
+        blood.prove.OwnInvalid { block, inst, rule, .. } => {
+            let out = match rule {
+                .FillOccupied => ".fillOccupied"
+                .Dimensions => ".dimensions"
+                _ => ".unsupported"
+            }
+            return ".failed ⟨$block, $inst, $out⟩"
+        }
+    }
+    ".passed"
+}
+
+priv fn store_probe(name: str, src: str) fails { std.Malformed, NotFound, blood.Rejected, blood.Unsupported, blood.cfg.WriteGap, compiler.InvalidBir } {
+    let pb = compile_probe_closed(src, ".$name")?
+    let checked = check_body_full(pb.cfg, pb.env, pb.callees, Option<u32>.None)?
+    let env = gate_env(checked.cfg, pb.env)?
+    let planned = plan_cfg(checked.cfg, pb.env, checked.domains, checked.mode, checked.flow, checked.live, checked.facts, Map.new<blood.cfg.OpId, compiler.CSignature>(), mut env)?
+    let f = blood.cfg.emit_bir(env, planned)?
+    compiler.verify_fn(env.module, f)?
+    let linear = blood.prove.own_linear_types(env.module, compiler.abi_memo(env.module))
+    let flags = store_list(["$x" for x in linear])
+    let slots = store_list(["${s.ty}" for s in f.slots])
+    let actions: Vec<str> = []
+    for i in 0..checked.cfg.ops.rows.len() {
+        if checked.cfg.ops.rows[i] is blood.cfg.Op.Fill { dst, .. } && checked.cfg.place(dst).indexes() {
+            let id: blood.cfg.OpId = blood.Ordinal.of(i)
+            let .Ok(act) = try checked.flow.store_actions.get(id) else { assert false; continue }
+            actions.push("⟨$i, ${store_action(act)}, ${checked.flow.refill_ops.contains(id)}⟩")
+        }
+    }
+    let stores: Vec<str> = []
+    for bi in 0..f.blocks.len() {
+        for ii in 0..f.blocks[bi].insts.len() {
+            let inst = f.blocks[bi].insts[ii]
+            if inst.op is compiler.BirOp.StorePlace { place, src: reg } {
+                let steps = store_list([store_proj(s) for s in place.projections])
+                let note = match inst.ownership {
+                    .None => ".plain"
+                    .Some(tag) => match tag {
+                        .Fill => ".fill"
+                        .Replace => ".replace"
+                        _ => ".unsupported"
+                    }
+                }
+                stores.push("⟨$bi, $ii, ⟨${place.root}, $steps⟩, $reg, $note⟩")
+            }
+        }
+    }
+    let result = store_result(env.module, f)
+    provide { std.sys.SystemStdio } {
+        std.sys.Stdio.eprintln("STORES $name ⟨${store_list(actions)}, $slots, $flags, ${store_list(stores)}, $result⟩")
+    }
+}
+
+test "export lowered stores and ownership verdicts to Lean" {
+    let pre = "${STRICT_STD}${STRICT_LIN}"
+    let body = "(mut s: [Fd], i: u64, move next: Fd) -> i32 { let cur = s[i]; cur.raw = 1; let Fd { raw } = cur; s[i] = move next; raw }"
+    for (name, src) in refill_examples() {
+        if name == "swap" || name == "straight" || name == "both" || name == "fixedBoth" || name == "overLoop" || name == "widen" {
+            store_probe(name, src)?
+        }
+    }
+    store_probe("plain", "${STRICT_STD}struct Fd { raw: i32 }\nfn plain$body")?
+    store_probe("field", "${pre}struct Box { fd: Fd }\nfn field(mut s: Box, move next: Fd) -> i32 { let cur = s.fd; cur.raw = 1; let Fd { raw } = cur; s.fd = move next; raw }")?
+}

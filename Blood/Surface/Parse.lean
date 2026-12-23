@@ -94,6 +94,8 @@ private def arguments : Nat → Parser (List Ty)
 
 private def suffix (sub : Rules) (pos : Position) : Nat → Expr → Parser Expr
   | 0, _, _ => none
+  | _+1, _, .punct '?' :: .punct '?' :: _ => none
+  | n+1, lhs, .punct '?' :: rest => suffix sub pos n (.propagate lhs) rest
   | n+1, lhs, .punct '.' :: .word key :: rest =>
     suffix sub pos n (.field lhs key) rest
   | n+1, lhs, input@(.op .lt :: rest) =>
@@ -163,6 +165,9 @@ private def forLoop (sub : Rules) (name : String) : Parser Expr := fun input => 
   | _ => none
 
 private def primary (sub : Rules) (pos : Position) : Parser Expr
+  | .word "fail" :: rest => do
+    let (value, tail) ← sub.expr pos 0 rest
+    return (.raise value, tail)
   | .op .bitOr :: .word name :: .op .bitOr :: rest => do
     let (body, tail) ← sub.expr pos 0 rest
     return (.lambda name body, tail)
@@ -210,6 +215,8 @@ private def patternAfterIs (sub : Rules) (pos : Position) : Parser Expr := fun i
   let (tag, rest) ← sub.expr pos Op.bitOr.level input
   match pos, rest with
   | .condition, .punct '{' :: .word name :: .punct '}' :: tail@(.punct '{' :: _) =>
+    return (.record tag (.cons name (.var name) .nil), tail)
+  | .condition, .punct '{' :: .word name :: .punct '}' :: tail@(.op .and :: _) =>
     return (.record tag (.cons name (.var name) .nil), tail)
   | .condition, .punct '{' :: fields@(.word _ :: .punct ':' :: _) => do
     let (items, tail) ← separated (component sub) '}' 64 fields
@@ -339,7 +346,7 @@ private def statements (sub : Rules) : Parser Expr
     | .call .., .coalesce :: .word "assert" :: rest =>
       let (condition, tail) ← sub.expr .value 0 rest
       continueBlock sub (.orAssert value condition) tail
-    | .call .., _ => continueBlock sub value after
+    | .call .., _ | .propagate .., _ => continueBlock sub value after
     | _, .punct '}' :: rest => return (value, rest)
     | _, _ => none
 
@@ -392,6 +399,11 @@ private def withVisibility (sub : Rules) (visibility : Visibility) : Parser Func
     let (type, after) ← (match result with
       | .arrow :: rest => ty 8 rest
       | _ => some (Ty.unit, result))
+    let (wrap, after) ← match after with
+      | .word "fails" :: .punct '{' :: errors => do
+        let (first :: others, tail) ← separated (ty 8) '}' 64 errors | none
+        pure (Expr.fails first others, tail)
+      | _ => pure (id, after)
     let (body, rest) ← match after with
       | .punct '{' :: inside => sub.block inside
       | .word "requires" :: prop => do
@@ -399,7 +411,7 @@ private def withVisibility (sub : Rules) (visibility : Visibility) : Parser Func
         let (code, tail) ← sub.block inside
         pure (Expr.requires test code, tail)
       | _ => none
-    return (⟨visibility, name, params, type, body⟩, rest)
+    return (⟨visibility, name, params, type, wrap body⟩, rest)
   | _ => none
 
 private def declaration (sub : Rules) : Parser Function

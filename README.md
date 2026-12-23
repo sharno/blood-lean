@@ -708,9 +708,37 @@ the same logical location with no intervening indexed store. The two
 accesses may read different registers in different states. Both must
 have defined index reads under the same input parameters and the projected
 integer operations. This proof does not cover mutations outside the
-projection, pointer identity, the complete mode and flow algorithms,
-extraction or the BIR verifier. [Blood #2255](https://github.com/anomalyco/blood/issues/2255)
-tracks a same-index case that ownership accepts and BIR rejects.
+projection, pointer identity, the complete mode and flow algorithms or
+extraction.
+
+#### Indexed stores in the BIR ownership verifier
+
+[Blood #2255](https://github.com/anomalyco/blood/issues/2255) tracks a
+same-index refill that flow accepts and BIR rejects. The [typed
+interpreter](Blood/Prove/Source/Typed/Check.lean) distinguishes a Blood
+diagnostic from an undefined table access. The [source link](Tests/BIR/Stores/Source.lean)
+covers the indexed-store guard, its bound and linearity checks, the
+diagnostic constructor and both BIR type helpers. The error projection
+assumes a total origin lookup and keeps the block, instruction and rule.
+
+[`fillOccupied_iff`](Tests/BIR/Stores/Linked.lean) characterizes the
+parsed guard for any StorePlace with its expected operation tag. It
+rejects an in-range root with `FillOccupied` exactly when the path
+contains an index and the final projection's type has linearity byte 1.
+Byte 2 or an invalid root on an indexed path produces `Dimensions`. A
+missing linearity entry yields zero. Changing the ownership note alone
+leaves the result unchanged.
+
+[`disagreement`](Tests/BIR/Stores/Cross.lean) checks six emitted stores
+against their CFG operations, local roots, projection paths, index
+registers and source registers. On every path to each of these stores,
+the parsed flow refill succeeds. The writer emits a plain store and the
+guard reproduces the full verifier's error at that instruction. A direct
+field and a non-linear element pass both checks. [The address theorem](Tests/BIR/Stores/Controls.lean)
+connects each emitted destination to its earlier take under the index
+read assumptions above. These observations use the compiler's test gate.
+The complete writer, operation-tag builder, linearity inference and all
+other BIR obligations are outside the guard theorem.
 
 [Ownership path numbering](Blood/Compiler/Own/Machine.lean) models
 `own_path_finish_euler` with a top-root iterator, a stack of paired

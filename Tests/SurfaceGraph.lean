@@ -75,4 +75,20 @@ example : (parse "priv fn w() { for x in xs { if x { break } } }").map Function.
     some (.forEach "x" (.var "xs") (.branch (.var "x") (.breakWith .skip) .skip)) := by
   decide +kernel
 
+example : parse "priv fn f(x: u32) fails { Size, Invalid } { check(x)?; fail Invalid }" =
+    some ⟨.priv, "f", [("x", .named "u32")], .unit,
+      .fails (.named "Size") [.named "Invalid"] (.sequence
+        (.propagate (.call (.var "check") (.cons (.var "x") .nil))) (.raise (.var "Invalid")))⟩ :=
+  by decide +kernel
+example : (parse "priv fn f() fails { E } { check(arg())?; fail make() }").map
+    (fun f => f.body.calls) = some ["check", "arg", "make"] := by decide +kernel
+example : parse "priv fn w() fails {} { fail invalid }" = none := by decide +kernel
+example : parse "priv fn w() fails { E } { fail }" = none := by decide +kernel
+example : parse "priv fn w() fails { E } { f()? ? }" = none := by decide +kernel
+example : parseExpr "if a && op is Store { place } && place.valid() { f()? }" =
+    some (.branch (.binary .and (.binary .and (.var "a") (.isTag (.var "op")
+      (.record (.var "Store") (.cons "place" (.var "place") .nil))))
+      (.call (.field (.var "place") "valid") .nil)) (.propagate (.call (.var "f") .nil)) .skip) :=
+  by decide +kernel
+
 end Blood.Surface.Tests

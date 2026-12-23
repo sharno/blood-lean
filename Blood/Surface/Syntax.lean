@@ -115,6 +115,12 @@ inductive Expr where
   | call (callee : Expr) (args : Args)
   /-- A single borrowed parameter in an expression-bodied closure. -/
   | lambda (name : String) (body : Expr)
+  /-- The nonempty list of declared failures is part of the source check. -/
+  | fails (first : Ty) (others : List Ty) (body : Expr)
+  /-- Raise a typed failure. -/
+  | raise (error : Expr)
+  /-- Propagate a callee's failure at this exact expression. -/
+  | propagate (value : Expr)
   /-- Tuple of two values. -/
   | pair (left right : Expr)
   /-- A vector display with its elements in evaluation order. -/

@@ -42,6 +42,7 @@ import Blood.Compiler.Own.Vacancies.Program.Result
 import Blood.Compiler.Own.Vacancies.Capacity
 import Blood.Compiler.Own.Numbers.Mode
 import Blood.Compiler.Own.Numbers.Continuity
+import Blood.Compiler.BIR.Stores.Alignment
 import Blood.Compiler.Types.Exact
 import Blood.Compiler.Types.Matrix
 import Blood.Compiler.Types.Inline
