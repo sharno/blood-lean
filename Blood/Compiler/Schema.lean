@@ -192,6 +192,8 @@ inductive Intrinsic where
   | lend
   /-- Tie a borrow to an owner. -/
   | borrow
+  /-- Allocate a filled slice in the current arena. -/
+  | regionSlice
 deriving DecidableEq
 
 /-- Shapes supported by the checked view constructors. -/

@@ -19,7 +19,11 @@ fields in the signature table and translates their types to body ordinals.
 This projection currently supports non-generic views of text and nominal
 types in ordinary records. Unresolved field types reject the export.
 
-The second group shares a single Blood source and definition order. A
+`REGION` bodies use the compiler test prelude for `std.slice.new`. The
+export retains provider entry, exit, slice allocation and index registers.
+Lean checks them separately with the scoped arena verifier.
+
+The linked group shares a single Blood source and definition order. A
 `LINK` record contains the definition ordinal, the dependency slot table
 and the graph. The probe visits definitions in source order and appends
 the current one after collecting its environment. The exporter uses that
@@ -101,7 +105,8 @@ requires a single full internal definition, and sorts by function name.
 syntax. The [kernel checks](../Tests/LLVMText.lean) the printed form
 against the original definition bytes. Repeating this on
 [dev at e7dca729](https://github.com/anomalyco/blood/commit/e7dca729e184ff7cf081346f13fbd16dc12f0967)
-produced the same LLVM bytes, 50 checked bodies and 21 linked declarations.
+produced the same LLVM bytes, 50 standalone bodies, four scoped arena
+bodies and 21 linked declarations.
 
 ## Trust boundary
 

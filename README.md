@@ -372,6 +372,24 @@ assigning a cause to the caller diagnostic.
 separate difference between a field assignment and a helper call before a
 same-index slice refill.
 
+## Scoped arenas
+
+[Region](Blood/Compiler/Region/Safety.lean) checks a second family of
+graphs with scalar arguments and results. A slice belongs to one dynamic
+activation of its provider. The concrete model keeps stale pointers after
+the provider ends. The finite checker instead invalidates their slots.
+[Erasure](Blood/Compiler/Region/Erase.lean) proves agreement, including
+when the same site is entered again. A fresh activation cannot revive an
+old handle, even if a loop accesses the same temporary on every iteration.
+
+`Verified.live_access` proves that each reachable indexed read has an
+initialized index and that the stored slice has the ticket of an active
+provider. `Verified.returned` requires an empty provider stack and a scalar
+result. The proof covers arbitrary finite paths. It abstracts lengths,
+element values, allocation failure and arithmetic traps. [Tests](Tests/Region.lean)
+check four exported functions, a cyclic graph and deliberately crossed,
+unbalanced and stale provider uses.
+
 ## Scope
 
 The standalone models use Lean terms. The original summary checker validates
@@ -385,7 +403,8 @@ The exported ownership semantics explores both outcomes of a branch and
 abstracts scalar data, arithmetic traps and text contents. It requires a
 fixed set of direct slots with disjoint owners. The checker accepts only a subset of the
 schema. It handles declared failures with owned payloads and owned
-returns, but rejects general calls, indirect storage and region operations.
+returns. General calls and indirect storage remain outside the checker.
+Scoped arenas use the separate lifetime checker above.
 The emitter and
 extractor remain in the [trust boundary](bridge/README.md#trust-boundary).
 

@@ -151,6 +151,7 @@ priv fn lean_op(c: CheckedBody, env: blood.Sigs, id: blood.cfg.OpId) -> str {
                 else if row is blood.intrinsics.IntrinsicId.StrSlice { ".slice" }
                 else if row is blood.intrinsics.IntrinsicId.Lend { ".lend" }
                 else if row is blood.intrinsics.IntrinsicId.RtBindBorrow { ".borrow" }
+                else if row is blood.intrinsics.IntrinsicId.RegionSliceNew { ".regionSlice" }
                 else { ".unsupported" }
             ".intrinsic ${blood.Ordinal.index(dst)} $kind ${lean_list([lean_arg(c, a) for a in args])}"
         }
@@ -306,6 +307,22 @@ test "export checked graphs to Lean" {
                 let c = check_body_full(p.cfg.clone(), p.env, p.callees, .None)?
                 std.sys.Stdio.eprintln("LEAN $name ${lean_graph(c, p.env)}")
             } else { std.sys.Stdio.eprintln("Rejected $name ${p.verdict}") }
+        }
+    }
+
+    // AS_STD supplies the compiler's real region allocation intrinsic.
+    let regions = [
+        ("scratch", "fn scratch(n: u64) -> u64 { provide { std.mem.Arena } { let xs: [u64] = std.slice.new<u64>(n, 2)\n xs[0] } }"),
+        ("scratchInline", "fn scratchInline(n: u64) -> u64 { provide { std.mem.Arena } { std.slice.new<u64>(n, 2)[0] } }"),
+        ("secondRegion", "fn secondRegion(n: u64) -> u64 { provide { std.mem.Arena } { let xs: [u64] = std.slice.new<u64>(n, 2)\n provide { std.mem.Arena } { let ys: [u64] = std.slice.new<u64>(n, 3)\n xs[0] + ys[0] } } }"),
+        ("scratchSelect", "fn scratchSelect(n: u64, flag: bool) -> u64 { provide { std.mem.Arena } { let xs: [u64] = std.slice.new<u64>(n, 2)\n if flag { xs[0] } else { n } } }"),
+    ]
+    for (name, src) in regions {
+        let p = compile_probe_closed("$AS_STD$src", ".$name")?
+        assert p.verdict == "accepted"
+        let c = check_body_full(p.cfg.clone(), p.env, p.callees, .None)?
+        provide { std.sys.SystemStdio } {
+            std.sys.Stdio.eprintln("REGION $name ${lean_graph(c, p.env)}")
         }
     }
 

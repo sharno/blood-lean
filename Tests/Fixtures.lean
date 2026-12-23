@@ -399,6 +399,45 @@ def abortSwap : Body :=
     []⟩, .move, .take⟩, .scopeEnd [2]], .ret 8⟩], [[⟨0, [.field 0]⟩, ⟨0, [.field 1]⟩], [⟨1,
     []⟩]], [[⟨0, [.field 0]⟩, ⟨0, [.field 1]⟩], []], [[], []], [[1]]⟩
 
+/-- Checked arena body for scratch. -/
+def scratch : Body :=
+  ⟨[.unit, .int false 64, .slice 1], [⟨2, .index 3, 1⟩], [.view], [1, 2], [1, 1, 2, 1, 1], 1, 0,
+    [⟨[.enter 0, .read 1 ⟨⟨.local 0, []⟩, .value, .copy⟩, .pure 0 (.bits 2) [] .checked,
+    .intrinsic 2 .regionSlice [.temp 1, .temp 0], .fill ⟨.local 1, []⟩ 2,
+    .pure 3 (.bits 0) [] .checked, .read 4 ⟨⟨.local 1, [.index 3]⟩, .value, .copy⟩,
+    .scopeEnd [1], .leave 0], .ret 4⟩], [[⟨0, []⟩]], [[]], [[]], []⟩
+
+/-- Checked arena body for scratchInline. -/
+def scratchInline : Body :=
+  ⟨[.unit, .int false 64, .slice 1], [⟨2, .index 3, 1⟩], [.view], [1], [1, 1, 2, 1, 1], 1, 0,
+    [⟨[.enter 0, .read 1 ⟨⟨.local 0, []⟩, .value, .copy⟩, .pure 0 (.bits 2) [] .checked,
+    .intrinsic 2 .regionSlice [.temp 1, .temp 0], .pure 3 (.bits 0) [] .checked,
+    .read 4 ⟨⟨.temp 2, [.index 3]⟩, .value, .copy⟩, .leave 0], .ret 4⟩], [[⟨0, []⟩]], [[]], [[]],
+    []⟩
+
+/-- Checked arena body for secondRegion. -/
+def secondRegion : Body :=
+  ⟨[.unit, .int false 64, .slice 1], [⟨2, .index 6, 1⟩, ⟨2, .index 7, 1⟩], [.view], [1, 2, 2],
+    [1, 1, 2, 1, 1, 2, 1, 1, 1, 1, 1], 1, 0, [⟨[.enter 0, .read 1 ⟨⟨.local 0, []⟩, .value,
+    .copy⟩], .jump 1⟩, ⟨[.pure 0 (.bits 2) [] .checked, .intrinsic 2 .regionSlice [.temp 1,
+    .temp 0], .fill ⟨.local 1, []⟩ 2, .enter 1, .read 4 ⟨⟨.local 0, []⟩, .value, .copy⟩,
+    .pure 3 (.bits 3) [] .checked, .intrinsic 5 .regionSlice [.temp 4, .temp 3], .fill ⟨.local 2,
+    []⟩ 5, .pure 6 (.bits 0) [] .checked, .pure 7 (.bits 0) [] .checked, .read 8 ⟨⟨.local 1,
+    [.index 6]⟩, .value, .copy⟩, .read 9 ⟨⟨.local 2, [.index 7]⟩, .value, .copy⟩,
+    .pure 10 (.binary .add) [.temp 8, .temp 9] .checked, .scopeEnd [2], .scopeEnd [1], .leave 1,
+    .leave 0], .ret 10⟩], [[⟨0, []⟩]], [[]], [[]], []⟩
+
+/-- Checked arena body for scratchSelect. -/
+def scratchSelect : Body :=
+  ⟨[.unit, .int false 64, .bool, .slice 1], [⟨3, .index 4, 1⟩], [.view, .view], [1, 2, 3], [1, 1,
+    3, 2, 1, 1, 1, 1, 1], 1, 0, [⟨[.enter 0, .read 1 ⟨⟨.local 0, []⟩, .value, .copy⟩,
+    .pure 0 (.bits 2) [] .checked, .intrinsic 2 .regionSlice [.temp 1, .temp 0], .fill ⟨.local 2,
+    []⟩ 2, .read 3 ⟨⟨.local 1, []⟩, .value, .copy⟩], .branch 3 2 3⟩, ⟨[.read 7 ⟨⟨.local 0, []⟩,
+    .value, .copy⟩, .fill ⟨.temp 8, []⟩ 7], .jump 4⟩, ⟨[.pure 4 (.bits 0) [] .checked,
+    .read 5 ⟨⟨.local 2, [.index 4]⟩, .value, .copy⟩, .fill ⟨.temp 8, []⟩ 5], .jump 4⟩, ⟨[],
+    .jump 1⟩, ⟨[.read 6 ⟨⟨.temp 8, []⟩, .move, .take⟩, .scopeEnd [2], .leave 0], .ret 6⟩], [[⟨0,
+    []⟩], [⟨1, []⟩]], [[], []], [[]], []⟩
+
 /-- Linked declaration for leafB. -/
 def leafB : Decl :=
   ⟨16, [14, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15], ⟨[.unit, .named [0] false [],
@@ -601,6 +640,10 @@ def bodies : List Body :=
    wrapShift, wrapDiv, trapOrder, safeDiv, nestedOps, nestedSlice,
    passToken, passStr, replace, replaceWhen, reject, raiseIf,
    chooseError, abortSwap]
+
+/-- Bodies with scoped arena allocations. -/
+def regions : List Body :=
+  [scratch, scratchInline, secondRegion, scratchSelect]
 
 /-- Functions from one shared resolver environment. -/
 def linked : List Decl :=

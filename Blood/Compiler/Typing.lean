@@ -117,7 +117,10 @@ def Body.intrinsicOK (b : Body) (out : Ty) (op : Intrinsic) (args : List Arg) : 
     b.typeOf (temp t) == some .text && b.typeOf (temp lo) == some (.int false 64) &&
     b.typeOf (temp hi) == some (.int false 64) &&
     (b.typeId (temp t)).any (fun id => out == .view id)
-  | .lend, _ | .len, _ | .slice, _ | .borrow, _ => false
+  | .regionSlice, [.temp n, .temp init] =>
+    b.typeOf (temp n) == some (.int false 64) &&
+      (b.temps[init]?).any fun elem => out == .slice elem && (b.types[elem]?).any Ty.bits
+  | .lend, _ | .len, _ | .slice, _ | .borrow, _ | .regionSlice, _ => false
 
 /-- Each operand must be a shared view. A record carries the declared field
 types translated into this body's table. Arrays supply a length and element. -/
@@ -143,7 +146,8 @@ def Body.opOK (b : Body) : Op → Bool
   | .scopeEnd ids => ids.all fun i => decide (b.binders.length ≤ i ∧ i < b.locals.length)
   | .pure dst op args _ => (b.typeOf (temp dst)).any fun out => b.scalarOK out op args
   | .intrinsic dst kind args => (b.typeOf (temp dst)).any fun out => b.intrinsicOK out kind args
-  | .call .. | .bind .. | .enter _ | .leave _ => false
+  | .enter _ | .leave _ => true
+  | .call .. | .bind .. => false
 
 /-- Failure row zero is reserved for a successful result. -/
 def Body.errorType (b : Body) : Nat → Option Ty

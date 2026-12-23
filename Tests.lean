@@ -10,6 +10,7 @@ import Tests.CompilerMachine
 import Tests.CompilerLink
 import Tests.CompilerCalls
 import Tests.CompilerExits
+import Tests.Region
 import Tests.Translation
 import Tests.MoreGraphs
 
