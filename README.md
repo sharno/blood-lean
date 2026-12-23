@@ -421,6 +421,26 @@ compare the forward and reverse cases to equivalent in-range inputs.
 The [Blood tests](bridge/constraints_tests.blood) check the observed results
 reported in [Blood #1784](https://github.com/anomalyco/blood/issues/1784).
 
+### Ordering control-flow blocks
+
+[`sorted`](Tests/BlockOrder.lean) matches the two methods in the
+`RankedBlock` implementation of `Ord` and the complete body of
+[`sort_rpo`](https://github.com/anomalyco/blood/blob/05c5a1ce22e43727360824d182130f9f1e2b1394/compiler/prove/kernel.blood#L34-L53).
+The [typed program](Blood/Prove/Blocks/Order.lean) returns a sorted
+permutation and leaves both parameters unchanged whenever the rank
+table covers every input id. Filtering by any one rank gives exactly
+the original subsequence, including duplicate ids. The proof covers
+the empty, single-item and two-item shortcuts separately.
+
+For larger inputs the proof relies on the documented stable behavior
+of [`std.Vec.sort`](https://github.com/anomalyco/blood/blob/05c5a1ce22e43727360824d182130f9f1e2b1394/std/vec.blood#L534-L541).
+[`byRank_library`](Blood/Prove/Blocks/Contract.lean) instantiates the
+contract with Lean's merge sort. [`independent`](Blood/Prove/Blocks/Unique.lean)
+proves every implementation satisfying that contract gives the same
+result. The standard library sorting algorithm remains outside the
+proof. [Blood tests](bridge/graphs_tests.blood) include a 513-element
+vector with ties across three ranks.
+
 ## Checking compiler output
 
 The [bridge](bridge/README.md) exports checked graphs from a pinned Blood

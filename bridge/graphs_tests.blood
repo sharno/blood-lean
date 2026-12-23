@@ -1,0 +1,42 @@
+/// Run inside compiler/prove of an unpacked Blood checkout.
+namespace blood.prove;
+
+test "reverse postorder handles empty, single and paired blocks" {
+    let rank = std.buf.filled<u32>(3, 4)
+    rank.set(1, 2)
+    let empty: Vec<u64> = []
+    assert sort_rpo(empty, rank) == empty
+    assert sort_rpo([2], rank) == [2u64]
+    assert sort_rpo([2, 1], rank) == [1u64, 2u64]
+    assert sort_rpo([2, 0], rank) == [2u64, 0u64]
+    assert sort_rpo([0, 2], rank) == [0u64, 2u64]
+}
+
+test "reverse postorder preserves duplicates and equal-rank order" {
+    let rank = std.buf.filled<u32>(5, 7)
+    rank.set(1, 2)
+    rank.set(3, 2)
+    rank.set(4, std.u32.MAX)
+    let xs: Vec<u64> = [2, 4, 1, 0, 2, 3, 1, 4]
+    let ordered = sort_rpo(xs, rank)
+    let want: Vec<u64> = [1, 3, 1, 2, 0, 2, 4, 4]
+    assert ordered == want
+    assert xs == [2u64, 4, 1, 0, 2, 3, 1, 4]
+}
+
+test "ties retain order across a longer vector" {
+    let rank = std.buf.filled<u32>(513, 0)
+    let xs: Vec<u64> = []
+    for i in 0u64..513u64 {
+        rank.set(i, (i % 3).to_u32())
+        xs.push(512 - i)
+    }
+    let ordered = sort_rpo(xs, rank)
+    assert ordered.len() == 513
+    for i in 0u64..513u64 {
+        let group = i / 171
+        let slot = i % 171
+        assert ordered[i] == 510 + group - 3 * slot
+        assert xs[i] == 512 - i
+    }
+}

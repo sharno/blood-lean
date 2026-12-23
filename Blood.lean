@@ -20,3 +20,5 @@ import Blood.Prove.Stamped.Order
 import Blood.Prove.Stamped.Multiply
 import Blood.Prove.Stamped.Offset
 import Blood.Prove.Stamped.Dispatch
+import Blood.Prove.Blocks.Checked
+import Blood.Prove.Blocks.Unique
