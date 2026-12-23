@@ -63,4 +63,110 @@ example : scored.read [name] = some (.scalar 42) ∧ scored.read [score] = some 
   rw [view_preserved ok run effects]
   exact ⟨rfl, rfl⟩
 
+private def other : Field := ⟨"other"⟩
+private def temp : Field := ⟨"temp"⟩
+
+-- Function 0 forwards pick(b.name, a.name). Both results stay possible,
+-- even though the caller will only see one of them.
+private def pick : Views 2 2
+  | 0 => .call 1 fun i => if i = 0 then ⟨.param 1, [name]⟩ else ⟨.param 0, [name]⟩
+  | 1 => .choice (.borrow ⟨.param 0, []⟩) (.borrow ⟨.param 1, []⟩)
+
+private def both : Origins 2 2
+  | 0 => [⟨0, [name]⟩, ⟨1, [name]⟩]
+  | 1 => [⟨0, []⟩, ⟨1, []⟩]
+
+private def players : Fin 2 → Path
+  | 0 => [game]
+  | 1 => [other]
+
+private def checkPick := checkReturn pick both 0 players advance scoreOnly
+
+example : validateOrigins pick both = true := by decide
+example : validateOrigins pick (fun f => (both f).take 1) = false := by decide
+example : validateOrigins pick (fun f => if f = 0 then [⟨0, [name]⟩] else both f) = false := by
+  decide
+example : lenders (both 0) players = [[game, name], [other, name]] := by decide
+example : checkPick [.run (.call 0 [game]), .use] = true := by decide
+example : checkPick [.run (.write [game, name]), .use] = false := by decide
+example : checkPick [.run (.write [other, name]), .use] = false := by decide
+example : checkPick [.run (.write [other]), .use] = false := by decide
+example : checkPick [.use, .leave game, .use] = false := by decide
+example : checkPick [.use, .leave other, .use] = false := by decide
+example : checkPick [.leave temp, .use, .leave game, .run (.write [other])] = true := by decide
+example : checkPick [.leave game, .leave other] = true := by decide
+example : checkPick [.use, .run (.write [game, name])] = true := by decide
+example : checkPick [.use, .run (.write [game, name]), .use] = false := by decide
+example : checkReturn pick both 0 players rename scoreOnly [.run (.call 0 [game]), .use] =
+    false := by decide
+
+-- A direct local and a local passed through an identity function both
+-- escape their frames. A callee may still ignore its local argument.
+private def escape : Views 2 1
+  | 0 => .call 1 fun _ => ⟨.frame, [name]⟩
+  | 1 => .borrow ⟨.param 0, []⟩
+
+private def ignored : Views 2 2
+  | 0 => .call 1 fun i => if i = 0 then ⟨.frame, []⟩ else ⟨.param 0, []⟩
+  | 1 => .borrow ⟨.param 1, []⟩
+
+example : validateOrigins (n := 1) (k := 1) (fun _ => .borrow ⟨.frame, []⟩)
+    (fun _ => [⟨0, []⟩]) = false := by decide
+example : validateOrigins escape (fun _ => [⟨0, []⟩, ⟨0, [name]⟩]) = false := by decide
+example : validateOrigins ignored (fun i => [⟨i, []⟩]) = true := by decide
+
+-- The receiver path precedes the callee's projection in the returned address.
+private def project : Views 2 1
+  | 0 => .call 1 fun _ => ⟨.param 0, [game]⟩
+  | 1 => .borrow ⟨.param 0, [name]⟩
+
+example : validateOrigins project
+    (fun i => [⟨0, if i = 0 then [game, name] else [name]⟩]) = true := by decide
+example : validateOrigins project
+    (fun i => [⟨0, if i = 0 then [name, game] else [name]⟩]) = false := by decide
+
+-- Recursion through two functions cannot hide a reachable source.
+private def recurse : Views 2 1
+  | 0 => .call 1 fun i => ⟨.param i, []⟩
+  | 1 => .choice (.call 0 fun i => ⟨.param i, []⟩) (.borrow ⟨.param 0, [name]⟩)
+
+example : validateOrigins recurse (fun _ => [⟨0, [name]⟩]) = true := by decide
+example : validateOrigins recurse (fun _ => []) = false := by decide
+
+private def locals (key : Field) : Option Value :=
+  if key = game ∨ key = other then some (.record fields) else some (.scalar 0)
+
+private def memory : Owner → Value
+  | .caller => .record locals
+  | .frame _ => .record fields
+
+private def chosen : Address := ⟨.caller, [game, name]⟩
+private theorem picked : Returns pick memory 0 (incoming players) (pick 0) chosen (.scalar 42) :=
+  .call (.right (.borrow rfl))
+
+-- Two uses separated by a nested write and an unrelated scope exit.
+-- The second use still sees the original value, then its owner can expire.
+private def schedule : List (Event 1) :=
+  [.use, .run (.call 0 [game]), .leave temp, .use, .leave game]
+
+example : ∃ result, Observes advance chosen (memory .caller) schedule result ∧
+    result = some (.scalar 42) := by
+  let updated := Value.record fun key => if key = game then some scored else locals key
+  have run : Trace advance [([], .call 0 [game])] [[game, score]] :=
+    .step .call (.step .write .stop)
+  have edit : ApplyWrites (memory .caller) [[game, score]] updated :=
+    .cons (.field (child := .record fields) rfl (.field (child := .scalar 0) rfl .replace)) .done
+  have seen : Observes advance chosen (memory .caller) schedule
+      (observe chosen (updated.expire temp)) := .later (.run run edit (.leave .here))
+  have ok : checkReturn pick both 0 players advance scoreOnly schedule = true := by decide
+  exact ⟨_, seen, lifetime_safe ok picked seen⟩
+
+-- The unchecked semantics can witness both kinds of dangling read.
+example : Observes advance chosen (memory .caller) [.leave game, .use] none :=
+  .leave .here
+
+example : ∃ addr, Returns escape memory 0 (incoming fun _ => [game]) (escape 0) addr (.scalar 42)
+    ∧ Observes advance addr (memory .caller) [.use] none :=
+  ⟨⟨.frame 0, [name]⟩, .call (.borrow rfl), .here⟩
+
 end Blood.Tests

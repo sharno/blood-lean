@@ -71,7 +71,7 @@ theorem summary_sound (ok : validate p s = true) (run : Trace p [([], entry)] tr
 theorem no_conflicting_write (ok : accepts p s entry view = true)
     (run : Trace p [([], entry)] trace) :
     ∀ target ∈ trace, ¬ Overlap view target := by
-  simp only [accepts, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at ok
+  simp only [accepts, avoids, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at ok
   intro target mem conflict
   obtain ⟨path, listed, bound⟩ := summary_sound ok.1 run target mem
   apply ok.2 path listed

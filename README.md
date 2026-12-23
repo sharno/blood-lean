@@ -1,8 +1,9 @@
 # Blood in Lean
 
-This project formalizes a fragment of [Blood's ownership rules 4 and 5](https://github.com/anomalyco/blood/blob/be1e177c24118bc393b188bb0236938d6814425f/docs/features/ownership-spec.md#L50-L61).
-**If the checker accepts a command while a view is live, every finite prefix
-of the command's execution preserves the value seen through that view.**
+This project formalizes a fragment of [Blood's ownership rules 3–5, 11 and 16](https://github.com/anomalyco/blood/blob/219b0f1d17639cf29c63f3d0978e445af740d291/docs/features/ownership-spec.md).
+**Every use of a checked returned view reads the value originally borrowed.**
+The checker derives which caller paths to protect from validated return
+summaries and keeps them protected through the last use.
 
 ## Try it
 
@@ -30,6 +31,24 @@ callee instead writes `game.name`, two different checks can reject the call.
 | `name` | `name` | Valid summary, live view conflict |
 | `score` | Entire record | Valid but too broad to allow this call |
 
+## Returned views
+
+Suppose a function returns the result of `pick(b.name, a.name)`. Either
+argument can win. With `game` and `other` as inputs, the caller must protect
+both `game.name` and `other.name`. The original argument order matters when
+substituting paths, even if some arguments are unused.
+
+| Caller actions, in order | Verdict |
+|---|---|
+| Update `game.score`, read the result | Accept |
+| Read, replace `other.name`, read again | Reject |
+| End the scope of `game`, read the result | Reject |
+| Read, end the scope of `game`, replace `other.name` | Accept |
+
+The callee has a separate obligation. It cannot return its own local,
+including by passing it through an identity function. Passing a local
+to a helper that returns only another argument is fine.
+
 ## How the proof works
 
 1. [Model](Blood/Model.lean) describes assignments, sequences, nondeterministic
@@ -47,15 +66,27 @@ callee instead writes `game.name`, two different checks can reject the call.
 4. [Memory](Blood/Memory.lean) models the root as a tree of records and
    scalar leaves. `view_preserved` proves that reading the protected path
    gives the same result after any sequence of replacements matching the trace.
+5. [Provenance](Blood/Provenance.lean) distinguishes formal parameters from
+   frame-local storage. `origin_sound` proves by induction on a returning
+   execution that the actual address comes from a declared input and field
+   path. `no_frame_escape` shows the address survives popping the call stack.
+6. [Lifetime](Blood/Lifetime.lean) scans a caller's actions backwards. It
+   treats a scope exit as a write to the entire binding and ignores changes
+   after the final read. The operational semantics can observe a missing
+   value. `lifetime_safe` proves every observation from a checked call and
+   schedule is instead `some v`, where `v` is the original borrowed value.
 
 ## Scope
 
-This is a standalone model. The inputs are Lean terms, and the checker
-doesn't import Blood source or compiler summaries. The theorem assumes a
-single mutable root, no aliases between siblings and a caller-supplied view
-that stays live throughout the command. It covers writes to existing paths.
-It doesn't prove that every path exists or that execution can always proceed.
+Inputs are Lean terms. The checker validates supplied summaries for all
+functions, including mutually recursive ones. It doesn't run Blood's inference
+algorithm or import compiler output. Origin claims list exact parameter paths
+and may include extra alternatives. Write claims may also cover whole ancestors.
 
-The next question is how to derive the protected paths from returned views.
-Moves, temporarily empty fields, loan expiry, linear obligations and
-concurrency are outside the current model.
+View functions share an arity, only borrow and forward, and return one view.
+The caller has one record with distinct top-level bindings and no aliasing
+between sibling fields. Arguments can refer to the same path. A finite caller
+schedule tracks one returned view, with scope exits given explicitly.
+The theorem assumes a successful initial borrow and covers writes to existing
+paths. It doesn't prove termination or that every path exists. Moves, linear
+resources, views held in containers and concurrency remain outside the model.

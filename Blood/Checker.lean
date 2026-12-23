@@ -17,9 +17,12 @@ def validate (p : Program n) (s : Summary n) : Bool :=
     (writes s (p f)).all fun target =>
       (s f).any fun claimed => decide (claimed <+: target)
 
+/-- Every potential write must avoid the entire protected subtree and its ancestors. -/
+def avoids (view : Path) (targets : List Path) : Bool :=
+  targets.all fun target => decide (¬ Overlap view target)
+
 /-- The caller supplies a view that must stay live for the entire command. -/
 def accepts (p : Program n) (s : Summary n) (entry : Cmd n) (view : Path) : Bool :=
-  validate p s && (writes s entry).all fun target =>
-    decide (¬ Overlap view target)
+  validate p s && avoids view (writes s entry)
 
 end Blood
