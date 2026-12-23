@@ -40,7 +40,8 @@ import Blood.Compiler.Own.Flow.Program.Provenance
 import Blood.Compiler.Own.Flow.Program.Catch
 import Blood.Compiler.Own.Vacancies.Program.Result
 import Blood.Compiler.Own.Vacancies.Capacity
-import Blood.Compiler.Own.Vacancies.Witness
+import Blood.Compiler.Own.Numbers.Mode
+import Blood.Compiler.Own.Numbers.Continuity
 import Blood.Compiler.Types.Exact
 import Blood.Compiler.Types.Matrix
 import Blood.Compiler.Types.Inline

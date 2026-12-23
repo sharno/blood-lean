@@ -38,8 +38,25 @@ func renderPaths(transcript string) ([]byte, error) {
 }
 
 func renderVacancies(transcript string) ([]byte, error) {
+	// The second projection supplies the operations behind the first one's
+	// value names. Never zip an incomplete or reordered pair of batches.
+	var graphs, inputs []string
+	for line := range strings.Lines(transcript) {
+		tag, rest, _ := strings.Cut(line, " ")
+		name, _, _ := strings.Cut(rest, " ")
+		switch tag {
+		case "VACANCY":
+			graphs = append(graphs, name+"Inputs")
+		case "NUMBERS":
+			inputs = append(inputs, name)
+		}
+	}
+	if !slices.Equal(graphs, inputs) {
+		return nil, fmt.Errorf("vacancy and numbering projections differ: %v and %v", graphs, inputs)
+	}
 	return renderSet(transcript, "Own.Vacancies.Export", "Own.Vacancies.Fixtures",
 		group{"VACANCY", "graphs", "Snapshot", "Flow graph", "Indexed takes, stores and incoming rows"},
+		group{"NUMBERS", "inputs", "Numbers.Input", "Value numbering inputs", "Numbering inputs in the same graph order"},
 	)
 }
 

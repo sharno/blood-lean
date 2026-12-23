@@ -34,14 +34,21 @@ func TestRenderTypes(t *testing.T) {
 }
 
 func TestRenderVacancies(t *testing.T) {
-	const record = "VACANCY straight ⟨⟨[], [], [], [], [], [], []⟩, [], 0, [⟨.reached [], [], []⟩]⟩"
+	const graph = "VACANCY straight ⟨⟨[], [], [], [], [], [], []⟩, [], 0, [⟨.reached [], [], []⟩]⟩"
+	const inputs = "NUMBERS straightInputs ⟨[], 0, [], [], [], [], [], []⟩"
+	const record = graph + "\n" + inputs
 	data, err := renderVacancies("PATH ignore ⟨[], []⟩\n" + record + "\n")
 	if err != nil || strings.Contains(string(data), "ignore") ||
 		!strings.Contains(string(data), "def straight : Snapshot") ||
+		!strings.Contains(string(data), "def straightInputs : Numbers.Input") ||
 		!strings.Contains(string(data), "def graphs : List Snapshot :=\n  [straight]") {
 		t.Fatalf("unexpected snapshots %q (%v)", data, err)
 	}
-	for _, bad := range []string{"ok\n", "VACANCY x ⟨.unsupported⟩", record + "\nVACANCY y ⟨[]"} {
+	for _, bad := range []string{
+		"ok\n", graph, inputs, record + "\nVACANCY y ⟨[]",
+		strings.Replace(record, "straightInputs", "otherInputs", 1),
+		strings.Replace(record, ".reached", ".unsupported", 1),
+	} {
 		if data, err := renderVacancies(bad); err == nil || len(data) != 0 {
 			t.Errorf("accepted bad graph %q", bad)
 		}

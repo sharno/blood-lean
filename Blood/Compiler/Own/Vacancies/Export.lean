@@ -1,4 +1,5 @@
 import Blood.Compiler.Dataflow.Certificate
+import Blood.Compiler.Own.Numbers.Model
 import Blood.Compiler.Own.Vacancies.Monotone
 import Blood.Compiler.Own.Vacancies.Denote
 

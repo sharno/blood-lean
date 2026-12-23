@@ -30,7 +30,7 @@ import Tests.Signature.Lookup
 import Tests.Signature.Discovery
 import Tests.Flow.Fallback
 import Tests.Vacancies.Examples
-import Tests.Vacancies.Cross
+import Tests.Numbers.Controls
 import Tests.Types.Replay
 import Tests.Types.Walk
 import Tests.Types.Views

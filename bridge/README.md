@@ -42,9 +42,17 @@ fields. The probes check that no indexed take shares an operation with a
 store in this corpus. The projection omits operations in unreachable blocks
 and those without an indexed vacancy effect.
 
+The paired `NUMBERS` record keeps all operations in their flat ordinal order,
+including unknown results and instructions with no identity effect. It also
+exports integer formats, local and temporary type ids, mutable uses, block
+parameters, cyclic writes and the observed local name table. A missing or
+misordered pair fails generation. The identity replay projects the two
+sweeps in `compiler/own/mode/solve.blood`. It checks the final columns
+independently of the number of iterations taken by the other mode lattices.
+
 ```sh
 go run bridge/export.go "$BLOOD" --vacancies | cmp Tests/Vacancies/Fixtures.lean -
-lake build Tests.Vacancies.Cross
+lake build Tests.Vacancies.Cross Tests.Numbers.Controls
 ```
 
 Lean resolves the original places and checks the exported rows against

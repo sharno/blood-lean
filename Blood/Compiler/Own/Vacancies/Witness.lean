@@ -31,19 +31,27 @@ def possible (g : Graph Instruction) (v : Site) (op : OpId) (a : Answer) (vacant
   (monitor v.slot).possible g (2 * g.blocks.length) fun before i =>
     i == .store v op a && before == vacant
 
-theorem Checked.possible_iff (ok : t.Checked c) {vacant : Bool} :
-    possible c.graph v op a vacant = true ↔
-      ∃ prior, Before c.graph prior (.store v op a) ∧
-        emptyAt (prior.map Instruction.event) v.slot = vacant := by
+/-- A checked graph gives a finite search bound for any Boolean observation. -/
+theorem Checked.monitor_iff (ok : t.Checked c) {m : Monitor Instruction Bool}
+    {test : Bool → Instruction → Bool} :
+    m.possible c.graph (2 * c.graph.blocks.length) test = true ↔
+      ∃ trace i, Before c.graph trace i ∧ test (trace.foldl m.step m.start) i = true := by
   have inBounds : ∀ j x path, Arrives c.graph j path →
-      path.foldl (monitor v.slot).step (monitor v.slot).start = x → (j, x) ∈ domain c.graph := by
+      path.foldl m.step m.start = x → (j, x) ∈ domain c.graph := by
     intro j x path arr _
     obtain ⟨_, hj, _⟩ := ok.flow.arrives arr
     obtain ⟨b, hb⟩ := ok.flow.valid hj
     have range := (List.getElem?_eq_some_iff.mp hb).choose
     apply List.mem_flatMap.mpr
     exact ⟨j, List.mem_range.mpr range, by cases x <;> simp⟩
-  rw [possible, ← domain_length, Monitor.possible_iff inBounds]
+  rw [← domain_length]
+  exact Monitor.possible_iff inBounds
+
+theorem Checked.possible_iff (ok : t.Checked c) {vacant : Bool} :
+    possible c.graph v op a vacant = true ↔
+      ∃ prior, Before c.graph prior (.store v op a) ∧
+        emptyAt (prior.map Instruction.event) v.slot = vacant := by
+  rw [possible, ok.monitor_iff]
   simp [emptyAt, List.foldl_map, monitor]
   grind
 

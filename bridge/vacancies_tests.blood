@@ -44,6 +44,51 @@ priv fn vacancy_block(g: blood.cfg.Cfg, d: BodyDomains, m: ModeResult, f: FlowRe
     "⟨.reached $rows, ${lean_list(events)}, $next⟩"
 }
 
+/// Retain the flat operation order consumed by mode_propagate_ops. Unknown
+/// values still have destinations and must invalidate a symbolic definition.
+priv fn vacancy_definition(g: blood.cfg.Cfg, m: ModeResult, oi: u64) -> str {
+    match g.ops.rows[oi] {
+        .Read { dst, site } => ".read ${blood.Ordinal.index(dst)} ${blood.Ordinal.index(g.uses.rows[blood.Ordinal.index(site)].place)}"
+        .Fill { dst, src, .. } => {
+            let cycle = if m.cyclic[blood.Ordinal.index(m.rpo.op_block[oi])] { ".repeated" } else { ".once" }
+            ".fill ${blood.Ordinal.index(dst)} ${blood.Ordinal.index(src)} $cycle"
+        }
+        .Bind { local, .. } => ".bind ${blood.Ordinal.index(local)}"
+        .Pure { dst, scalar, .. } => {
+            if scalar is .Lit { bits } { ".literal ${blood.Ordinal.index(dst)} $bits" }
+            else { ".unknown ${blood.Ordinal.index(dst)}" }
+        }
+        .Intrinsic { dst, row, args, .. } => {
+            if row is blood.intrinsics.IntrinsicId.Cast && args.len() == 1 && args[0] is blood.cfg.Arg.Temp { temp } {
+                ".cast ${blood.Ordinal.index(dst)} ${blood.Ordinal.index(temp)}"
+            } else { ".unknown ${blood.Ordinal.index(dst)}" }
+        }
+        .Make { dst, .. } | .Call { dst, .. } | .Closure { dst, .. } => ".unknown ${blood.Ordinal.index(dst)}"
+        .Assert | .Enter | .Leave | .ScopeEnd | .SpliceMut => ".skip"
+    }
+}
+
+priv fn vacancy_integer(t: blood.TyNode) -> str {
+    if t is .Int { signed, bits } { ".integer ⟨$signed, $bits⟩" } else { ".other" }
+}
+
+priv fn vacancy_definitions(g: blood.cfg.Cfg, m: ModeResult) -> str {
+    let types = lean_list([vacancy_integer(t) for t in g.types.nodes])
+    let locals = lean_list(["${blood.Ordinal.index(l.ty)}" for l in g.locals.rows])
+    let temps = lean_list(["${blood.Ordinal.index(t)}" for t in g.temps.rows])
+    let muts: Vec<str> = []
+    for u in g.uses.rows {
+        if u.how is blood.cfg.Use.Mut { muts.push("${blood.Ordinal.index(u.place)}") }
+    }
+    let params: Vec<str> = []
+    for b in g.blocks.rows {
+        for p in b.params { params.push("${blood.Ordinal.index(p.temp)}") }
+    }
+    let ops = lean_list([vacancy_definition(g, m, i) for i in 0..g.ops.rows.len()])
+    let names = lean_list([match id { .None => "none", .Some(v) => "some ⟨${blood.Ordinal.index(v)}⟩" } for id in m.local_val_id])
+    "⟨$types, ${g.header.param_count}, $locals, $temps, ${lean_list(muts)}, ${lean_list(params)}, $ops, $names⟩"
+}
+
 priv fn vacancy_probe(name: str, src: str, want: str) fails { std.Malformed, NotFound, blood.Rejected, blood.Unsupported } {
     let p = compile_probe_closed(src, want)?
     let d = build_body_domains_with(p.cfg, p.env, p.callees)?
@@ -57,6 +102,7 @@ priv fn vacancy_probe(name: str, src: str, want: str) fails { std.Malformed, Not
     let entry = blood.Ordinal.index(p.cfg.entry)
     provide { std.sys.SystemStdio } {
         std.sys.Stdio.eprintln("VACANCY $name ⟨$paths, $names, $entry, $blocks⟩")
+        std.sys.Stdio.eprintln("NUMBERS ${name}Inputs ${vacancy_definitions(p.cfg, m)}")
     }
 }
 

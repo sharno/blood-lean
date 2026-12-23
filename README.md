@@ -656,7 +656,7 @@ one containing parameter is changed. This assumes the root comparison
 and projections are preserved by lowering. It does not verify the pass
 that chooses BIR registers or the machine layout of arbitrary objects.
 
-[Indexed ownership transfers](Tests/Vacancies/Linked.lean) links the
+[The indexed ownership proof](Tests/Vacancies/Linked.lean) links the
 source of `flow_join_vacancies` and `flow_refill` to their four checked
 helpers. The results include the mutated vectors, witness order and change
 flags. A join retains each distinct take. A slot stays definitely empty
@@ -684,11 +684,32 @@ requires an execution exhibiting each reported answer. It explores
 two states per label for the chosen slot and [proves the bound](Blood/Compiler/Dataflow/Reachability.lean).
 [`compiler_store`](Tests/Vacancies/Cross.lean) applies both directions to
 13 compiler graphs, with 59 blocks, 16 takes and 15 indexed linear stores.
-Each `IntoEmpty` is vacant on every path. Each `ReplaceOld` has an occupied
-path. This is over the exported control graph, without branch feasibility
-constraints. The projection takes guarded consuming uses, mode value names
-and successors from the compiler. It does not verify extraction, mode
-analysis, the complete flow solver or the BIR verifier. [Blood #2255](https://github.com/anomalyco/blood/issues/2255)
+Each `IntoEmpty` has a matching vacancy on every path. Each `ReplaceOld`
+has a path without a matching vacancy. This is over the exported control
+graph and its value names, without branch feasibility constraints.
+
+[The identity replay](Tests/Numbers/Replay.lean) reconstructs all 83 local
+entries and 215 temporary names from 311 projected operations. It checks
+that an extra sweep leaves both tables unchanged. One graph needs two
+sweeps. The rest settle in one. [The parsed cast predicate](Tests/Numbers/Casts.lean)
+agrees with the mode model on the integer projection of any type table.
+[Integer conversion](Blood/Compiler/Types/Integer.lean) preserves all the
+source values exactly when that predicate accepts on positive widths.
+Changing signedness twice at fixed width can restore an index even when
+both casts individually fail the predicate. Different names alone cannot
+prove different runtime elements.
+
+[The origin check](Blood/Compiler/Own/Numbers/Consistent.lean) derives the
+meaning of each index independently of how its name was assigned. Symbols
+are checked against every possible writer, including mutable uses and
+unknown producers. [`matching_take`](Tests/Numbers/Proof.lean) proves that
+on every path to an accepted indexed store in these graphs, a take reached
+the same logical location with no intervening indexed store. The two
+accesses may read different registers in different states. Both must
+have defined index reads under the same input parameters and the projected
+integer operations. This proof does not cover mutations outside the
+projection, pointer identity, the complete mode and flow algorithms,
+extraction or the BIR verifier. [Blood #2255](https://github.com/anomalyco/blood/issues/2255)
 tracks a same-index case that ownership accepts and BIR rejects.
 
 [Ownership path numbering](Blood/Compiler/Own/Machine.lean) models

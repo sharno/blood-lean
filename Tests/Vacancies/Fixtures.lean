@@ -21,6 +21,14 @@ def swap : Snapshot :=
     [1]⟩, ⟨.reached [⟨⟨⟨⟨4⟩, [⟨1⟩]⟩, ⟨1⟩, ⟨1⟩⟩, false⟩], [.store 8 ⟨10⟩ ⟨true, .intoEmpty⟩],
     []⟩]⟩
 
+/-- Value numbering inputs for swapInputs. -/
+def swapInputs : Numbers.Input :=
+  ⟨[.other, .other, .other, .integer ⟨false, 64⟩, .integer ⟨true, 32⟩], 3, [2, 3, 1, 1, 1, 4],
+    [3, 1, 4, 0, 1, 3, 1, 0, 4, 4], [], [], [.read 0 1, .read 1 4, .fill 3 1 .once, .literal 2 1,
+    .fill 5 2 .once, .literal 3 0, .read 4 3, .fill 6 4 .once, .read 5 1, .read 6 2,
+    .fill 8 6 .once, .literal 7 0, .read 8 7, .read 9 9, .fill 7 9 .once, .skip, .skip],
+    [some ⟨0⟩, some ⟨1⟩, some ⟨2⟩, some ⟨7⟩, some ⟨7⟩, some ⟨15⟩]⟩
+
 /-- Flow graph for straight. -/
 def straight : Snapshot :=
   ⟨⟨[⟨⟨.local 0, []⟩, [⟨4⟩]⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.local 2, []⟩, []⟩, ⟨⟨.local 3, []⟩,
@@ -34,6 +42,13 @@ def straight : Snapshot :=
     2⟩, ⟨⟨.local 3, []⟩, 3⟩, ⟨⟨.local 0, [.index 0]⟩, 4⟩, ⟨⟨.local 4, []⟩, 5⟩, ⟨⟨.local 0,
     [.index 6]⟩, 4⟩]⟩, [⟨1⟩, ⟨6⟩, ⟨7⟩, ⟨8⟩, ⟨9⟩, ⟨10⟩, ⟨1⟩, ⟨2⟩, ⟨13⟩, ⟨10⟩], 0, [⟨.reached [],
     [.remove 4 ⟨1⟩ ⟨1⟩, .store 6 ⟨10⟩ ⟨true, .intoEmpty⟩], []⟩]⟩
+
+/-- Value numbering inputs for straightInputs. -/
+def straightInputs : Numbers.Input :=
+  ⟨[.other, .other, .other, .integer ⟨false, 64⟩, .integer ⟨true, 32⟩], 3, [2, 3, 1, 1, 4], [3,
+    1, 1, 0, 1, 4, 3, 1, 0, 4], [3], [], [.read 0 1, .read 1 4, .fill 3 1 .once, .read 2 3,
+    .unknown 3, .read 4 3, .unknown 5, .fill 5 5 .once, .read 6 1, .read 7 2, .fill 6 7 .once,
+    .literal 8 0, .read 9 5, .skip, .skip], [some ⟨0⟩, some ⟨1⟩, some ⟨2⟩, none, some ⟨10⟩]⟩
 
 /-- Flow graph for both. -/
 def both : Snapshot :=
@@ -57,6 +72,16 @@ def both : Snapshot :=
     ⟨.reached [⟨⟨⟨⟨5⟩, [⟨1⟩]⟩, ⟨1⟩, ⟨2⟩⟩, false⟩, ⟨⟨⟨⟨5⟩, [⟨1⟩]⟩, ⟨3⟩, ⟨10⟩⟩, false⟩],
     [.store 9 ⟨20⟩ ⟨true, .intoEmpty⟩], []⟩]⟩
 
+/-- Value numbering inputs for bothInputs. -/
+def bothInputs : Numbers.Input :=
+  ⟨[.other, .other, .other, .integer ⟨false, 64⟩, .other, .integer ⟨true, 32⟩], 4, [2, 3, 4, 1,
+    1, 1, 5], [4, 3, 1, 1, 0, 1, 5, 3, 1, 1, 0, 1, 5, 5, 3, 1, 0, 5, 5], [4, 6], [], [.read 0 2,
+    .read 1 1, .read 2 5, .fill 4 2 .once, .read 3 4, .unknown 4, .read 5 4, .unknown 6, .skip,
+    .read 7 1, .read 8 7, .fill 6 8 .once, .read 9 6, .unknown 10, .read 11 6, .unknown 12,
+    .skip, .fill 8 13 .once, .read 14 1, .read 15 3, .fill 9 15 .once, .literal 16 0, .read 17 8,
+    .skip, .fill 10 12 .once, .fill 10 6 .once, .read 13 10], [some ⟨0⟩, some ⟨1⟩, some ⟨2⟩,
+    some ⟨3⟩, none, none, some ⟨20⟩]⟩
+
 /-- Flow graph for thenOnly. -/
 def thenOnly : Snapshot :=
   ⟨⟨[⟨⟨.local 0, []⟩, [⟨5⟩]⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.local 2, []⟩, []⟩, ⟨⟨.local 3, []⟩, []⟩,
@@ -75,6 +100,15 @@ def thenOnly : Snapshot :=
     ⟨.reached [], [], [1]⟩, ⟨.reached [⟨⟨⟨⟨5⟩, [⟨1⟩]⟩, ⟨1⟩, ⟨2⟩⟩, false⟩], [], [5]⟩,
     ⟨.reached [⟨⟨⟨⟨5⟩, [⟨1⟩]⟩, ⟨1⟩, ⟨2⟩⟩, true⟩], [.store 7 ⟨15⟩ ⟨false, .replaceOld⟩], []⟩]⟩
 
+/-- Value numbering inputs for thenOnlyInputs. -/
+def thenOnlyInputs : Numbers.Input :=
+  ⟨[.other, .other, .other, .integer ⟨false, 64⟩, .other, .integer ⟨true, 32⟩], 4, [2, 3, 4, 1,
+    1, 5], [4, 3, 1, 1, 0, 1, 5, 0, 0, 0, 3, 1, 0, 0], [4], [], [.read 0 2, .read 1 1, .read 2 5,
+    .fill 4 2 .once, .read 3 4, .unknown 4, .read 5 4, .unknown 6, .fill 6 6 .once, .literal 7 0,
+    .skip, .skip, .literal 8 0, .read 10 1, .read 11 3, .fill 7 11 .once, .literal 12 0,
+    .fill 8 8 .once, .fill 8 7 .once, .read 9 8], [some ⟨0⟩, some ⟨1⟩, some ⟨2⟩, some ⟨3⟩, none,
+    some ⟨12⟩]⟩
+
 /-- Flow graph for elseOnly. -/
 def elseOnly : Snapshot :=
   ⟨⟨[⟨⟨.local 0, []⟩, [⟨5⟩]⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.local 2, []⟩, []⟩, ⟨⟨.local 3, []⟩, []⟩,
@@ -92,6 +126,15 @@ def elseOnly : Snapshot :=
     [⟨.reached [], [], [2, 3]⟩, ⟨.reached [], [.remove 5 ⟨1⟩ ⟨3⟩], [4]⟩, ⟨.reached [], [], [5]⟩,
     ⟨.reached [], [], [1]⟩, ⟨.reached [⟨⟨⟨⟨5⟩, [⟨1⟩]⟩, ⟨1⟩, ⟨3⟩⟩, false⟩], [], [5]⟩,
     ⟨.reached [⟨⟨⟨⟨5⟩, [⟨1⟩]⟩, ⟨1⟩, ⟨3⟩⟩, true⟩], [.store 7 ⟨15⟩ ⟨false, .replaceOld⟩], []⟩]⟩
+
+/-- Value numbering inputs for elseOnlyInputs. -/
+def elseOnlyInputs : Numbers.Input :=
+  ⟨[.other, .other, .other, .integer ⟨false, 64⟩, .other, .integer ⟨true, 32⟩], 4, [2, 3, 4, 1,
+    1, 5], [4, 0, 3, 1, 1, 0, 1, 5, 0, 0, 3, 1, 0, 0], [4], [], [.read 0 2, .literal 1 0,
+    .read 2 1, .read 3 5, .fill 4 3 .once, .read 4 4, .unknown 5, .read 6 4, .unknown 7,
+    .fill 6 7 .once, .literal 8 0, .skip, .skip, .read 10 1, .read 11 3, .fill 7 11 .once,
+    .literal 12 0, .fill 8 1 .once, .fill 8 8 .once, .read 9 8], [some ⟨0⟩, some ⟨1⟩, some ⟨2⟩,
+    some ⟨3⟩, none, some ⟨13⟩]⟩
 
 /-- Flow graph for splitSlots. -/
 def splitSlots : Snapshot :=
@@ -119,6 +162,18 @@ def splitSlots : Snapshot :=
     ⟨2⟩⟩, true⟩, ⟨⟨⟨⟨5⟩, [⟨16⟩]⟩, ⟨3⟩, ⟨13⟩⟩, true⟩], [.store 10 ⟨25⟩ ⟨false, .replaceOld⟩,
     .store 11 ⟨29⟩ ⟨false, .replaceOld⟩], []⟩]⟩
 
+/-- Value numbering inputs for splitSlotsInputs. -/
+def splitSlotsInputs : Numbers.Input :=
+  ⟨[.other, .other, .other, .other, .integer ⟨false, 64⟩, .integer ⟨true, 32⟩], 4, [2, 3, 1, 1,
+    1, 5, 1, 5], [3, 4, 1, 1, 0, 1, 5, 0, 4, 1, 1, 0, 1, 5, 0, 0, 4, 1, 0, 4, 1, 0, 0], [4, 7],
+    [], [.read 0 1, .literal 1 0, .read 2 5, .fill 4 2 .once, .read 3 4, .unknown 4, .read 5 4,
+    .unknown 6, .fill 6 6 .once, .literal 7 0, .skip, .skip, .literal 8 1, .read 9 8,
+    .fill 7 9 .once, .read 10 7, .unknown 11, .read 12 7, .unknown 13, .fill 9 13 .once,
+    .literal 14 0, .skip, .skip, .literal 16 0, .read 17 2, .fill 10 17 .once, .literal 18 0,
+    .literal 19 1, .read 20 3, .fill 11 20 .once, .literal 21 0, .fill 12 7 .once,
+    .fill 12 14 .once, .read 15 12], [some ⟨0⟩, some ⟨1⟩, some ⟨2⟩, some ⟨3⟩, none, some ⟨14⟩,
+    none, some ⟨21⟩]⟩
+
 /-- Flow graph for fixedBoth. -/
 def fixedBoth : Snapshot :=
   ⟨⟨[⟨⟨.local 0, []⟩, [⟨4⟩]⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.local 2, []⟩, []⟩, ⟨⟨.local 3, []⟩,
@@ -140,6 +195,16 @@ def fixedBoth : Snapshot :=
     ⟨.reached [], [], [1]⟩, ⟨.reached [⟨⟨⟨⟨4⟩, [⟨7⟩]⟩, ⟨1⟩, ⟨2⟩⟩, false⟩, ⟨⟨⟨⟨4⟩, [⟨7⟩]⟩, ⟨3⟩,
     ⟨10⟩⟩, false⟩], [.store 8 ⟨20⟩ ⟨true, .intoEmpty⟩], []⟩]⟩
 
+/-- Value numbering inputs for fixedBothInputs. -/
+def fixedBothInputs : Numbers.Input :=
+  ⟨[.other, .other, .other, .other, .integer ⟨true, 32⟩, .integer ⟨false, 64⟩], 3, [2, 3, 1, 1,
+    1, 4], [3, 5, 1, 1, 0, 1, 4, 5, 1, 1, 0, 1, 4, 4, 5, 1, 0, 4, 4], [3, 5], [], [.read 0 1,
+    .literal 1 0, .read 2 4, .fill 3 2 .once, .read 3 3, .unknown 4, .read 5 3, .unknown 6,
+    .skip, .literal 7 0, .read 8 6, .fill 5 8 .once, .read 9 5, .unknown 10, .read 11 5,
+    .unknown 12, .skip, .fill 7 13 .once, .literal 14 0, .read 15 2, .fill 8 15 .once,
+    .literal 16 0, .read 17 7, .skip, .fill 9 12 .once, .fill 9 6 .once, .read 13 9], [some ⟨0⟩,
+    some ⟨1⟩, some ⟨2⟩, none, none, some ⟨19⟩]⟩
+
 /-- Flow graph for overLoop. -/
 def overLoop : Snapshot :=
   ⟨⟨[⟨⟨.local 0, []⟩, [⟨5⟩]⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.local 2, []⟩, []⟩, ⟨⟨.local 3, []⟩, []⟩,
@@ -160,6 +225,17 @@ def overLoop : Snapshot :=
     ⟨1⟩⟩, false⟩], [], [5]⟩, ⟨.reached [⟨⟨⟨⟨5⟩, [⟨1⟩]⟩, ⟨1⟩, ⟨1⟩⟩, false⟩], [], [1]⟩,
     ⟨.reached [⟨⟨⟨⟨5⟩, [⟨1⟩]⟩, ⟨1⟩, ⟨1⟩⟩, false⟩], [], [2]⟩, ⟨.reached [⟨⟨⟨⟨5⟩, [⟨1⟩]⟩, ⟨1⟩,
     ⟨1⟩⟩, false⟩], [.store 8 ⟨21⟩ ⟨true, .intoEmpty⟩], []⟩]⟩
+
+/-- Value numbering inputs for overLoopInputs. -/
+def overLoopInputs : Numbers.Input :=
+  ⟨[.other, .other, .other, .integer ⟨false, 64⟩, .integer ⟨true, 32⟩, .other, .other], 4, [2, 3,
+    3, 1, 1, 4, 3], [3, 1, 1, 0, 1, 4, 3, 3, 3, 5, 3, 3, 3, 0, 0, 0, 3, 1, 0, 4, 0], [4], [],
+    [.read 0 1, .read 1 5, .fill 4 1 .once, .read 2 4, .unknown 3, .read 4 4, .unknown 5,
+    .fill 6 5 .once, .literal 6 0, .fill 7 6 .once, .read 7 7, .read 8 2, .unknown 9,
+    .literal 10 1, .read 11 7, .unknown 12, .fill 7 12 .repeated, .literal 13 0, .literal 14 0,
+    .read 16 1, .read 17 3, .fill 8 17 .once, .literal 18 0, .read 19 6, .skip, .skip, .skip,
+    .fill 9 14 .once, .read 15 9], [some ⟨0⟩, some ⟨1⟩, some ⟨2⟩, some ⟨3⟩, none, some ⟨12⟩,
+    none]⟩
 
 /-- Flow graph for refillLoop. -/
 def refillLoop : Snapshot :=
@@ -189,6 +265,18 @@ def refillLoop : Snapshot :=
     ⟨.reached [⟨⟨⟨⟨6⟩, [⟨1⟩]⟩, ⟨1⟩, ⟨1⟩⟩, true⟩], [], [2]⟩, ⟨.reached [⟨⟨⟨⟨6⟩, [⟨1⟩]⟩, ⟨1⟩, ⟨1⟩⟩,
     true⟩], [.store 10 ⟨27⟩ ⟨false, .replaceOld⟩], []⟩]⟩
 
+/-- Value numbering inputs for refillLoopInputs. -/
+def refillLoopInputs : Numbers.Input :=
+  ⟨[.other, .other, .other, .integer ⟨false, 64⟩, .other, .integer ⟨true, 32⟩, .other], 5, [2, 3,
+    3, 4, 1, 1, 5, 3], [3, 1, 1, 0, 1, 5, 3, 3, 3, 4, 4, 3, 1, 0, 0, 0, 3, 3, 3, 0, 0, 0, 3, 1,
+    0, 0, 0], [5], [], [.read 0 1, .read 1 6, .fill 5 1 .once, .read 2 5, .unknown 3, .read 4 5,
+    .unknown 5, .fill 7 5 .once, .literal 6 0, .fill 8 6 .once, .read 7 8, .read 8 2, .unknown 9,
+    .read 10 3, .read 11 1, .unknown 12, .fill 9 12 .repeated, .literal 13 0, .literal 14 0,
+    .literal 16 1, .read 17 8, .unknown 18, .fill 8 18 .repeated, .literal 19 0, .literal 20 0,
+    .read 22 1, .read 23 4, .fill 10 23 .once, .literal 24 0, .skip, .skip, .skip,
+    .fill 12 20 .once, .fill 11 14 .repeated, .fill 11 13 .repeated, .read 15 11, .read 21 12],
+    [none, some ⟨1⟩, some ⟨2⟩, some ⟨3⟩, some ⟨4⟩, none, some ⟨13⟩, none]⟩
+
 /-- Flow graph for takeLoop. -/
 def takeLoop : Snapshot :=
   ⟨⟨[⟨⟨.local 0, []⟩, [⟨6⟩]⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.local 2, []⟩, []⟩, ⟨⟨.local 3, []⟩, []⟩,
@@ -210,6 +298,16 @@ def takeLoop : Snapshot :=
     [⟨1⟩]⟩, ⟨1⟩, ⟨6⟩⟩, true⟩], [], [2]⟩, ⟨.reached [⟨⟨⟨⟨6⟩, [⟨1⟩]⟩, ⟨1⟩, ⟨6⟩⟩, true⟩], [], [1]⟩,
     ⟨.reached [⟨⟨⟨⟨6⟩, [⟨1⟩]⟩, ⟨1⟩, ⟨6⟩⟩, true⟩], [.store 8 ⟨23⟩ ⟨false, .replaceOld⟩], []⟩]⟩
 
+/-- Value numbering inputs for takeLoopInputs. -/
+def takeLoopInputs : Numbers.Input :=
+  ⟨[.other, .other, .other, .integer ⟨false, 64⟩, .other, .integer ⟨true, 32⟩, .other], 4, [2, 3,
+    3, 1, 3, 1, 5], [3, 3, 3, 4, 3, 1, 1, 0, 1, 5, 3, 3, 3, 0, 0, 0, 3, 1, 0, 0], [5], [],
+    [.literal 0 0, .fill 4 0 .once, .read 1 4, .read 2 2, .unknown 3, .read 4 1, .read 5 6,
+    .fill 5 5 .repeated, .read 6 5, .unknown 7, .read 8 5, .unknown 9, .fill 7 9 .repeated,
+    .literal 10 1, .read 11 4, .unknown 12, .fill 4 12 .repeated, .literal 13 0, .skip, .skip,
+    .literal 14 0, .read 16 1, .read 17 3, .fill 8 17 .once, .literal 18 0, .skip,
+    .fill 9 14 .once, .read 15 9], [some ⟨0⟩, some ⟨1⟩, some ⟨2⟩, some ⟨3⟩, none, none, none]⟩
+
 /-- Flow graph for narrow. -/
 def narrow : Snapshot :=
   ⟨⟨[⟨⟨.local 0, []⟩, [⟨4⟩]⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.local 2, []⟩, []⟩, ⟨⟨.local 3, []⟩,
@@ -225,6 +323,15 @@ def narrow : Snapshot :=
     ⟨⟨.local 4, []⟩, 5⟩, ⟨⟨.local 5, []⟩, 6⟩, ⟨⟨.local 0, [.index 9]⟩, 4⟩]⟩, [⟨1⟩, ⟨7⟩, ⟨8⟩, ⟨9⟩,
     ⟨10⟩, ⟨11⟩, ⟨1⟩, ⟨13⟩, ⟨13⟩, ⟨13⟩, ⟨2⟩, ⟨17⟩, ⟨11⟩], 0, [⟨.reached [], [.remove 4 ⟨1⟩ ⟨1⟩,
     .store 7 ⟨14⟩ ⟨false, .replaceOld⟩], []⟩]⟩
+
+/-- Value numbering inputs for narrowInputs. -/
+def narrowInputs : Numbers.Input :=
+  ⟨[.other, .other, .other, .integer ⟨false, 64⟩, .integer ⟨true, 32⟩, .integer ⟨false, 8⟩], 3,
+    [2, 3, 1, 1, 4, 3], [3, 1, 1, 0, 1, 4, 3, 5, 3, 3, 1, 0, 4], [3], [], [.read 0 1, .read 1 4,
+    .fill 3 1 .once, .read 2 3, .unknown 3, .read 4 3, .unknown 5, .fill 5 5 .once, .read 6 1,
+    .cast 7 6, .cast 8 7, .fill 6 8 .once, .read 9 6, .read 10 2, .fill 7 10 .once,
+    .literal 11 0, .read 12 5, .skip, .skip, .skip], [some ⟨0⟩, some ⟨1⟩, some ⟨2⟩, none,
+    some ⟨11⟩, some ⟨13⟩]⟩
 
 /-- Flow graph for sign. -/
 def sign : Snapshot :=
@@ -242,6 +349,15 @@ def sign : Snapshot :=
     ⟨10⟩, ⟨11⟩, ⟨1⟩, ⟨13⟩, ⟨14⟩, ⟨14⟩, ⟨2⟩, ⟨17⟩, ⟨11⟩], 0, [⟨.reached [], [.remove 4 ⟨1⟩ ⟨1⟩,
     .store 7 ⟨14⟩ ⟨false, .replaceOld⟩], []⟩]⟩
 
+/-- Value numbering inputs for signInputs. -/
+def signInputs : Numbers.Input :=
+  ⟨[.other, .other, .other, .integer ⟨false, 64⟩, .integer ⟨true, 32⟩, .integer ⟨true, 64⟩], 3,
+    [2, 3, 1, 1, 4, 3], [3, 1, 1, 0, 1, 4, 3, 5, 3, 3, 1, 0, 4], [3], [], [.read 0 1, .read 1 4,
+    .fill 3 1 .once, .read 2 3, .unknown 3, .read 4 3, .unknown 5, .fill 5 5 .once, .read 6 1,
+    .cast 7 6, .cast 8 7, .fill 6 8 .once, .read 9 6, .read 10 2, .fill 7 10 .once,
+    .literal 11 0, .read 12 5, .skip, .skip, .skip], [some ⟨0⟩, some ⟨1⟩, some ⟨2⟩, none,
+    some ⟨11⟩, some ⟨14⟩]⟩
+
 /-- Flow graph for widen. -/
 def widen : Snapshot :=
   ⟨⟨[⟨⟨.local 0, []⟩, [⟨4⟩]⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.local 2, []⟩, []⟩, ⟨⟨.local 3, []⟩,
@@ -257,10 +373,24 @@ def widen : Snapshot :=
     [⟨1⟩, ⟨1⟩, ⟨7⟩, ⟨8⟩, ⟨9⟩, ⟨10⟩, ⟨11⟩, ⟨1⟩, ⟨1⟩, ⟨2⟩, ⟨15⟩, ⟨11⟩], 0, [⟨.reached [],
     [.remove 4 ⟨1⟩ ⟨2⟩, .store 6 ⟨12⟩ ⟨true, .intoEmpty⟩], []⟩]⟩
 
+/-- Value numbering inputs for widenInputs. -/
+def widenInputs : Numbers.Input :=
+  ⟨[.other, .other, .other, .integer ⟨false, 32⟩, .integer ⟨true, 32⟩, .integer ⟨false, 64⟩], 3,
+    [2, 3, 1, 1, 4], [3, 5, 1, 1, 0, 1, 4, 3, 5, 1, 0, 4], [3], [], [.read 0 1, .cast 1 0,
+    .read 2 4, .fill 3 2 .once, .read 3 3, .unknown 4, .read 5 3, .unknown 6, .fill 5 6 .once,
+    .read 7 1, .cast 8 7, .read 9 2, .fill 6 9 .once, .literal 10 0, .read 11 5, .skip, .skip],
+    [some ⟨0⟩, some ⟨1⟩, some ⟨2⟩, none, some ⟨11⟩]⟩
+
 /-- Indexed takes, stores and incoming rows. -/
 def graphs : List Snapshot :=
   [swap, straight, both, thenOnly, elseOnly, splitSlots,
    fixedBoth, overLoop, refillLoop, takeLoop, narrow, sign,
    widen]
+
+/-- Numbering inputs in the same graph order. -/
+def inputs : List Numbers.Input :=
+  [swapInputs, straightInputs, bothInputs, thenOnlyInputs, elseOnlyInputs, splitSlotsInputs,
+   fixedBothInputs, overLoopInputs, refillLoopInputs, takeLoopInputs, narrowInputs, signInputs,
+   widenInputs]
 
 end Blood.Compiler.Own.Vacancies.Fixtures
