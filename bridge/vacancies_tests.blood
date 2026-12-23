@@ -1,0 +1,87 @@
+/// Appended to the shared helpers in lean_export_tests.blood by --vacancies.
+/// Export the compiler's inputs and answers separately. Lean recovers the
+/// path ids, index vectors and incoming states without using the store actions.
+priv fn vacancy_names(ids: Vec<ValId>) -> str {
+    lean_list(["⟨${blood.Ordinal.index(i)}⟩" for i in ids])
+}
+
+priv fn vacancy_row(v: Vacancy) -> str {
+    let slot = "⟨⟨${blood.Ordinal.index(v.path)}⟩, ${vacancy_names(v.at)}⟩"
+    "⟨⟨$slot, ⟨${blood.Ordinal.index(v.guard_loan)}⟩, ⟨${blood.Ordinal.index(v.take_op)}⟩⟩, ${v.maybe}⟩"
+}
+
+priv fn vacancy_block(g: blood.cfg.Cfg, d: BodyDomains, m: ModeResult, f: FlowResult, bi: u64) -> str {
+    let next = lean_list(["${blood.Ordinal.index(i)}" for i in m.rpo.succs[bi]])
+    let incoming = f.slabs.block_vacancies[bi]
+    if !m.rpo.reached[bi] {
+        assert incoming.len() == 0
+        return "⟨.unseen, [], $next⟩"
+    }
+    let rows = lean_list([vacancy_row(v) for v in incoming])
+    let events: Vec<str> = []
+    for id in g.blocks.rows[bi].ops {
+        let oi = blood.Ordinal.index(id)
+        let start = events.len()
+        for ti in d.op_touch_off[oi].to_u64()..d.op_touch_off[oi + 1].to_u64() {
+            if d.op_touches[ti].operand is blood.cfg.Operand.Site { site } {
+                let ui = blood.Ordinal.index(site)
+                let place = g.uses.rows[ui].place
+                if m.rpo.use_consumer[ui] == id && m.releases[ui] == blood.Release.Take && g.place(place).indexes() {
+                    assert d.has_element_take && f.take_elem_ops.contains(id)
+                    let .Some(loan) = f.loans.use_loan[ui] else { assert false; continue }
+                    events.push(".remove ${blood.Ordinal.index(place)} ⟨${blood.Ordinal.index(loan)}⟩ ⟨$oi⟩")
+                }
+            }
+        }
+        if g.ops.rows[oi] is blood.cfg.Op.Fill { dst, .. } && g.place(dst).indexes() {
+            // A true indexed linear store and a take never share an op in these probes.
+            assert events.len() == start && d.type_own[blood.Ordinal.index(g.place(dst).ty)].linear
+            let .Ok(act) = try f.store_actions.get(id) else { assert false; continue }
+            let which = match act { .IntoEmpty => ".intoEmpty", .ReplaceOld => ".replaceOld" }
+            events.push(".store ${blood.Ordinal.index(dst)} ⟨$oi⟩ ⟨${f.refill_ops.contains(id)}, $which⟩")
+        }
+    }
+    "⟨.reached $rows, ${lean_list(events)}, $next⟩"
+}
+
+priv fn vacancy_probe(name: str, src: str, want: str) fails { std.Malformed, NotFound, blood.Rejected, blood.Unsupported } {
+    let p = compile_probe_closed(src, want)?
+    let d = build_body_domains_with(p.cfg, p.env, p.callees)?
+    let m = build_mode(p.cfg, p.env, d)?
+    let o = build_callee_oracle(p.cfg, p.env, mut d, p.callees, Option<blood.FactsSig>.None, [])?
+    let f = solve_flow(p.cfg, p.env, d, m, o)?
+    assert f.slabs.block_vacancies.len() == p.cfg.blocks.rows.len()
+    let paths = lean_table(p.cfg.paths.rows, p.cfg, d.tree)
+    let names = vacancy_names(m.temp_val_id)
+    let blocks = lean_list([vacancy_block(p.cfg, d, m, f, i) for i in 0..p.cfg.blocks.rows.len()])
+    let entry = blood.Ordinal.index(p.cfg.entry)
+    provide { std.sys.SystemStdio } {
+        std.sys.Stdio.eprintln("VACANCY $name ⟨$paths, $names, $entry, $blocks⟩")
+    }
+}
+
+test "export indexed linear stores to Lean" {
+    let touch = "fn touch(mut f: Fd) { f.raw = f.raw + 1i32 }\n"
+    let pre = "${STRICT_STD}${STRICT_LIN}$touch"
+    let cases = [
+        ("swap", "fn swap(mut s: [Fd], i: u64, move next: Fd) -> i32 { let cur = s[i]; cur.raw = 1; let Fd { raw } = cur; s[i] = move next; raw }"),
+        ("straight", "fn straight(mut s: [Fd], i: u64, move next: Fd) -> i32 { let cur = s[i]; touch(mut cur); let n = close(move cur); s[i] = move next; n }"),
+        ("both", "fn both(mut s: [Fd], i: u64, cond: bool, move next: Fd) -> i32 { let n = if cond { let cur = s[i]; touch(mut cur); close(move cur) } else { let cur = s[i]; touch(mut cur); close(move cur) }; s[i] = move next; n }"),
+        ("thenOnly", "fn thenOnly(mut s: [Fd], i: u64, cond: bool, move next: Fd) { if cond { let cur = s[i]; touch(mut cur); let _ = close(move cur) }; s[i] = move next }"),
+        ("elseOnly", "fn elseOnly(mut s: [Fd], i: u64, cond: bool, move next: Fd) { if cond { () } else { let cur = s[i]; touch(mut cur); let _ = close(move cur) }; s[i] = move next }"),
+        ("splitSlots", "fn splitSlots(mut s: [Fd], cond: bool, move a: Fd, move b: Fd) { if cond { let cur = s[0u64]; touch(mut cur); let _ = close(move cur) } else { let cur = s[1u64]; touch(mut cur); let _ = close(move cur) }; s[0u64] = move a; s[1u64] = move b }"),
+        ("fixedBoth", "fn fixedBoth(mut a: [Fd; 2], cond: bool, move next: Fd) -> i32 { let n = if cond { let c = a[0u64]; touch(mut c); close(move c) } else { let c = a[0u64]; touch(mut c); close(move c) }; a[0u64] = move next; n }"),
+        ("overLoop", "fn overLoop(mut s: [Fd], i: u64, n: u64, move next: Fd) -> i32 { let cur = s[i]; touch(mut cur); let r = close(move cur); let k: u64 = 0u64; while k < n { k = k + 1u64 }; s[i] = move next; r }"),
+        ("refillLoop", "fn refillLoop(mut s: [Fd], i: u64, n: u64, flag: bool, move next: Fd) { let cur = s[i]; touch(mut cur); let _ = close(move cur); let k: u64 = 0u64; while k < n { if flag { s[i] = open() }; k = k + 1u64 }; s[i] = move next }"),
+        ("takeLoop", "fn takeLoop(mut s: [Fd], i: u64, n: u64, move next: Fd) { let k: u64 = 0u64; while k < n { let cur = s[i]; touch(mut cur); let _ = close(move cur); k = k + 1u64 }; s[i] = move next }"),
+    ]
+    for (name, src) in cases { vacancy_probe(name, "$pre$src", ".$name")? }
+
+    let casts = "namespace std;\ntrait Copy {}\ntrait Clone {}\ntrait Discard {}\nfn std.u64.to_u8(x: u64) -> u8 = @intrinsic(\"cast\")\nfn std.u8.to_u64(x: u8) -> u64 = @intrinsic(\"cast\")\nfn std.u64.to_i64(x: u64) -> i64 = @intrinsic(\"cast\")\nfn std.i64.to_u64(x: i64) -> u64 = @intrinsic(\"cast\")\nfn std.u32.to_u64(x: u32) -> u64 = @intrinsic(\"cast\")\nnamespace p;\n${STRICT_LIN}$touch"
+    let cast_cases = [
+        ("narrow", "fn narrow(mut s: [Fd], i: u64, move next: Fd) -> i32 { let cur = s[i]; touch(mut cur); let r = close(move cur); let k = i.to_u8().to_u64(); s[k] = move next; r }"),
+        ("sign", "fn sign(mut s: [Fd], i: u64, move next: Fd) -> i32 { let cur = s[i]; touch(mut cur); let r = close(move cur); let k = i.to_i64().to_u64(); s[k] = move next; r }"),
+        ("widen", "fn widen(mut s: [Fd], i: u32, move next: Fd) -> i32 { let cur = s[i.to_u64()]; touch(mut cur); let r = close(move cur); s[i.to_u64()] = move next; r }"),
+    ]
+    for (name, src) in cast_cases { vacancy_probe(name, "$casts$src", ".$name")? }
+}

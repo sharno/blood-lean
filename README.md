@@ -673,9 +673,22 @@ refill exactly for an indexed slot left empty on every path.
 the checked refill to the original places in a validated ownership table.
 The root and all projections must agree after substituting value names
 for index registers. This implies the same concrete path when the two
-valuations agree on shared names. These theorems take the events and
-value names as input. They do not verify mode analysis, the complete
-flow solver or the BIR verifier. [Blood #2255](https://github.com/anomalyco/blood/issues/2255)
+valuations agree on shared names. The
+[graph checker](Blood/Compiler/Own/Vacancies/Sound.lean) validates each
+incoming edge, including the external entry, against a proposed set of
+block rows. Its [forward analysis](Blood/Compiler/Dataflow/Certificate.lean)
+lifts local checks to arbitrary finite paths through loops.
+
+[The stronger check](Blood/Compiler/Own/Vacancies/Witness.lean) also
+requires an execution exhibiting each reported answer. It explores
+two states per label for the chosen slot and [proves the bound](Blood/Compiler/Dataflow/Reachability.lean).
+[`compiler_store`](Tests/Vacancies/Cross.lean) applies both directions to
+13 compiler graphs, with 59 blocks, 16 takes and 15 indexed linear stores.
+Each `IntoEmpty` is vacant on every path. Each `ReplaceOld` has an occupied
+path. This is over the exported control graph, without branch feasibility
+constraints. The projection takes guarded consuming uses, mode value names
+and successors from the compiler. It does not verify extraction, mode
+analysis, the complete flow solver or the BIR verifier. [Blood #2255](https://github.com/anomalyco/blood/issues/2255)
 tracks a same-index case that ownership accepts and BIR rejects.
 
 [Ownership path numbering](Blood/Compiler/Own/Machine.lean) models

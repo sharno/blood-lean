@@ -37,6 +37,12 @@ func renderPaths(transcript string) ([]byte, error) {
 	)
 }
 
+func renderVacancies(transcript string) ([]byte, error) {
+	return renderSet(transcript, "Own.Vacancies.Export", "Own.Vacancies.Fixtures",
+		group{"VACANCY", "graphs", "Snapshot", "Flow graph", "Indexed takes, stores and incoming rows"},
+	)
+}
+
 func renderTypes(transcript string) ([]byte, error) {
 	return renderSet(transcript, "Types.Matrix", "Types.Fixtures",
 		group{"TYPES", "matrices", "Matrix", "Compiler responses", "Type comparison matrices"},
@@ -138,8 +144,10 @@ type harness struct {
 // literal. In particular a probe cannot contain string interpolation.
 var scalar = regexp.MustCompile(`^([a-z][A-Za-z0-9]*)\n((?:@overflow\(wrap\)\n)?fn ([a-z][A-Za-z0-9]*)\([a-z0-9: ,\[\]]+\) -> u64 \{ [A-Za-z0-9 +*/%<>&|^(){}\[\]-]+ \})$`)
 
+const firstTest = `test "export checked graphs to Lean" {`
+
 func batchHarness(code []byte, records string) (harness, error) {
-	head, _, ok := strings.Cut(string(code), `test "export checked graphs to Lean" {`)
+	head, _, ok := strings.Cut(string(code), firstTest)
 	if !ok || !strings.HasSuffix(records, "\n") {
 		return harness{}, fmt.Errorf("missing test or probe boundary")
 	}
@@ -198,6 +206,16 @@ func prepare(args []string) (harness, error) {
 			return harness{code, renderPaths}, nil
 		case "--types":
 			return harness{code, renderTypes}, nil
+		case "--vacancies":
+			head, _, ok := strings.Cut(string(code), firstTest)
+			if !ok {
+				return harness{}, fmt.Errorf("missing test boundary")
+			}
+			probes, err := os.ReadFile(filepath.Join("bridge", "vacancies_tests.blood"))
+			if err != nil {
+				return harness{}, err
+			}
+			return harness{append([]byte(head), probes...), renderVacancies}, nil
 		}
 		records, err := os.ReadFile(args[0])
 		if err != nil {
@@ -239,7 +257,7 @@ func export(repo string, probes []string) ([]byte, error) {
 
 func main() {
 	if len(os.Args) < 2 || len(os.Args) > 3 {
-		fmt.Fprintln(os.Stderr, "usage: go run bridge/export.go /path/to/blood [--paths|--types|probes.txt]")
+		fmt.Fprintln(os.Stderr, "usage: go run bridge/export.go /path/to/blood [--paths|--types|--vacancies|probes.txt]")
 		os.Exit(2)
 	}
 	data, err := export(os.Args[1], os.Args[2:])

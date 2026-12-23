@@ -33,6 +33,26 @@ go run bridge/export.go "$BLOOD" --types | cmp Tests/Types/Fixtures.lean -
 
 Here `BLOOD` names a local checkout with the pinned commit available.
 
+The [vacancy probes](vacancies_tests.blood) run the closed compiler harness
+and export both accepting and rejecting examples of indexed linear stores.
+Each snapshot includes the paths, temporary value names, reachable blocks,
+successor labels, indexed consuming uses with their guard loans, and indexed
+linear stores. The proposed incoming rows and observed answers are separate
+fields. The probes check that no indexed take shares an operation with a
+store in this corpus. The projection omits operations in unreachable blocks
+and those without an indexed vacancy effect.
+
+```sh
+go run bridge/export.go "$BLOOD" --vacancies | cmp Tests/Vacancies/Fixtures.lean -
+lake build Tests.Vacancies.Cross
+```
+
+Lean resolves the original places and checks the exported rows against
+every outgoing edge. A second check finds a path for each reported answer,
+including a concrete occupied alternative for every refusal. It treats all
+CFG edges as possible. The test suite checks that a plausible but overly
+conservative row passes inclusion and fails the witness check.
+
 `REGION` bodies use the compiler test prelude for `std.slice.new`. The
 export retains provider entry, exit, slice allocation and index registers.
 Lean checks them separately with the scoped arena verifier.

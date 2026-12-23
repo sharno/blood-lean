@@ -263,20 +263,19 @@ priv fn lean_address(root: blood.cfg.Root, steps: Vec<blood.PathStep>) -> str {
 
 /// Emit the input of finish_euler and its real output separately,
 /// so Lean can replay the writes and check every CFG mapping.
-priv fn lean_paths(initial: Vec<blood.cfg.Path>, c: CheckedBody) -> str {
-    let tree = c.domains.tree
+priv fn lean_table(initial: Vec<blood.cfg.Path>, g: blood.cfg.Cfg, tree: OwnPathTree) -> str {
     assert tree.child_lists.len() == tree.paths.len()
     let cells = lean_list(["⟨${lean_address(tree.paths[i].root, tree.paths[i].steps)}, ${lean_ids(tree.child_lists[i])}⟩" for i in 0..tree.paths.len()])
     let marks = lean_list(["⟨${p.tin}, ${p.tout}⟩" for p in tree.paths])
     let requested = lean_list([lean_address(p.root, p.steps) for p in initial])
-    let paths = lean_list([lean_address(p.root, p.steps) for p in c.cfg.paths.rows])
-    let places = lean_list(["⟨⟨${lean_root(p.root)}, ${lean_list([lean_step(s) for s in p.steps])}⟩, ${blood.Ordinal.index(p.path)}⟩" for p in c.cfg.places.rows])
+    let paths = lean_list([lean_address(p.root, p.steps) for p in g.paths.rows])
+    let places = lean_list(["⟨⟨${lean_root(p.root)}, ${lean_list([lean_step(s) for s in p.steps])}⟩, ${blood.Ordinal.index(p.path)}⟩" for p in g.places.rows])
     "⟨$cells, ${lean_ids(tree.top_roots)}, $marks, $requested, $paths, ${lean_ids(tree.cfg_to_own)}, $places⟩"
 }
 
 priv fn lean_graph(name: str, initial: Vec<blood.cfg.Path>, c: CheckedBody, env: blood.Sigs) -> str {
     provide { std.sys.SystemStdio } {
-        std.sys.Stdio.eprintln("PATH $name ${lean_paths(initial, c)}")
+        std.sys.Stdio.eprintln("PATH $name ${lean_table(initial, c.cfg, c.domains.tree)}")
     }
     let g = c.cfg
     let binders = lean_list([lean_binder(g.locals.rows[i].binder) for i in 0..g.header.param_count.to_u64()])

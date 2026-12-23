@@ -33,6 +33,21 @@ func TestRenderTypes(t *testing.T) {
 	}
 }
 
+func TestRenderVacancies(t *testing.T) {
+	const record = "VACANCY straight ⟨⟨[], [], [], [], [], [], []⟩, [], 0, [⟨.reached [], [], []⟩]⟩"
+	data, err := renderVacancies("PATH ignore ⟨[], []⟩\n" + record + "\n")
+	if err != nil || strings.Contains(string(data), "ignore") ||
+		!strings.Contains(string(data), "def straight : Snapshot") ||
+		!strings.Contains(string(data), "def graphs : List Snapshot :=\n  [straight]") {
+		t.Fatalf("unexpected snapshots %q (%v)", data, err)
+	}
+	for _, bad := range []string{"ok\n", "VACANCY x ⟨.unsupported⟩", record + "\nVACANCY y ⟨[]"} {
+		if data, err := renderVacancies(bad); err == nil || len(data) != 0 {
+			t.Errorf("accepted bad graph %q", bad)
+		}
+	}
+}
+
 func TestRejectIncompleteOutput(t *testing.T) {
 	for _, transcript := range []string{
 		"ok\n",
