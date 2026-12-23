@@ -32,6 +32,27 @@ diff -u Tests/Fixtures.lean /tmp/blood-fixtures.lean
 lake test
 ```
 
+## Native comparison
+
+After `lake test`, run the following from the repository root.
+
+```sh
+LEAN_PATH="$PWD/.lake/build/lib/lean" lean --run bridge/Compare.lean
+```
+
+[Compare.lean](Compare.lean) reads the same function definitions as the
+compiler probe. It runs their graphs in the Lean machine, then builds a
+temporary Blood package with assertions for each computed value. It checks
+the native test runner's JSON for every named test and each expected trap
+code. The temporary package is removed on exit. These comparisons are
+conformance tests. The proof of `Machine.sound` uses no native test results.
+
+The command preserves the host toolchain on PATH. On macOS, running
+`lake env` can select Lean's bundled Clang and linker. Blood 0.0.19 can
+then miss the macOS SDK. The fix is in [Blood #465](https://github.com/anomalyco/blood/pull/465).
+Pass an absolute Blood executable path after `Compare.lean` to select
+a different compiler.
+
 [Fixtures.lean](../Tests/Fixtures.lean) contains first-order constructor
 data. Lean elaborates it against [Schema.lean](../Blood/Compiler/Schema.lean).
 The exporter refuses unsupported constructors, nonempty block parameter
