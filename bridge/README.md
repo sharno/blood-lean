@@ -7,6 +7,9 @@ to parse, resolve and check each example with the harness's small prelude.
 It then calls `check_body_full` and exports data from the resulting
 `CheckedBody`. The projection includes type nodes, projection types, block
 instructions, access modes, control edges and selected `FactsSig` rows.
+For unsigned arithmetic it resolves the instruction's trap bit together
+with the function's overflow mode. A checked instruction takes priority
+inside a wrapping function.
 The two inputs `getPlain` and `getToken` differ in the linearity of the token
 declaration. That declaration itself lives outside the exported body.
 For record construction the exporter resolves the declared shared-view

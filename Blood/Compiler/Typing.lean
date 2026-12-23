@@ -56,13 +56,15 @@ def Body.projectionOK (b : Body) (p : Projection) : Bool :=
     | .unit | .never | .bool | .int .. | .text | .array .. | .view _ | .mut _ => false) &&
   b.types[p.child]?.isSome && b.project p.parent p.step == some p.child
 
+/-- Look up the base type before projecting any fields. -/
+def Body.rootType (b : Body) : Root → Option Nat
+  | .local i => b.locals[i]?
+  | .temp i => b.temps[i]?
+  | .arena _ => none
+
 /-- Compute a place's type ID from its base slot and field chain. -/
-def Body.typeId (b : Body) (p : Place) : Option Nat := do
-  let root ← match p.root with
-    | .local i => b.locals[i]?
-    | .temp i => b.temps[i]?
-    | .arena _ => none
-  p.steps.foldlM b.project root
+def Body.typeId (b : Body) (p : Place) : Option Nat :=
+  (b.rootType p.root).bind (p.steps.foldlM b.project)
 
 /-- Resolve a place to its declared type. -/
 def Body.typeOf (b : Body) (p : Place) : Option Ty :=
@@ -85,6 +87,11 @@ def Site.permits (s : Site) (ty : Ty) : Bool :=
   | .view, .read | .value, .read => !s.place.indexed
   | .mut, _ | .move, _ | .copy, _ | .view, _ | .value, .dropAfter => false
 
+/-- Comparisons produce booleans. Other operations preserve the operand type. -/
+def Binary.output : Binary → Ty
+  | .eq | .ne | .lt | .le | .gt | .ge => .bool
+  | .add | .sub | .mul | .div | .rem | .shl | .shr | .bitAnd | .bitOr | .bitXor => .int false 64
+
 /-- The scalar operation's input and output types. -/
 def Body.scalarOK (b : Body) (out : Ty) (op : Scalar) (args : List Arg) : Bool :=
   match op, args with
@@ -94,9 +101,10 @@ def Body.scalarOK (b : Body) (out : Ty) (op : Scalar) (args : List Arg) : Bool :
     | .bool => decide (n ≤ 1)
     | .int false 64 => decide (n < 2^64)
     | .never | .int .. | .text | .named .. | .array .. | .slice _ | .view _ | .mut _ => false
-  | .add, [.temp a, .temp c] | .sub, [.temp a, .temp c] =>
-    out == .int false 64 && b.typeOf (temp a) == some out && b.typeOf (temp c) == some out
-  | .text, _ | .bits _, _ | .add, _ | .sub, _ => false
+  | .binary kind, [.temp a, .temp c] =>
+    out == kind.output && b.typeOf (temp a) == some (.int false 64) &&
+      b.typeOf (temp c) == some (.int false 64)
+  | .text, _ | .bits _, _ | .binary _, _ => false
 
 /-- Primitive signatures supported by the view fragment. -/
 def Body.intrinsicOK (b : Body) (out : Ty) (op : Intrinsic) (args : List Arg) : Bool :=

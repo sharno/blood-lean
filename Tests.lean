@@ -6,6 +6,7 @@ import Tests.CompilerTyping
 import Tests.CompilerSafety
 import Tests.CompilerPackages
 import Tests.CompilerIndices
+import Tests.CompilerMachine
 
 namespace Blood.Tests
 

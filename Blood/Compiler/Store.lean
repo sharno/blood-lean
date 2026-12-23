@@ -129,8 +129,8 @@ def Store.bits (s : Store α) (i : Nat) : Bool :=
 def Store.compute (s : Store α) (op : Scalar) (args : List Arg) : Bool :=
   match op, args with
   | .bits _, [] => true
-  | .add, [.temp x, .temp y] | .sub, [.temp x, .temp y] => Store.bits s x && Store.bits s y
-  | .bits _, _ | .text, _ | .add, _ | .sub, _ => false
+  | .binary _, [.temp x, .temp y] => Store.bits s x && Store.bits s y
+  | .bits _, _ | .text, _ | .binary _, _ => false
 
 /-- Slicing a borrowed string propagates its lender. Slicing owned text
 borrows the text's slot instead. -/

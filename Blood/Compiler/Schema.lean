@@ -128,16 +128,58 @@ inductive Arg where
   | site (use : Site)
 deriving DecidableEq
 
+/-- The effective integer overflow policy after instruction overrides. -/
+inductive Overflow where
+  /-- Reject arithmetic overflow and large shift counts. -/
+  | checked
+  /-- Reduce results modulo the word size and mask shift counts. -/
+  | wrap
+deriving DecidableEq
+
+/-- Binary operations taking two integer operands. -/
+inductive Binary where
+  /-- Sum. -/
+  | add
+  /-- Difference. -/
+  | sub
+  /-- Product. -/
+  | mul
+  /-- Quotient. -/
+  | div
+  /-- Remainder. -/
+  | rem
+  /-- Left shift. -/
+  | shl
+  /-- Unsigned right shift. -/
+  | shr
+  /-- Bitwise conjunction. -/
+  | bitAnd
+  /-- Bitwise disjunction. -/
+  | bitOr
+  /-- Bitwise exclusive or. -/
+  | bitXor
+  /-- Equal. -/
+  | eq
+  /-- Unequal. -/
+  | ne
+  /-- Less than. -/
+  | lt
+  /-- At most. -/
+  | le
+  /-- Greater than. -/
+  | gt
+  /-- At least. -/
+  | ge
+deriving DecidableEq
+
 /-- Bits-only operations in the exported fragment. -/
 inductive Scalar where
   /-- Literal bits, including the representation of unit. -/
   | bits (value : Nat)
   /-- A text constant with its bytes abstracted away. -/
   | text
-  /-- Integer addition. -/
-  | add
-  /-- Integer subtraction. -/
-  | sub
+  /-- Integer binary operation or comparison. -/
+  | binary (op : Binary)
 deriving DecidableEq
 
 /-- Primitive operations with ownership-relevant arguments. -/
@@ -174,7 +216,7 @@ inductive Op where
   /-- End the named local lifetimes. -/
   | scopeEnd (locals : List Nat)
   /-- Compute a scalar, possibly trapping on overflow. -/
-  | pure (dst : Nat) (scalar : Scalar) (args : List Arg) (traps : Bool)
+  | pure (dst : Nat) (scalar : Scalar) (args : List Arg) (overflow : Overflow)
   /-- Apply a primitive. -/
   | intrinsic (dst : Nat) (kind : Intrinsic) (args : List Arg)
   /-- Introduce a region. -/

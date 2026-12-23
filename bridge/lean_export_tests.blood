@@ -106,11 +106,30 @@ priv fn lean_op(c: CheckedBody, env: blood.Sigs, op: blood.cfg.Op) -> str {
             let kind = match scalar {
                 .Lit { bits } => "(.bits $bits)"
                 .Text { .. } => ".text"
-                .Binary { op: std.meta.BinOp.Add } => ".add"
-                .Binary { op: std.meta.BinOp.Sub } => ".sub"
-                .QuoteDef { .. } | .Const { .. } | .Unary { .. } | .Binary { .. } => ".unsupported"
+                .Binary { op: binary } => match binary {
+                    .Add => "(.binary .add)"
+                    .Sub => "(.binary .sub)"
+                    .Mul => "(.binary .mul)"
+                    .Div => "(.binary .div)"
+                    .Rem => "(.binary .rem)"
+                    .Shl => "(.binary .shl)"
+                    .Shr => "(.binary .shr)"
+                    .BitAnd => "(.binary .bitAnd)"
+                    .BitOr => "(.binary .bitOr)"
+                    .BitXor => "(.binary .bitXor)"
+                    .Eq => "(.binary .eq)"
+                    .Ne => "(.binary .ne)"
+                    .Lt => "(.binary .lt)"
+                    .Le => "(.binary .le)"
+                    .Gt => "(.binary .gt)"
+                    .Ge => "(.binary .ge)"
+                    .And | .Or => ".unsupported"
+                }
+                .QuoteDef { .. } | .Const { .. } | .Unary { .. } => ".unsupported"
             }
-            ".pure ${blood.Ordinal.index(dst)} $kind ${lean_list([lean_arg(c, a) for a in args])} $traps"
+            // A checked operation can occur inside a wrapping function.
+            let mode = if !traps && c.cfg.header.overflow is std.meta.OverflowMode.Wrap { ".wrap" } else { ".checked" }
+            ".pure ${blood.Ordinal.index(dst)} $kind ${lean_list([lean_arg(c, a) for a in args])} $mode"
         }
         .Call { .. } => ".unsupported"
         .Enter { arena } => ".enter ${blood.Ordinal.index(arena)}"
@@ -234,6 +253,12 @@ test "export checked graphs to Lean" {
         ("sliceLoan", "fn sliceLoan(xs: [view str], i: u64) -> view str { xs[i] }"),
         ("sliceRead", "fn sliceRead(xs: [u64], i: u64) -> u64 { xs[i] }"),
         ("sliceWrite", "fn sliceWrite(mut xs: [u64], i: u64) { xs[i] = 42u64 }"),
+        ("wrapped", "@overflow(wrap)\nfn wrapped(x: u64) -> u64 { x + 1u64 }"),
+        ("checkedAdd", "fn checkedAdd(x: u64) -> u64 { x + 1u64 }"),
+        ("quotient", "fn quotient(x: u64, y: u64) -> u64 { x / y }"),
+        ("maximum", "fn maximum(x: u64, y: u64) -> u64 { if x > y { x } else { y } }"),
+        ("drain", "fn drain(mut g: Game) { while g.score > 0u64 { g.score -= 1 } }"),
+        ("shifted", "fn shifted(x: u64, y: u64) -> u64 { (x << y) ^ x }"),
     ]
     for (name, src) in cases {
         let p = compile_probe_closed("$pre$src", ".$name")?

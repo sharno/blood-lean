@@ -132,7 +132,7 @@ case and a write on a disjoint branch.
 
 The [bridge](bridge/README.md) exports checked graphs from a pinned Blood
 compiler. [CompilerEffects](Tests/CompilerEffects.lean) checks the real read
-and change summaries on 22 example functions, including a swap of linear
+and change summaries on 28 example functions, including a swap of linear
 fields and a loop. It also tests deliberately altered claims.
 
 [Effects](Blood/Compiler/Effects.lean) scans every instruction, including
@@ -187,7 +187,7 @@ proves the following for every certified body.
   checks constructor arity and the type at each field ordinal.
 
 [CompilerSafety](Tests/CompilerSafety.lean) produces certificates for all
-22 fixtures by kernel reduction. It checks the actual identities after the
+28 fixtures by kernel reduction. It checks the actual identities after the
 linear swap, specializes the theorems to the loop and branch examples, and
 rejects mutations that leave registers empty, use a revoked loan or omit a
 possible return origin. [Package tests](Tests/CompilerPackages.lean) check
@@ -199,6 +199,36 @@ identities through each instruction, block prefix and graph arrival.
 on return. With input places as names, `Verified.once_per_place` proves
 each appears exactly once. Disjointness of the checked layout supplies
 uniqueness directly.
+
+## Concrete scalar execution
+
+[Values](Blood/Compiler/Values.lean) resolves a physical address from the
+current index registers. `address_type` proves that equal addresses have
+the same type whenever both projections resolve. A successful copy checks
+all bounds, preserves collection lengths and transfers exactly the selected
+bits. The payload model keeps fixed slice lengths and relies on the
+ownership pass to guard reads of empty slots.
+
+[Arithmetic](Blood/Compiler/Arithmetic.lean) models 16 unsigned binary
+operations with checked and wrapping arithmetic. A successful result fits
+its destination, including the Boolean encoding of comparisons.
+[Instructions](Blood/Compiler/Instructions.lean) derives a typed payload
+operation from each accepted scalar instruction and proves preservation
+for the entire memory.
+
+[`Machine.sound`](Blood/Compiler/Machine.lean) combines these proofs with
+the ownership certificate. For every `Verified` body passing `scalarBody`,
+every typed starting memory and every finite number of blocks, execution
+can continue, return a value of the declared type with restored storage,
+or trap. The machine follows the actual branch condition. Traps include
+out-of-bounds access, checked overflow, excessive shift counts, division
+by zero and explicit trap blocks. Missing operands and invalid Boolean
+encodings would get stuck and are ruled out by the theorem.
+
+[Machine tests](Tests/CompilerMachine.lean) run the exported loop, both
+arms of a comparison, checked and wrapping arithmetic, and indexed reads
+and writes. This concrete layer covers unit, Bool and u64 payloads. The
+ownership pass also handles the resource and loan graphs described above.
 
 ## Comparison with Blood
 

@@ -31,7 +31,9 @@ example : { pick with temps := [4, 2, 2, 2, 3] }.typed = false := by decide
 example : score.scalarOK (.int false 64) (.bits (2^64 - 1)) [] = true := by decide
 example : score.scalarOK (.int false 64) (.bits (2^64)) [] = false := by decide
 example : score.scalarOK .bool (.bits 2) [] = false := by decide
-example : score.scalarOK (.int false 64) .add [.temp 0] = false := by decide
-example : score.scalarOK (.int false 64) .add [.temp 0, .temp 1] = true := by decide
+example : score.scalarOK (.int false 64) (.binary .add) [.temp 0] = false := by decide
+example : score.scalarOK (.int false 64) (.binary .add) [.temp 0, .temp 1] = true := by decide
+example : score.scalarOK .bool (.binary .lt) [.temp 0, .temp 1] = true := by decide
+example : score.scalarOK (.int false 64) (.binary .lt) [.temp 0, .temp 1] = false := by decide
 
 end Blood.Compiler.Tests
