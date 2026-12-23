@@ -1,0 +1,16 @@
+name = "blood-lean"
+version = "0.1.0"
+defaultTargets = ["Blood"]
+testDriver = "Tests"
+builtinLint = true
+
+[leanOptions]
+autoImplicit = false
+warningAsError = true
+linter.all = true
+
+[[lean_lib]]
+name = "Blood"
+
+[[lean_lib]]
+name = "Tests"
