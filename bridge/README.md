@@ -188,6 +188,8 @@ archive of the revision above and run
 cmp bridge/upstream/LICENSE "$work/LICENSE"
 cmp bridge/upstream/witness.blood "$work/compiler/prove/witness.blood"
 cmp bridge/upstream/kernel.blood "$work/compiler/prove/kernel.blood"
+cmp bridge/upstream/place_overlap.blood "$work/compiler/ir/place_overlap.blood"
+sed -n '1,21p' "$work/compiler/ir/facts.blood" | cmp bridge/upstream/path_step.blood -
 sed -n '382,400p' "$work/compiler/prove/kernel/propagate.blood" | cmp bridge/upstream/signed_mul_span.blood -
 cmp bridge/upstream/grammar.blood "$work/compiler/syntax/parse/expr/grammar.blood"
 (cd "$work" && blood test compiler/prove/witness_tests.blood --engine native)

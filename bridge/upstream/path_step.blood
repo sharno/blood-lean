@@ -1,0 +1,21 @@
+namespace blood;
+
+/// A caller-visible may-path; Element denotes any index, never a callee-private Core node id.
+/// Deref reaches through a view or mut field (stored views); emission arrives with its first user.
+@derive(Ord, bind.Pack, Copy)
+pub enum PathStep { Field { index: u32 }, VariantField { variant: u32, index: u32 }, Element, Deref, UnionField { index: u32 } }
+
+impl std.Eq for PathStep {
+    @inline(always)
+    fn eq(a: PathStep, b: PathStep) -> bool {
+        let ta: u8 = match a { .Field { .. } => 0u8, .VariantField { .. } => 1u8, .Element => 2u8, .Deref => 3u8, .UnionField { .. } => 4u8 }
+        let tb: u8 = match b { .Field { .. } => 0u8, .VariantField { .. } => 1u8, .Element => 2u8, .Deref => 3u8, .UnionField { .. } => 4u8 }
+        if ta != tb { return false }
+        match a {
+            .Field { index: x } => if b is .Field { index: y } { x == y } else { false }
+            .VariantField { variant: vx, index: ix } => if b is .VariantField { variant: vy, index: iy } { vx == vy && ix == iy } else { false }
+            .Element | .Deref => true
+            .UnionField { index: x } => if b is .UnionField { index: y } { x == y } else { false }
+        }
+    }
+}

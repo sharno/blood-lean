@@ -493,6 +493,30 @@ name the same element. `overlapping_reads` proves that every access to the
 parent must then be a read. [Tests](Tests/CompilerIndices.lean) reject
 overlapping mutable slots and missing index operands.
 
+### Place overlap and hole identity
+
+The [shared rule](Blood/Compiler/Overlap/Specification.lean) distinguishes
+equality, strict prefixes, distinct structural fields and an unknown
+overlap. Only the first difference can prove separation. For example,
+different union members cannot be separated by looking at later fields.
+[`cfgAlias_iff`](Blood/Compiler/Overlap/Typed.lean) proves that for two
+places with a common checked type table, the rule exactly recovers
+the slot verifier's `Separate` criterion. Without the typing premise,
+different projection kinds can give [a counterexample](Tests/Overlap.lean).
+`alias_read_only` proves that a possible overlap between two distinct
+slots of a verified graph makes every access to the parameter a read.
+
+[`chain_alias`](Blood/Compiler/Overlap/Projection.lean) allows arbitrary
+renaming of CFG index registers into BIR registers. A hole retains
+the register. [`chain_holes`](Blood/Compiler/Overlap/Projection.lean)
+proves equality of hole lists is equivalent to equality of CFG paths
+under an injective renaming. Both results assume corresponding
+projections, including representable field numbers. They concern
+logical places, without assuming arbitrary dereferences are disjoint.
+[`PlaceSource`](Tests/PlaceSource.lean) locates and parses the 12 helpers in
+the complete [compiler module](bridge/upstream/place_overlap.blood)
+and reads the [custom equality method](bridge/upstream/path_step.blood).
+
 [Control](Blood/Compiler/Control.lean) translates each raw block to an
 instruction phase and a transfer phase. `Routed.simulate` replays each
 execution of the original block table in that graph. `Routed.progress` and

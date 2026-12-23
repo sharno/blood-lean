@@ -8,6 +8,12 @@ namespace Blood.Surface
 private abbrev Tokens := List Token
 private abbrev Parser (α : Type) := Tokens → Option (α × Tokens)
 
+-- A period cannot occur in an identifier token. Keeping the full path
+-- in the type name distinguishes blood.cfg.Step from blood.PathStep.
+private def typeName (name : String) : Parser String
+  | .punct '.' :: .word field :: rest => typeName (name ++ "." ++ field) rest
+  | rest => some (name, rest)
+
 private def ty : Nat → Parser Ty
   | 0, _ => none
   | n+1, .punct '(' :: rest => do
@@ -17,10 +23,12 @@ private def ty : Nat → Parser Ty
   | n+1, .punct '[' :: rest => do
     let (elem, .punct ']' :: tail) ← ty n rest | none
     return (.slice elem, tail)
-  | n+1, .word name :: .op .lt :: rest => do
-    let (arg, .op .gt :: tail) ← ty n rest | none
-    return (.app name arg, tail)
-  | _+1, .word name :: rest => some (.named name, rest)
+  | n+1, .word first :: more => do
+    let (name, rest) ← typeName first more
+    if let .op .lt :: input := rest then
+      let (arg, .op .gt :: tail) ← ty n input | none
+      return (.app name arg, tail)
+    return (.named name, rest)
   | _+1, _ => none
 
 private def annotation (input : Tokens) : Option (Option Ty × Tokens) := do
@@ -138,6 +146,16 @@ private def primary (sub : Rules) (pos : Position) : Parser Expr
   | .number literal :: rest => some (.number literal, rest)
   | _ => none
 
+-- After an `is` test, an explicit field binding belongs to the
+-- pattern. The following brace begins the body of the conditional.
+private def patternAfterIs (sub : Rules) (pos : Position) : Parser Expr := fun input => do
+  let (tag, rest) ← sub.expr pos Op.bitOr.level input
+  match pos, rest with
+  | .condition, .punct '{' :: fields@(.word _ :: .punct ':' :: _) => do
+    let (items, tail) ← separated (component sub) '}' 64 fields
+    return (.record tag (← fieldList items), tail)
+  | _, _ => return (tag, rest)
+
 private def binary (sub : Rules) (pos : Position) (floor : Nat) : Nat → Expr → Parser Expr
   | 0, _, _ => none
   | n+1, lhs, input => do
@@ -145,7 +163,7 @@ private def binary (sub : Rules) (pos : Position) (floor : Nat) : Nat → Expr �
     -- can itself contain alternatives separated by a single pipe.
     if let .word "is" :: rest := input then
       if floor ≤ 3 then
-        let (pattern, more) ← sub.expr pos Op.bitOr.level rest
+        let (pattern, more) ← patternAfterIs sub pos rest
         return ← binary sub pos floor n (.isTag lhs pattern) more
       return (lhs, input)
     if let .op op :: rest := input then
@@ -184,6 +202,7 @@ private def continueBlock (sub : Rules) (first : Expr) : Parser Expr
     | _ => return (.sequence first tail, more)
 
 private def statements (sub : Rules) : Parser Expr
+  | .word "continue" :: .punct '}' :: rest => some (.next, rest)
   | .word "while" :: rest => do
     let (test, .punct '{' :: inside) ← sub.expr .condition 0 rest | none
     let (body, after) ← sub.block inside
@@ -295,6 +314,11 @@ def parseImpl (text : String) (depth : Nat := 64) : Option (String × String × 
 def parseExpr (text : String) (depth : Nat := 64) : Option Expr := do
   let (e, []) ← (rules depth).expr .value 0 (← lex text) | none
   return e
+
+/-- Check an individual method, excluding any separate attributes. -/
+def parseMethod (text : String) (depth : Nat := 64) : Option Function := do
+  let (decl, []) ← withVisibility (rules depth) .method (← lex text) | none
+  return decl
 
 /-- Parse one full declaration without trailing tokens. -/
 def parse (text : String) (depth : Nat := 64) : Option Function := do

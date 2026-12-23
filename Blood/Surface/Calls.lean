@@ -6,7 +6,7 @@ mutual
 /-- Functions named in an expression. Method calls have primitive
 semantics here, but their receiver and arguments can still call helpers. -/
 def Expr.calls : Expr → List String
-  | .var .. | .number .. | .specialize .. | .implicitTag .. | .skip => []
+  | .var .. | .number .. | .specialize .. | .implicitTag .. | .skip | .next => []
   | .field e _ | .unary _ e | .isTag e _ | .assign _ e | .leave e => e.calls
   | .vector args => args.calls
   | .index a b | .pair a b | .binary _ a b | .bind _ _ a b | .sequence a b

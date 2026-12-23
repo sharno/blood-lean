@@ -24,3 +24,5 @@ import Blood.Prove.Blocks.Checked
 import Blood.Prove.Blocks.Unique
 import Blood.Prove.Blocks.Traversal
 import Blood.Surface.Locations
+import Blood.Compiler.Overlap.Typed
+import Blood.Compiler.Overlap.Projection

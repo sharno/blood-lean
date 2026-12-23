@@ -127,6 +127,8 @@ inductive Expr where
   | assign (name : String) (value : Expr)
   /-- Return immediately from the surrounding procedure. -/
   | leave (value : Expr)
+  /-- Skip the rest of this iteration. -/
+  | next
   /-- Execute an effect and continue in the same scope. -/
   | sequence (first rest : Expr)
   /-- A half-open range with both bounds evaluated before the body. -/
