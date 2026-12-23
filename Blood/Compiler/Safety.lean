@@ -1,0 +1,146 @@
+import Blood.Compiler.Check
+
+namespace Blood.Compiler
+
+variable {α : Type} {b : Body} {st out : Store α} {labels : Place → α}
+  {i t : Nat} {block : Block}
+
+@[simp] theorem start_erase (b : Body) (labels : Place → α) :
+    Store.erase (b.start labels) = b.input := by
+  simp [Body.input, Body.start, Store.erase, Function.comp_def, Cell.erase]
+  intro p _
+  cases b.typeOf p with
+  | none => rfl
+  | some ty => cases ty <;> rfl
+
+@[simp] theorem restored_erase (b : Body) (s : Store α) :
+    b.restored (Store.erase s) = b.restored s := by
+  simp only [Body.restored, lookup_erase, Option.map_map]
+  have eq (v : Cell α) : v.erase.erase = v.erase := by cases v <;> rfl
+  have comp : Cell.erase ∘ (Cell.erase (α := α)) = Cell.erase := funext eq
+  simp [comp, Store.erase, Function.comp_def, List.all_map]
+
+/-- A block runs on runtime owners exactly when it runs on their abstract
+slots, and the two evaluations agree about outstanding exit obligations. -/
+theorem erasure (b : Body) :
+    Graph.Erasure (runBlock (α := α)) runBlock b.restored b.restored Store.erase :=
+  ⟨runBlock_erase, restored_erase b⟩
+
+/-- The executable origin test implies the logical relation to actual storage. -/
+theorem source_covers {claim : Source} {lender : Lender}
+    (ok : claim.matchesLoan lender = true) : claim.covers lender := by
+  cases claim <;> cases lender <;>
+    simp [Source.covers, Source.matchesLoan, Option.any_eq_true] at ok ⊢
+  · obtain ⟨root, a, ha, d, hd, pre⟩ := ok
+    exact ⟨root, a, ha, d, hd, pre⟩
+  · exact ⟨ok.1.1, ok.1.2, ok.2⟩
+
+/-- A runtime lender is either present in restored caller storage or a
+borrow forwarded from an input handle. No callee temporary qualifies. -/
+inductive Survives (b : Body) (s : Store α) : Lender → Prop where
+  /-- A direct borrow still has a readable place. -/
+  | storage {p v} : p ∈ b.parameters → Store.fetch p s = some v → Survives b s (.storage p)
+  /-- The input itself supplied this handle. -/
+  | held {p} : p ∈ b.parameters → b.input.lookup p = some (.loan (.held p)) → Survives b s (.held p)
+
+private theorem survives_of_check {l : Lender} (h : b.survives (Store.erase st) l = true) :
+    Survives b st l := by
+  cases l with
+  | storage p =>
+    simp [Body.survives, fetch_erase, Option.isSome_iff_exists] at h
+    obtain ⟨mem, _, got⟩ := h
+    exact .storage mem got
+  | held p =>
+    simp [Body.survives] at h
+    exact .held h.1 h.2
+
+/-- The successful root slot of the compiler's reported result includes
+a shared origin covering the actual loan. -/
+def Reports (b : Body) (l : Lender) : Prop :=
+  ∃ rows, b.origins[0]? = some rows ∧ ∃ row ∈ rows,
+    row.output = [] ∧ row.kind = .view ∧ ∃ src ∈ row.sources, src.covers l
+
+private theorem reports_of_check {l : Lender} (h : b.listed l = true) : Reports b l := by
+  simp only [Body.listed, Option.any_eq_true, List.any_eq_true, Bool.and_eq_true,
+    List.isEmpty_iff, beq_iff_eq] at h
+  obtain ⟨rows, found, row, mem, ⟨root, shared⟩, claim, listed, covered⟩ := h
+  exact ⟨rows, found, row, mem, root, shared, claim, listed, source_covers covered⟩
+
+namespace Verified
+
+/-- Use the checked raw ordinals for this certificate. -/
+def graph (v : Verified b) : Routed := ⟨b, v.routed⟩
+
+private theorem validated (v : Verified b) (labels : Place → α) :
+    Graph.validate v.graph.code runBlock b.restored v.cert (v.graph.first v.graph.entry)
+      (Store.erase (b.start labels)) = true := by
+  rw [start_erase]
+  exact v.closed
+
+/-- A reachable raw block cannot fail on a missing value, move from a hole,
+overwrite an owner or use a revoked loan. Branches may go around a loop any
+number of times. The resource identities need not be known to the checker. -/
+theorem progress (v : Verified b)
+    (ran : Arrives b runBlock (b.start labels) i st) :
+    ∃ blk next, b.blocks[i]? = some blk ∧ runBlock blk st = some next :=
+  Routed.progress (p := v.graph) (erasure b) (v.validated labels) ran
+
+/-- Decompose a successful block at any instruction boundary. In particular
+the result covers temporary holes inside a block as well as at CFG labels. -/
+theorem instruction (v : Verified b)
+    (ran : Arrives b runBlock (b.start labels) i st)
+    (found : b.blocks[i]? = some block) {pre post : List Op} {op : Op}
+    (atOp : block.ops = pre ++ op :: post) :
+    ∃ mid next, sequence pre st = some mid ∧ execute op mid = some next := by
+  obtain ⟨blk, next, link, ranBlock⟩ := v.progress ran
+  have eq := Option.some.inj (link.symm.trans found)
+  subst blk
+  have seq := (Option.filter_eq_some_iff.mp ranBlock).1
+  simp only [atOp, sequence, List.foldlM_append, List.foldlM_cons] at seq
+  obtain ⟨mid, before, rest⟩ := Option.bind_eq_some_iff.mp seq
+  obtain ⟨after, step, _⟩ := Option.bind_eq_some_iff.mp rest
+  exact ⟨mid, after, before, step⟩
+
+/-- Every normal return restores the parameters and leaves no temporary owner. -/
+theorem clean (v : Verified b)
+    (ran : Arrives b runBlock (b.start labels) i st)
+    (found : b.blocks[i]? = some block) (step : runBlock block st = some out)
+    (returned : block.term = .ret t) :
+    b.restored out = true :=
+  Routed.clean (p := v.graph) (erasure b) (v.validated labels) ran found step (.inl ⟨t, returned⟩)
+
+private theorem checked_output (v : Verified b)
+    (ran : Arrives b runBlock (b.start labels) i st)
+    (found : b.blocks[i]? = some block) (step : runBlock block st = some out) :
+    b.outputOK block.term (Store.erase out) = true := by
+  obtain ⟨ix, rfl, prev⟩ := Routed.simulate (p := v.graph) ran
+  have h : b.blocks.get ix = block :=
+    Option.some.inj ((List.getElem?_eq_getElem ix.isLt).symm.trans found)
+  subst block
+  have last := Graph.Reach.more prev (.act (v.graph.code_first ix) step)
+  have member := Graph.preservation (erasure b) (v.validated labels) last
+  have checked := v.outputs
+  simp only [Routed.checkOutputs, List.all_eq_true] at checked
+  exact checked ix (List.mem_finRange ix) _ member
+
+/-- A view return actually supplies a loan. Its lender survives the callee
+and its source is covered by the exported origin table. -/
+theorem view (v : Verified b)
+    (ran : Arrives b runBlock (b.start labels) i st)
+    (found : b.blocks[i]? = some block) (step : runBlock block st = some out)
+    (returned : block.term = .ret t)
+    {elem : Nat} (result : b.types[b.result]? = some (.view elem)) :
+    ∃ l, Store.fetch (temp t) out = some (.loan l) ∧ Survives b out l ∧ Reports b l := by
+  have checked := v.checked_output ran found step
+  simp only [Body.outputOK, returned, result, fetch_erase] at checked
+  cases hit : Store.fetch (temp t) out with
+  | none => simp [hit] at checked
+  | some value =>
+    cases value with
+    | hole | owner | bits => simp [hit, Cell.erase, Ty.bits] at checked
+    | loan l =>
+      simp [hit, Cell.erase] at checked
+      exact ⟨l, rfl, survives_of_check checked.2, reports_of_check checked.1⟩
+
+end Verified
+end Blood.Compiler

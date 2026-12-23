@@ -1,2 +1,2 @@
 import Blood.LiveGraph
-import Blood.Compiler.Typing
+import Blood.Compiler.Safety

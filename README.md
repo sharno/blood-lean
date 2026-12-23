@@ -154,6 +154,32 @@ particular, `typed_return` guarantees that every return names a register
 with the function's declared result type. A well-typed register can still
 be empty. [These tests](Tests/CompilerTyping.lean) separate the two checks.
 
+[Store](Blood/Compiler/Store.lean) gives individual register operations
+an ownership semantics. It tracks empty slots, scalars, resource identities
+and the actual lender of each loan. Writes revoke all direct loans of the
+target. Forwarding an incoming handle is different from borrowing its slot.
+[Erasure](Blood/Compiler/Erasure.lean) proves that forgetting owner identities
+preserves both success and stuckness through every instruction.
+
+[Check](Blood/Compiler/Check.lean) combines the type and effect checks with
+a certificate for reachable stores. [Safety](Blood/Compiler/Safety.lean)
+proves three consequences for every certified body.
+
+- `Verified.instruction` gives an executable next step anywhere in a
+  reachable block, including inside the interval between a move and a fill.
+- `Verified.clean` restores the caller's slots on a normal return. This
+  fragment allows returning scalars and views, so no owner may remain in a
+  temporary.
+- `Verified.view` gives a surviving lender for a returned view and a matching
+  shared root entry in the exported result origins. A storage claim can
+  cover a larger record. A forwarded claim must name the exact input handle.
+
+[CompilerSafety](Tests/CompilerSafety.lean) produces certificates for all
+12 fixtures by kernel reduction. It checks the actual identities after the
+linear swap, specializes the theorems to the loop and branch examples, and
+rejects mutations that leave registers empty, use a revoked loan or omit a
+possible return origin.
+
 ## Comparison with Blood
 
 The Lean checker accepts a temporary move of `p.a` while a helper's returned
@@ -184,6 +210,13 @@ claims list exact parameter paths and may include extra alternatives. Write
 claims may also cover whole ancestors. The compiler bridge separately checks
 a projection of actual graphs. Blood's inference algorithm remains outside
 the proof.
+
+The exported ownership semantics explores both outcomes of a branch and
+abstracts scalar data, arithmetic traps and text contents. It requires a
+fixed set of disjoint direct slots. The checker accepts only a subset of the
+schema. It currently rejects general calls, explicit failures, indirect
+storage, region operations and owned return values. The emitter and
+extractor remain in the [trust boundary](bridge/README.md#trust-boundary).
 
 View functions share an arity, only borrow and forward, and return one view.
 The caller has one record with distinct top-level bindings and no aliasing

@@ -3,6 +3,7 @@ import Tests.Cycles
 import Tests.LiveGraph
 import Tests.CompilerEffects
 import Tests.CompilerTyping
+import Tests.CompilerSafety
 
 namespace Blood.Tests
 
