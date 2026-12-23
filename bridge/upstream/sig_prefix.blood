@@ -1,0 +1,15 @@
+/// Whether published source `pub_src` conservatively covers `sig_src` (whose parameter path is
+/// `sig_path`): a shorter prefix covers every extension, and `Storage` also covers `Held`.
+priv fn sg_steps_prefix(a: Vec<blood.PathStep>, b: Vec<blood.PathStep>) -> bool {
+    if a.len() > b.len() { return false }
+    for i in 0..a.len() { if !a[i].eq(b[i]) { return false } }
+    true
+}
+
+priv fn sg_source_covers(pub_src: blood.OriginSource, sig_src: blood.OriginSource, sig_path: blood.ParamPath) -> bool {
+    match pub_src {
+        blood.OriginSource.Storage { input, steps } => input == sig_path.input && sg_steps_prefix(steps, sig_path.steps)
+        blood.OriginSource.Held { input, steps } => sig_src is blood.OriginSource.Held && input == sig_path.input && sg_steps_prefix(steps, sig_path.steps)
+        _ => pub_src == sig_src
+    }
+}

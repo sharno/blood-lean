@@ -103,6 +103,8 @@ def Binary.erase {a b c : Kind} : Binary a b c → Expr → Expr → Expr
 /-- No pattern operation is assumed. -/
 abbrev language : Language where
   Kind := Kind
+  Call := fun _ _ => Empty
+  name := Empty.elim
   spell := spell
   truth := .bool
   size := .size
@@ -122,6 +124,7 @@ abbrev Alias := List Key → List Key → Option Bool
 short circuiting, using the shared interpreter. -/
 abbrev meaning (check : Alias) : Meaning language where
   Value := Value
+  invoke := Empty.elim
   test := id
   boolean := id
   index := id

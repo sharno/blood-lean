@@ -8,17 +8,19 @@ semantics here, but their receiver and arguments can still call helpers. -/
 def Expr.calls : Expr → List String
   | .var .. | .number .. | .specialize .. | .implicitTag .. | .skip | .next => []
   | .field e _ | .unary _ e | .isTag e _ | .assign _ e | .leave e | .discardOrBreak e => e.calls
-  | .typeArgs e _ | .byMut e => e.calls
+  | .unitValue => []
+  | .typeArgs e _ | .byMut e | .byMove e | .breakWith e | .forever e => e.calls
   | .vector args => args.calls
   | .index a b | .pair a b | .binary _ a b | .bind _ _ a b | .sequence a b
+  | .orAssert a b | .requires a b | .loopElse a b
   | .comprehension _ a b | .whileLoop a b | .store a b | .forEach _ a b =>
     a.calls ++ b.calls
   | .call f args => match f with
-    | .var name => name :: args.calls
+    | .var name | .typeArgs (.var name) _ => name :: args.calls
     | _ => f.calls ++ args.calls
   | .record head fields => head.calls ++ fields.calls
   | .branch test yes no | .early test yes no | .unpack _ test yes no
-  | .destructure _ test yes no | .rangeLoop _ test yes no =>
+  | .destructure _ test yes no | .rangeLoop _ _ test yes no =>
     test.calls ++ yes.calls ++ no.calls
   | .casesOf subject arms => subject.calls ++ arms.calls
 

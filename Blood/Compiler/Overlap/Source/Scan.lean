@@ -35,7 +35,7 @@ def referenceEnd : Term (outer .keys) .verdict :=
 /-- The complete reference routine. -/
 def reference : Routine (pair (.slice .keys)) .verdict :=
   ⟨.pub, "steps_overlap", .bind "n" .infer (limit .keys) <|
-    .range "k" (.lit .zero) (read "n") referenceVisit (.value referenceEnd)⟩
+    .range "k" .infer (.lit .zero) (read "n") referenceVisit (.value referenceEnd)⟩
 
 /-- The wrapper uses the returned tag. -/
 def referenceAlias : Routine (pair (.slice .keys)) .bool :=
@@ -58,7 +58,7 @@ def scan (s : Side) : Routine (pair (.slice (.raw s))) .bool :=
     | .cfg => "cfg_steps_alias"
     | .bir => "bir_steps_alias"
   ⟨.pub, name, .bind "n" .infer (limit (.raw s)) <|
-    .range "k" (.lit .zero) (read "n") (rawVisit s)
+    .range "k" .infer (.lit .zero) (read "n") (rawVisit s)
       (.value (.lit (.truth true)))⟩
 
 /-- Check the roots before borrowing the projection vectors. -/

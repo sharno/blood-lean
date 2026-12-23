@@ -12,6 +12,7 @@ def Term.erase {Γ : L.Scope} {k : L.Kind} : Term L Γ k → Surface.Expr
   | .lit v => L.constant v
   | .one op x => L.unary op x.erase
   | .two op x y => L.binary op x.erase y.erase
+  | .call f args => .call (.var (L.name f)) args.erase
   | .both a b => .binary .and a.erase b.erase
   | .either a b => .binary .or a.erase b.erase
   | .choose test yes no => .branch test.erase yes.erase no.erase
@@ -25,6 +26,11 @@ def Term.erase {Γ : L.Scope} {k : L.Kind} : Term L Γ k → Surface.Expr
 def Choices.erase {Γ : L.Scope} {k t : L.Kind} : Choices L Γ k t → Surface.Arms
   | .nil => .nil
   | .cons p body rest => .cons (L.pattern p) body.erase rest.erase
+
+/-- Preserve argument order in the rendered call. -/
+def Actuals.erase {Γ Δ : L.Scope} : Actuals L Γ Δ → Surface.Args
+  | .nil => .nil
+  | .cons arg rest => .cons arg.erase rest.erase
 end
 
 mutual
@@ -36,6 +42,7 @@ def Term.eval (M : Meaning L) : {Γ : L.Scope} → {k : L.Kind} →
   | _, _, .lit v, _ => some (M.constant v)
   | _, _, .one op x, env => do M.unary op (← x.eval M env)
   | _, _, .two op x y, env => do M.binary op (← x.eval M env) (← y.eval M env)
+  | _, _, .call f args, env => do M.invoke f (← args.eval M env)
   | _, _, .both x y, env => do
     let left ← x.eval M env
     if M.test left then y.eval M env else return left
@@ -62,6 +69,14 @@ def Choices.eval (M : Meaning L) : {Γ : L.Scope} → {k t : L.Kind} →
     match M.select p value with
     | some args => body.eval M (prepend args env)
     | none => rest.eval M value env
+
+/-- Failure in any operand prevents entry into the callee. -/
+def Actuals.eval (M : Meaning L) : {Γ Δ : L.Scope} →
+    Actuals L Γ Δ → M.Env Γ → Option (M.Env Δ)
+  | _, _, .nil, _ => some ()
+  | _, _, .cons arg rest, env => do
+    let x ← arg.eval M env
+    return (x, ← rest.eval M env)
 end
 
 end Blood.Prove.Source.Typed

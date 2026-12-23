@@ -114,6 +114,8 @@ def Binary.erase {a b c : Kind} : Binary a b c → Expr → Expr → Expr
 /-- Typed, read-only vocabulary of expressions. -/
 abbrev language : Language where
   Kind := Kind
+  Call := fun _ _ => Empty
+  name := Empty.elim
   spell := spell
   truth := .bool
   size := .size

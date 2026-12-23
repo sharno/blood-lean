@@ -21,6 +21,7 @@ def update {a b : Kind} : Target a b → Value a → Nat → Value b → Option 
 primitive. Every arithmetic operation can fail on overflow. -/
 abbrev semantics : Mutable effects where
   Value := Value
+  invoke := Empty.elim
   test := id
   boolean := id
   index := id

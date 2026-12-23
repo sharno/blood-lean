@@ -25,6 +25,10 @@ structure Language where
   Unary : Kind → Kind → Type
   /-- Two inputs, evaluated left to right. -/
   Binary : Kind → Kind → Kind → Type
+  /-- First-order functions with explicit formal and result types. -/
+  Call : List (String × Kind) → Kind → Type
+  /-- Callee name in the module. -/
+  name : {args : List (String × Kind)} → {k : Kind} → Call args k → String
   /-- Ordered patterns, indexed by subject and introduced bindings. -/
   Pattern : Kind → List (String × Kind) → Type
   /-- Literal, enum member or other constant. -/
@@ -58,6 +62,9 @@ structure Meaning (L : Language) where
   unary : {a b : L.Kind} → L.Unary a b → Value a → Option (Value b)
   /-- Include partial indexing, binary calls and arithmetic. -/
   binary : {a b c : L.Kind} → L.Binary a b c → Value a → Value b → Option (Value c)
+  /-- A typed call receives the entire argument environment. -/
+  invoke : {args : L.Scope} → {k : L.Kind} → L.Call args k →
+    Environment Value args → Option (Value k)
   /-- Match a pattern and return its bindings in lexical order. -/
   select : {k : L.Kind} → {Δ : L.Scope} → L.Pattern k Δ → Value k → Option (Environment Value Δ)
 
@@ -98,6 +105,8 @@ inductive Term (L : Language) : L.Scope → L.Kind → Type where
   | one {Γ a b} (op : L.Unary a b) (x : Term L Γ a) : Term L Γ b
   /-- Apply a strict binary primitive. -/
   | two {Γ a b c} (op : L.Binary a b c) (x : Term L Γ a) (y : Term L Γ b) : Term L Γ c
+  /-- All formal arguments have exactly one well-typed actual. -/
+  | call {Γ Δ k} (f : L.Call Δ k) (args : Actuals L Γ Δ) : Term L Γ k
   /-- Evaluate the second operand only if the first one holds. -/
   | both {Γ} (x y : Term L Γ L.truth) : Term L Γ L.truth
   /-- Evaluate the second operand only if the first one fails. -/
@@ -122,6 +131,14 @@ inductive Choices (L : Language) : L.Scope → L.Kind → L.Kind → Type where
   /-- Try one pattern, then fall through to the rest on mismatch. -/
   | cons {Γ k t Δ} (p : L.Pattern k Δ) (body : Term L (Δ ++ Γ) t)
       (rest : Choices L Γ k t) : Choices L Γ k t
+
+/-- Actual operands of a call evaluated in the same caller scope. -/
+inductive Actuals (L : Language) : L.Scope → L.Scope → Type where
+  /-- End of the argument list. -/
+  | nil {Γ} : Actuals L Γ []
+  /-- Supply the first formal, then the remaining ones. -/
+  | cons {Γ name k Δ} (arg : Term L Γ k) (rest : Actuals L Γ Δ) :
+      Actuals L Γ ((name, k) :: Δ)
 end
 
 variable {Γ : L.Scope} {k t : L.Kind}

@@ -76,6 +76,8 @@ def Pattern.erase {k : Kind} {Δ : List (String × Kind)} : Pattern k Δ → Exp
 /-- Common expression vocabulary. -/
 abbrev language : Language where
   Kind := Kind
+  Call := fun _ _ => Empty
+  name := Empty.elim
   spell := spell
   truth := .bool
   size := .size

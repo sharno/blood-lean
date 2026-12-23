@@ -73,6 +73,7 @@ theorem iterate_shift {α : Type} (step : Nat → Option (Iteration α)) (offset
       | leave => rfl
       | next => exact ih (start + 1)
 
+mutual
 /-- Read-only function bodies with nested loops and local bindings.
 There is no constructor for continuing outside a loop. -/
 inductive Block (L : Language) (r : L.Kind) : L.Scope → Context → Type where
@@ -80,6 +81,13 @@ inductive Block (L : Language) (r : L.Kind) : L.Scope → Context → Type where
   | value {Γ} (x : Term L Γ r) : Block L r Γ .function
   /-- Explicit return from an iteration. -/
   | leave {Γ} (x : Term L Γ r) : Block L r Γ .iteration
+  /-- Unit-valued arm at the end of an iteration. -/
+  | unit {Γ} : Block L r Γ .iteration
+  /-- A final conditional exits on success, then falls through to the
+  next iteration on failure. -/
+  | returnIf {Γ} (test : Term L Γ L.truth) (result : Term L Γ r) : Block L r Γ .iteration
+  /-- A match whose branches can exit the surrounding function. -/
+  | matchOn {Γ c k} (x : Term L Γ k) (branches : Dispatch L r Γ k c) : Block L r Γ c
   /-- Continue this loop. -/
   | next {Γ} : Block L r Γ .iteration
   /-- Conditional continuation and remaining statements. -/
@@ -92,22 +100,45 @@ inductive Block (L : Language) (r : L.Kind) : L.Scope → Context → Type where
   | bind {Γ c k} (name : String) (note : Annotation) (x : Term L Γ k)
       (tail : Block L r ((name, k) :: Γ) c) : Block L r Γ c
   /-- Half-open range. Both bounds are evaluated before introducing the index. -/
-  | range {Γ c} (name : String) (lo hi : Term L Γ L.size)
+  | range {Γ c} (name : String) (note : Annotation) (lo hi : Term L Γ L.size)
       (step : Block L r ((name, L.size) :: Γ) .iteration)
       (tail : Block L r Γ c) : Block L r Γ c
 
+/-- Ordered alternatives retain the result type and enclosing loop context. -/
+inductive Dispatch (L : Language) (r : L.Kind) : L.Scope → L.Kind → Context → Type where
+  /-- Exhaustion is a failed evaluation. -/
+  | nil {Γ k c} : Dispatch L r Γ k c
+  /-- A successful arm gets its own lexically scoped bindings. -/
+  | cons {Γ k c Δ} (pattern : L.Pattern k Δ) (body : Block L r (Δ ++ Γ) c)
+      (rest : Dispatch L r Γ k c) : Dispatch L r Γ k c
+end
+
 variable {L : Language} {r : L.Kind}
+
+mutual
 
 /-- Print structured commands into the parser's tree, keeping early exits. -/
 def Block.erase {Γ : L.Scope} {c : Context} : Block L r Γ c → Surface.Expr
   | .value x => x.erase
   | .leave x => .leave x.erase
+  | .unit => .unitValue
+  | .returnIf test result => .branch test.erase (.leave result.erase) .skip
+  | .matchOn x branches => .casesOf x.erase branches.erase
   | .next => .next
   | .skipWhen test tail => .sequence (.branch test.erase .next .skip) tail.erase
   | .early test result tail => .early test.erase result.erase tail.erase
-  | @bind _ _ _ _ k name note x tail => .bind name (note.apply (L.spell k)) x.erase tail.erase
-  | .range name lo hi step tail =>
-    .sequence (.rangeLoop name lo.erase hi.erase step.erase) tail.erase
+  | @Block.bind _ _ _ _ k name note x tail => .bind name (note.apply (L.spell k)) x.erase tail.erase
+  | .range name note lo hi step tail =>
+    .sequence (.rangeLoop name (note.apply (L.spell L.size)) lo.erase hi.erase step.erase) tail.erase
+
+/-- Retain every arm, including explicit returns. -/
+def Dispatch.erase {Γ : L.Scope} {k : L.Kind} {c : Context} :
+    Dispatch L r Γ k c → Surface.Arms
+  | .nil => .nil
+  | .cons p body rest => .cons (L.pattern p) body.erase rest.erase
+end
+
+mutual
 
 /-- The continuation follows a loop only if every iteration continued.
 A failed operand or return never falls through to the continuation. -/
@@ -115,6 +146,11 @@ def Block.run (M : Meaning L) {Γ : L.Scope} {c : Context} :
     Block L r Γ c → M.Env Γ → Option (c.Output (M.Value r))
   | .value x, env => x.eval M env
   | .leave x, env => do return .leave (← x.eval M env)
+  | .unit, _ => some .next
+  | .returnIf test result, env => do
+    if M.test (← test.eval M env) then return .leave (← result.eval M env)
+    return .next
+  | .matchOn x branches, env => do branches.run M (← x.eval M env) env
   | .next, _ => some .next
   | .skipWhen test tail, env => do
     if M.test (← test.eval M env) then return .next
@@ -123,13 +159,23 @@ def Block.run (M : Meaning L) {Γ : L.Scope} {c : Context} :
     if M.test (← test.eval M env) then return c.leave (← result.eval M env)
     tail.run M env
   | .bind _ _ x tail, env => do tail.run M (← x.eval M env, env)
-  | .range _ lo hi step tail, env => do
+  | .range _ _ lo hi step tail, env => do
     let start := M.bound (← lo.eval M env)
     let stop := M.bound (← hi.eval M env)
     let action ← iterate (fun i => step.run M (M.index i, env)) start (stop - start)
     match action with
     | .next => tail.run M env
     | .leave v => return c.leave v
+
+/-- Selected branches run in the original control context. -/
+def Dispatch.run (M : Meaning L) {Γ : L.Scope} {k : L.Kind} {c : Context} :
+    Dispatch L r Γ k c → M.Value k → M.Env Γ → Option (c.Output (M.Value r))
+  | .nil, _, _ => none
+  | .cons p body rest, value, env =>
+    match M.select p value with
+    | some args => body.run M (prepend args env)
+    | none => rest.run M value env
+end
 
 /-- Signature and body of a top-level function, with no unresolved locals. -/
 structure Function (L : Language) (Γ : L.Scope) (r : L.Kind) where

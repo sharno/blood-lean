@@ -98,7 +98,7 @@ def Effect.erase {Γ : Context} : Effect Γ → Surface.Expr
   | .seq a b => .sequence a.erase b.erase
   | .localValue name x body => .bind name none x.erase body.erase
   | .whenTrue test body => .branch test.erase body.erase .skip
-  | .range n lo hi body => .rangeLoop n lo.erase hi.erase body.erase
+  | .range n lo hi body => .rangeLoop n none lo.erase hi.erase body.erase
   | .loop test body => .whileLoop test.erase body.erase
 
 end Blood.Prove.Blocks

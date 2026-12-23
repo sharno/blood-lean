@@ -32,7 +32,7 @@ example : (parse "pub fn f(t: Tree) { for i in t.x { f(i) } }").map Function.bod
   by decide +kernel
 example : parse "pub fn f(mut x: u64) -> u64 { for i in 0..x { f(i) }; x }" =
     some ⟨.pub, "f", [("x", .mutable (.named "u64"))], .named "u64",
-      .sequence (.rangeLoop "i" (.number "0") (.var "x")
+      .sequence (.rangeLoop "i" none (.number "0") (.var "x")
         (.call (.var "f") (.cons (.var "i") .nil))) (.var "x")⟩ := by decide +kernel
 example : parseImpl "impl std.Ord for T { fn test() -> bool { true } } extra" =
     none := by decide +kernel
@@ -46,5 +46,23 @@ example : parse "priv fn w() { while c { let _ = s.pop() ? ? break } }" = none :
   decide +kernel
 example : parse "priv fn w() { while c { let x = s.pop() ?? break } }" = none := by
   decide +kernel
+
+example : parse "priv fn w(move x: Map<K, V>) requires ok { add(mut ys, move x) }" =
+    some ⟨.priv, "w", [("x", .moving (.app2 "Map" (.named "K") (.named "V")))], .unit,
+      .requires (.var "ok") (.call (.var "add")
+        (.cons (.byMut (.var "ys")) (.cons (.byMove (.var "x")) .nil)))⟩ := by decide +kernel
+example : parse "priv fn w() { for i: u64 in 0..n { if a { return } } }" =
+    some ⟨.priv, "w", [], .unit, .rangeLoop "i" (some (.named "u64")) (.number "0")
+      (.var "n") (.branch (.var "a") (.leave .skip) .skip)⟩ := by decide +kernel
+example : parse "priv fn w() { for i: u64 in 0.. { return } }" = none := by decide +kernel
+example : parse "priv fn w() { let x = for i in a..b { break true } else { false }; x }" =
+    some ⟨.priv, "w", [], .unit,
+      .bind "x" none (.loopElse
+        (.rangeLoop "i" none (.var "a") (.var "b") (.breakWith (.var "true")))
+        (.var "false")) (.var "x")⟩ := by decide +kernel
+example : parse "priv fn w() { let x = for i in a..b { break true }; x }" = none := by
+  decide +kernel
+example : (parse "priv fn w() { push<ParamPath>(mut v, make()) }").map
+    (fun f => f.body.calls) = some ["push", "make"] := by decide +kernel
 
 end Blood.Surface.Tests

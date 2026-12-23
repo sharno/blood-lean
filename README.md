@@ -644,6 +644,17 @@ the same members, even with different duplicates. [The graph tests](Tests/Signat
 rebuild rows in reverse order and specialize the proofs to every new
 query path on each exported row.
 
+[The source inventory](Tests/Signature/Source.lean) includes 27 routines
+in the first 318 lines of `compiler/own/sig/paths.blood` and two
+helpers in `compiler/own/sig/ceiling.blood`. The kernel checks the
+[parsed declarations](Tests/Signature/Trees.lean) against the pinned
+text. [The comparison library](Tests/Signature/Library.lean) executes
+eleven of these bodies with typed, ordered call arguments and the
+checked `PathStep.eq` method. It proves the same order for the sort
+and both full-key comparisons, exact semantics for virtual prefix
+keys, and the handle-sensitive subsumption rule. The interpretation
+uses constructor and payload order for derived `PathStep.cmp`.
+
 [Control](Blood/Compiler/Control.lean) translates each raw block to an
 instruction phase and a transfer phase. `Routed.simulate` replays each
 execution of the original block table in that graph. `Routed.progress` and

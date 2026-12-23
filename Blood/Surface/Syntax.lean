@@ -74,10 +74,14 @@ inductive Ty where
   | named (name : String)
   /-- A unary type constructor applied to a type. -/
   | app (name : String) (arg : Ty)
+  /-- Binary type constructor such as a map with separate key and value. -/
+  | app2 (name : String) (left right : Ty)
   /-- An immutable slice. -/
   | slice (elem : Ty)
   /-- An exclusive parameter. The mode is part of its signature. -/
   | mutable (elem : Ty)
+  /-- A formal that consumes the argument. -/
+  | moving (elem : Ty)
   /-- A pair of independently typed values. -/
   | pair (first second : Ty)
 deriving DecidableEq, Repr
@@ -95,6 +99,10 @@ inductive Expr where
   | typeArgs (head : Expr) (types : List Ty)
   /-- The exclusive argument marker in a call. -/
   | byMut (place : Expr)
+  /-- An explicit transfer in a call. -/
+  | byMove (value : Expr)
+  /-- A literal unit value. -/
+  | unitValue
   /-- A constructor whose type is supplied by its context. -/
   | implicitTag (name : String)
   /-- Test a value against a pattern. -/
@@ -135,6 +143,14 @@ inductive Expr where
   | store (target value : Expr)
   /-- Evaluate an option, discard its payload or break on None. -/
   | discardOrBreak (option : Expr)
+  /-- Handle a failed operation with an assertion. -/
+  | orAssert (value condition : Expr)
+  /-- A function precondition and the body to which it applies. -/
+  | requires (condition body : Expr)
+  /-- Exit the nearest loop with a value. -/
+  | breakWith (value : Expr)
+  /-- Repeat a block until it exits. -/
+  | forever (body : Expr)
   /-- Return immediately from the surrounding procedure. -/
   | leave (value : Expr)
   /-- Skip the rest of this iteration. -/
@@ -142,7 +158,9 @@ inductive Expr where
   /-- Execute an effect and continue in the same scope. -/
   | sequence (first rest : Expr)
   /-- A half-open range with both bounds evaluated before the body. -/
-  | rangeLoop (name : String) (first limit body : Expr)
+  | rangeLoop (name : String) (type : Option Ty) (first limit body : Expr)
+  /-- The expression produced when a loop completes without a break. -/
+  | loopElse (loop fallback : Expr)
   /-- Iterate over a collection evaluated once on entry. -/
   | forEach (name : String) (collection body : Expr)
   /-- A pre-test loop. -/

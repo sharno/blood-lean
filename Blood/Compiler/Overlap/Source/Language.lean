@@ -7,6 +7,8 @@ open Blood.Prove.Source.Typed (Language Meaning Annotation Iteration iterate)
 /-- A single primitive vocabulary for the twelve helpers and Eq. -/
 abbrev language : Language where
   Kind := Kind
+  Call := fun _ _ => Empty
+  name := Empty.elim
   spell := spelling
   truth := .bool
   size := .size
@@ -22,6 +24,7 @@ abbrev language : Language where
 /-- The interpretation differs only by its imported function bodies. -/
 abbrev meaning (calls : Imports) : Meaning language where
   Value := Value
+  invoke := Empty.elim
   test := id
   boolean := id
   bound := id

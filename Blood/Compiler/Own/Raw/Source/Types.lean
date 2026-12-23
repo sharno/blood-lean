@@ -70,7 +70,7 @@ def spell : Kind → Surface.Ty
   | .paths => .app "Vec" (.named "OwnPath")
   | .slots => .app "Vec" (.named "u32")
   | .ids => .app "Vec" (.named "OwnPathId")
-  | .edges => .named "Map<OwnStepKey, OwnPathId>"
+  | .edges => .app2 "Map" (.named "OwnStepKey") (.named "OwnPathId")
 
 /-- Denotations of the graph, its fields and operands. -/
 abbrev Value : Kind → Type

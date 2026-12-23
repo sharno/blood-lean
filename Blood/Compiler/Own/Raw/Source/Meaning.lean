@@ -70,6 +70,7 @@ def select {k : Kind} {Δ : language.Scope} :
 /-- The only imported pure function is root lookup. -/
 abbrev meaning (lookup : Lookup) : Meaning language where
   Value := Value
+  invoke := Empty.elim
   test := id
   boolean := id
   bound := id
