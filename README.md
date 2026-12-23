@@ -695,6 +695,21 @@ swaps](Blood/Compiler/Signature/Vector/Insert.lean). The concrete
 standard-library sort, buffer representation and allocation remain
 outside these source proofs.
 
+[Incremental insertion](Tests/Signature/Incremental.lean) runs the
+parsed `sg_note`, `sg_note_change` and `sg_note_in` procedures.
+The [decomposition](Blood/Compiler/Signature/Note/Regions.lean)
+isolates the maximal contiguous covered block. When a deletion
+leaves space, the [shift](Blood/Compiler/Signature/Note/Tail.lean)
+moves the tail to lower indices through a nonempty gap. The [restore loop](Blood/Compiler/Signature/Note/Back.lean)
+consumes the buffered entries in order. The bound includes room
+for the intermediate `n + 1`, even when the result is shorter.
+With these size bounds, repeated insertion and batch compaction
+give the same vector for any ordering and multiplicity of the same
+members. [The caller proof](Tests/Signature/Effects.lean) reconstructs
+the exported effect rows, preserves the view decision after argument
+substitution and proves unchanged views for direct write traces
+covered by the inserted summary.
+
 [Control](Blood/Compiler/Control.lean) translates each raw block to an
 instruction phase and a transfer phase. `Routed.simulate` replays each
 execution of the original block table in that graph. `Routed.progress` and
