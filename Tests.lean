@@ -15,6 +15,7 @@ import Tests.Callback
 import Tests.CallbackView
 import Tests.Cleanup
 import Tests.Scope
+import Tests.Witness
 import Tests.Translation
 import Tests.MoreGraphs
 

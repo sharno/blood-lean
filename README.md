@@ -128,6 +128,32 @@ the original value. A read that looks like the last one in the source can
 happen again on the next iteration. [Tests](Tests/LiveGraph.lean) cover this
 case and a write on a disjoint branch.
 
+## Blood's arithmetic proof checker
+
+The [BIR verifier](https://github.com/anomalyco/blood/blob/05c5a1ce22e43727360824d182130f9f1e2b1394/compiler/prove/README.md)
+can replay a witness for a difference bound without repeating the search.
+[Replay](Blood/Prove/Witness/Replay.lean) models the four checking
+functions in [witness.blood](https://github.com/anomalyco/blood/blob/05c5a1ce22e43727360824d182130f9f1e2b1394/compiler/prove/witness.blood).
+For example, `a - b ≤ 2`, `b - c ≤ 3`, `c - d ≤ -1` imply `a - d ≤ 4`.
+Each witness entry picks one active constraint by index.
+
+- [`checkedAdd_eq`](Blood/Prove/Checked.lean) proves that the sign test
+  after a wrapping i64 addition accepts exactly representable sums.
+- [`replay_valid`](Blood/Prove/Witness/Exact.lean) characterizes acceptance
+  in both directions for an arbitrary supplied witness, including the
+  exact sum, path length, active prefix and every intermediate range
+  check. Empty witnesses allow reflexivity outside the vertex limit.
+- [`replay_sound` and `check_sound`](Blood/Prove/Witness/Sound.lean)
+  prove the requested inequality for **every** integer assignment satisfying
+  the active constraints. `cycle_unsatisfiable` proves there is no such
+  assignment when a negative cycle passes replay.
+
+[Tests](Tests/Witness.lean) exercise all ten diagnostics, both signed
+boundaries and an inactive constraint that would otherwise close a negative
+cycle. The theorems concern the executable Lean model. Blood uses this
+checker for optional shadow verification. Search, caching, the choice of
+active facts and whether a caller requests a check are separate obligations.
+
 ## Checking compiler output
 
 The [bridge](bridge/README.md) exports checked graphs from a pinned Blood

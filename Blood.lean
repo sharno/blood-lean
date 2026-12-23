@@ -6,6 +6,7 @@ import Blood.Compiler.Region.Safety
 import Blood.Compiler.Callback.View
 import Blood.Compiler.Cleanup.Safety
 import Blood.Compiler.Scope.Safety
+import Blood.Prove.Witness.Sound
 import Blood.LLVM.Correct
 import Blood.Scalar.Translation
 import Blood.Scalar.Scan
