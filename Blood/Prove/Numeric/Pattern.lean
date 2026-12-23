@@ -28,15 +28,22 @@ inductive Form where
   | present
   /-- A simultaneous match on two constructors. -/
   | pair (a b : Form)
+  /-- No change from a relational constraint. -/
+  | unchanged
+  /-- A pair of optional tightened spans. -/
+  | narrowed
+  /-- Contradiction in a constraint. -/
+  | conflict
 deriving DecidableEq, Repr
 
 /-- All shapes of values of the given type, independently of their payloads. -/
 def forms : Kind → List Form
   | .tagged => [.unsigned, .signed, .float32, .float64]
   | .maybe _ => [.absent, .present]
+  | .tightening => [.unchanged, .narrowed, .conflict]
   | .pair a b => (forms a).flatMap fun x => (forms b).map (.pair x)
   | .bool | .byte | .uint | .sint | .span | .comparison | .policy | .arithmetic | .division
-  | .bound | .neResult | .tightening | .verdict => [.plain]
+  | .bound | .neResult | .verdict => [.plain]
 
 /-- Erase data except for its constructor tags. -/
 def form : (k : Kind) → k.Value → Form
@@ -46,9 +53,12 @@ def form : (k : Kind) → k.Value → Form
   | .tagged, .float64 .. => .float64
   | .maybe _, none => .absent
   | .maybe _, some _ => .present
+  | .tightening, .same => .unchanged
+  | .tightening, .narrowed .. => .narrowed
+  | .tightening, .conflict => .conflict
   | .pair a b, (l, r) => .pair (form a l) (form b r)
   | .bool, _ | .byte, _ | .uint, _ | .sint, _ | .span, _ | .comparison, _ | .policy, _
-  | .arithmetic, _ | .division, _ | .bound, _ | .neResult, _ | .tightening, _ | .verdict, _ =>
+  | .arithmetic, _ | .division, _ | .bound, _ | .neResult, _ | .verdict, _ =>
     .plain
 
 theorem form_mem (k : Kind) (x : k.Value) : form k x ∈ forms k := by
@@ -56,9 +66,9 @@ theorem form_mem (k : Kind) (x : k.Value) : form k x ∈ forms k := by
   | pair a b ha hb =>
     rcases x with ⟨l, r⟩
     exact List.mem_flatMap.mpr ⟨_, ha l, List.mem_map_of_mem (hb r)⟩
-  | tagged | maybe => cases x <;> simp [form, forms]
+  | tagged | maybe | tightening => cases x <;> simp [form, forms]
   | bool | byte | uint | sint | span | comparison | policy | arithmetic | division
-  | bound | neResult | tightening | verdict => exact List.mem_cons_self ..
+  | bound | neResult | verdict => exact List.mem_cons_self ..
 
 /-- A pattern binds values whose types depend on the successful arm.
 The static shape test precisely predicts whether bindings can be produced. -/

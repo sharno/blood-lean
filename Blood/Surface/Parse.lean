@@ -10,6 +10,10 @@ private abbrev Parser (α : Type) := Tokens → Option (α × Tokens)
 
 private def ty : Nat → Parser Ty
   | 0, _ => none
+  | n+1, .punct '(' :: rest => do
+    let (a, .punct ',' :: second) ← ty n rest | none
+    let (b, .punct ')' :: tail) ← ty n second | none
+    return (.pair a b, tail)
   | n+1, .punct '[' :: rest => do
     let (elem, .punct ']' :: tail) ← ty n rest | none
     return (.slice elem, tail)
@@ -86,7 +90,8 @@ private def unary (sub : Rules) (pos : Position) (op : PrefixOp) : Parser Expr :
 
 private def conditional (sub : Rules) : Parser Expr := fun input => do
   let (test, .punct '{' :: yes) ← sub.expr .condition 0 input | none
-  let (left, .word "else" :: alt) ← sub.block yes | none
+  let (left, rest) ← sub.block yes
+  let .word "else" :: alt := rest | return (.branch test left .skip, rest)
   let (right, tail) ← match alt with
     | .punct '{' :: no => sub.block no
     | .word "if" :: _ => sub.expr .value 0 alt
@@ -155,7 +160,26 @@ private def finalExpr (sub : Rules) : Parser Expr := fun input => do
   let (e, .punct '}' :: rest) ← sub.expr .value 0 input | none
   return (e, rest)
 
+private def continueBlock (sub : Rules) (first : Expr) : Parser Expr
+  | .punct '}' :: tail => some (first, tail)
+  | rest => do
+    let (tail, more) ← sub.block (afterStatement rest)
+    match first with
+    | .branch test (.leave result) .skip => return (.early test result tail, more)
+    | _ => return (.sequence first tail, more)
+
 private def statements (sub : Rules) : Parser Expr
+  | .word "return" :: result => do
+    let (value, rest) ← finalExpr sub result
+    return (.leave value, rest)
+  | .word "let" :: .word owner :: .punct '.' :: rest => do
+    let (pattern, .punct '=' :: rhs) ← sub.expr .value 0 (.word owner :: .punct '.' :: rest)
+      | none
+    let (value, .word "else" :: .punct '{' :: .word "return" :: alt) ← sub.expr .value 0 rhs
+      | none
+    let (fallback, after) ← finalExpr sub alt
+    let (tail, more) ← sub.block (afterStatement after)
+    return (.destructure pattern value fallback tail, more)
   | .word "let" :: .punct '.' :: .word "Some" :: .punct '(' :: .word key ::
     .punct ')' :: .punct '=' :: rest => do
     let (value, .word "else" :: .punct '{' :: .word "return" :: alt) ← sub.expr .value 0 rest
@@ -168,13 +192,12 @@ private def statements (sub : Rules) : Parser Expr
     let (value, after) ← sub.expr .value 0 rhs
     let (tail, more) ← sub.block (afterStatement after)
     return (.bind name type value tail, more)
-  | .word "if" :: input => do
-    let (test, .punct '{' :: yes) ← sub.expr .condition 0 input | none
-    if let .word "return" :: result := yes then
-      let (value, after) ← finalExpr sub result
-      let (tail, more) ← sub.block (afterStatement after)
-      return (.early test value tail, more)
-    else finalExpr sub (.word "if" :: input)
+  | .word name :: .punct '=' :: rest => do
+    let (value, after) ← sub.expr .value 0 rest
+    continueBlock sub (.assign name value) after
+  | input@(.word "if" :: _) | input@(.word "match" :: _) => do
+    let (value, after) ← sub.expr .value 0 input
+    continueBlock sub value after
   | input => finalExpr sub input
 
 private def arms (sub : Rules) : Parser Arms

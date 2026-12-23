@@ -2,16 +2,20 @@ import Blood.Prove.Numeric.Elab
 
 namespace Blood.Prove.Numeric
 
-/-- Run an entry point of a closed group of source definitions. An unknown
-name or a mismatched signature leaves the invocation undefined. -/
-def execute (texts : List String) (h : Header) (frame : Frame h.params) :
+/-- Run a function in a linked library. An unknown name or mismatched
+signature leaves the invocation undefined. -/
+def invokeEntry (lib : Library) (h : Header) (frame : Frame h.params) :
     Option h.result.Value := do
-  let lib ← build texts
   let proc ← lib.find? (·.header.name == h.name)
   if same : proc.header = h then
     let body : h.Body := same ▸ proc.body
     body frame
   else none
+
+/-- Run an entry point of a closed group of source definitions. -/
+def execute (texts : List String) (h : Header) (frame : Frame h.params) :
+    Option h.result.Value :=
+  (build texts).bind (invokeEntry · h frame)
 
 /-- Reduction to the verified implementation of a particular entry point. -/
 theorem execute_eq {texts : List String} {lib : Library} {proc : Procedure}
@@ -19,7 +23,7 @@ theorem execute_eq {texts : List String} {lib : Library} {proc : Procedure}
     (entry : lib.find? (·.header.name == proc.header.name) = some proc)
     (args : Frame proc.header.params) :
     execute texts proc.header args = proc.body args := by
-  simp [execute, linked, entry]
+  simp [execute, invokeEntry, linked, entry]
 
 /-- No two procedures in the given environment have the same name. -/
 def Unique (lib : Library) : Prop := (lib.map (·.header.name)).Nodup
@@ -63,7 +67,7 @@ theorem build_unique {texts : List String} {lib : Library} (ok : build texts = s
     obtain ⟨next, linked, more⟩ := Option.bind_eq_some_iff.mp eq
     exact ih next (link_unique unique linked) more
 
-private theorem lookup {lib : Library} {p : Procedure} (unique : Unique lib)
+theorem Unique.lookup {lib : Library} {p : Procedure} (unique : Unique lib)
     (member : p ∈ lib) : lib.find? (·.header.name == p.header.name) = some p := by
   obtain ⟨before, after, rfl⟩ := List.mem_iff_append.mp member
   apply List.find?_eq_some_iff_append.mpr
@@ -81,7 +85,7 @@ theorem execute_member {texts : List String} {lib : Library} {proc : Procedure}
     (linked : build texts = some lib) (member : proc ∈ lib)
     (args : Frame proc.header.params) :
     execute texts proc.header args = proc.body args :=
-  execute_eq linked (lookup (build_unique linked) member) args
+  execute_eq linked ((build_unique linked).lookup member) args
 
 /-- A total numeric library may intentionally return an empty option.
 No primitive fails in any of its procedures on any typed argument. -/

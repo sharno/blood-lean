@@ -55,6 +55,8 @@ example : parseExpr "a.wrapping_add(b)" =
     some (.call (.field (.var "a") "wrapping_add") (.cons (.var "b") .nil)) := by decide +kernel
 
 example : parseExpr "f\n(x)" = none := by decide +kernel
+example : parseExpr "x\n.value" = some (.field (.var "x") "value") := by decide +kernel
+example : parseExpr "x\n.None" = none := by decide +kernel
 example : parseExpr "f(x" = none := by decide +kernel
 example : parseExpr "x + (y * z)" 1 = none := by decide +kernel
 example : parseExpr "x = bad" = none := by decide +kernel
@@ -104,6 +106,17 @@ def directSites : List Site :=
 /-- Two additional parsed declarations call helpers beyond the direct group. -/
 def payloadSites : List Site :=
   directSites ++ [⟨"tighten_scaled", 631, 647⟩, ⟨"check_mul_nowrap", 726, 748⟩]
+
+/-- Routines operating on local state. -/
+def imperativeSites : List Site :=
+  [⟨"tighten_spans", 395, 475⟩,
+   ⟨"tighten_scaled_unsigned", 479, 518⟩,
+   ⟨"tighten_scaled_signed", 526, 555⟩,
+   ⟨"tighten_le_scaled_unsigned", 558, 599⟩,
+   ⟨"tighten_le_scaled_signed", 602, 628⟩]
+
+/-- The helper in compiler/prove/kernel/propagate.blood, lines 382–400. -/
+def productSource := include_str "../bridge/upstream/signed_mul_span.blood"
 
 /-- Parse the actual source for each declaration. -/
 def Site.read (s : Site) := parse (excerpt kernel s.first s.last)

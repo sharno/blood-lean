@@ -63,6 +63,9 @@ def next (first : Char) (xs : List Char) : Option (Token × List Char) := do
 private def startsTerm (token : Token) (rest : List Char) : Bool :=
   match token with
   | .punct '(' | .punct '[' | .punct '{' => true
+  -- A constructor on its own line can start the next match arm.
+  -- A lowercase field or method still belongs to the preceding value.
+  | .punct '.' => (rest.dropWhile Char.isWhitespace).head?.any (fun c => c.isUpper || c == '{')
   | .op .sub => rest.head?.any (!·.isWhitespace)
   | .punct _ | .op _ | .number _ | .word _ | .arrow | .arm | .boundary => false
 

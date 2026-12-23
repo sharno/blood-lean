@@ -188,9 +188,10 @@ archive of the revision above and run
 cmp bridge/upstream/LICENSE "$work/LICENSE"
 cmp bridge/upstream/witness.blood "$work/compiler/prove/witness.blood"
 cmp bridge/upstream/kernel.blood "$work/compiler/prove/kernel.blood"
+sed -n '382,400p' "$work/compiler/prove/kernel/propagate.blood" | cmp bridge/upstream/signed_mul_span.blood -
 cmp bridge/upstream/grammar.blood "$work/compiler/syntax/parse/expr/grammar.blood"
 (cd "$work" && blood test compiler/prove/witness_tests.blood --engine native)
-lake build Tests.WitnessSource Tests.Surface
+lake build Tests.WitnessSource Tests.Surface Tests.Control
 ```
 
 The [source theorem](../Tests/WitnessSource.lean) checks the complete file

@@ -74,6 +74,8 @@ inductive Ty where
   | app (name : String) (arg : Ty)
   /-- An immutable slice. -/
   | slice (elem : Ty)
+  /-- A pair of independently typed values. -/
+  | pair (first second : Ty)
 deriving DecidableEq, Repr
 
 mutual
@@ -107,12 +109,22 @@ inductive Expr where
   | branch (test yes no : Expr)
   /-- A conditional return followed by the remaining code. -/
   | early (test result tail : Expr)
-  /-- An immutable local and the rest of its block. -/
+  /-- A fresh local and the rest of its block. -/
   | bind (name : String) (type : Option Ty) (value tail : Expr)
   /-- Bind the payload of Some or return on None. -/
   | unpack (name : String) (value fallback tail : Expr)
   /-- Dispatch on an expression with ordered patterns. -/
   | casesOf (subject : Expr) (arms : Arms)
+  /-- An empty effect, e.g. the absent else of a statement. -/
+  | skip
+  /-- Replace an existing local. -/
+  | assign (name : String) (value : Expr)
+  /-- Return immediately from the surrounding procedure. -/
+  | leave (value : Expr)
+  /-- Execute an effect and continue in the same scope. -/
+  | sequence (first rest : Expr)
+  /-- Match or return, with the extracted fields in scope in the tail. -/
+  | destructure (pattern value fallback tail : Expr)
 deriving DecidableEq, Repr
 
 /-- Call arguments, in evaluation order. -/

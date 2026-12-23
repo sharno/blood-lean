@@ -34,9 +34,16 @@ private def present (k : Kind) (name : String) : Pattern (.maybe k) :=
   let b := slot k name
   ⟨b.names, (· == .present), fun v => v.map b.take, by intro v; cases v <;> rfl⟩
 
+private def narrowed (a b : String) : Pattern .tightening :=
+  let slots := combine (slot (.maybe .tagged) a) (slot (.maybe .tagged) b)
+  ⟨slots.names, (· == .narrowed), fun result => match result with
+     | .narrowed x y => some (slots.take (x, y))
+     | .same | .conflict => none, by intro r; cases r <;> rfl⟩
+
 private def components : Fields → Option (String × String × String)
   | .cons "bits" (.var w) (.cons "lo" (.var x) (.cons "hi" (.var y) .nil)) => some (w, x, y)
   | .cons "bits" (.var w) .rest => some (w, "_", "_")
+  | .rest => some ("_", "_", "_")
   | _ => none
 
 /-- Recognize constructor tests and their alternatives. A tag test
@@ -75,6 +82,12 @@ private def decode : (k : Kind) → Expr → Option (Pattern k)
     | "Signed" => some (signed w x y)
     | _ => none
   | .maybe k, .call (.implicitTag "Some") (.cons (.var name) .nil) => some (present k name)
+  | .maybe k, .call (.field (.var "Option") "Some") (.cons (.var name) .nil) =>
+    some (present k name)
+  | .tightening, .record (.field (.var "TightenResult") "Narrowed")
+      (.cons "a" (.var x) (.cons "b" (.var y) .nil)) => some (narrowed x y)
+  | k, .var "_" => some (test k fun _ => true)
+  | k, .var name => some ⟨[(name, k)], fun _ => true, fun v => some (v, ()), fun _ => rfl⟩
   | k, e => (selector k e).map (test k)
 
 /-- Repeated names within a pattern are not fresh bindings. -/

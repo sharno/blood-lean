@@ -176,8 +176,8 @@ boundary values and the order of rejection.
 The [surface parser](Blood/Surface/Parse.lean) recognizes first-order
 function bodies with local bindings, conditionals, simple early returns,
 method calls, records, indexing, option unpacking and match arms.
-[Tests](Tests/Surface.lean) and their [checked syntax trees](Tests/Kernel/Trees.lean)
-parse 35 complete declarations from the pinned
+[Tests](Tests/Surface.lean) and [block checking](Tests/Control.lean)
+parse 40 of the 42 functions from the pinned
 [`kernel.blood`](bridge/upstream/kernel.blood) and reproduce the compiler's
 [`pratt_binop_info`](bridge/upstream/grammar.blood) definition using the
 Lean precedence table. A newline can separate an expression from a
@@ -237,14 +237,32 @@ width. The proof includes translating an unsigned endpoint by the
 most negative signed word, whose magnitude cannot fit in an `i64`.
 
 [`span_linked`](Tests/Kernel/Patterns.lean) adds eleven declarations
-to this environment. The two further parsed declarations, `tighten_scaled`
-and `check_mul_nowrap`, use additional helpers outside this selection.
+to this environment. [Checked syntax trees](Tests/Kernel/Trees.lean)
+avoid recomputing the parser in every proof.
 The [pattern checker](Blood/Prove/Numeric/Pattern.lean) pairs each
 constructor test with a typed payload extractor. Each match introduces
 bindings only for its own branch. [`no_miss`](Blood/Prove/Numeric/Match.lean)
 proves that every possible input to an accepted payload match can select
 an arm even if every guard is false. An error evaluating a guard stops
 execution. It cannot cause a fallthrough into a later arm.
+
+[`Control.Tests.linked`](Tests/Control.lean) type-checks these 33 functions
+together with seven more kernel functions and [one helper](bridge/upstream/signed_mul_span.blood)
+from `kernel/propagate.blood`. All 41 implementations are read from Blood
+source. This theorem checks every branch and call for the supported
+numeric types. It does not prove arithmetic correctness or termination
+without a trap. The two graph functions `dom_between_with` and `sort_rpo`
+are outside this selection.
+
+The [block interpreter](Blood/Prove/Numeric/Control/Build.lean) supports
+local assignments, pattern bindings and returns inside initializers.
+[`Cell`](Blood/Prove/Numeric/Control/Cell.lean) proves that writes go to the
+nearest matching local, that reads observe the update and that a write
+leaves other names alone. The [continuation semantics](Blood/Prove/Numeric/Control/Action.lean)
+keeps normal exit separate from early return. [Match coverage](Blood/Prove/Numeric/Control/Choice.lean)
+and short-circuit tests account for the scopes of pattern variables.
+This is a value semantics for numeric routines. The ownership checker
+for the full language imposes additional restrictions on assignments.
 
 ### Checking the verifier's source
 
