@@ -17,3 +17,4 @@ import Blood.Prove.Numeric.Contract
 import Blood.Prove.Numeric.Control.Link
 import Blood.Prove.Stamped.Disequality
 import Blood.Prove.Stamped.Order
+import Blood.Prove.Stamped.Multiply

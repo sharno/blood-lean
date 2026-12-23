@@ -1,5 +1,6 @@
 import Blood.Prove.Stamped.Disequality
 import Blood.Prove.Stamped.Order
+import Blood.Prove.Stamped.Multiply
 
 namespace Blood.Prove.Stamped.Tests
 
@@ -88,5 +89,29 @@ example : difference [1, 0] = .unshown := by decide
 example : orderProof facts [0, 1] ⟨2, 0⟩ ⟨0, 3⟩ = false := by decide
 example : orderProof facts [0, 1] ⟨0, 2⟩ ⟨2, 0⟩ = false := by decide
 example : orderProof facts [0, 1] ⟨2, Int64.maxValue⟩ ⟨0, -1⟩ = false := by decide
+
+example : signedProduct 8 (-3) 4 (-5) 6 = some (-20, 24) := by decide
+example : signedProduct 8 (-128) 127 1 1 = some (-128, 127) := by decide
+example : signedProduct 8 (-128) 127 (-1) 1 = none := by decide
+example : signedProduct 64 Int64.minValue 0 0 1 = some (Int64.minValue, 0) := by decide
+example : signedProduct 64 Int64.minValue 0 (-1) 1 = none := by decide
+example : signedProduct 0 0 0 0 0 = none := by decide
+example : signedProduct 65 0 0 0 0 = none := by decide
+example : signedProduct 64 1 0 0 0 = none := by decide
+example : signedProduct 64 0 0 1 0 = none := by decide
+
+private def u := Span.unsigned 8 1 17
+private def v := Span.unsigned 8 15 15
+private def z := Span.unsigned 8 0 0
+private def large := Span.unsigned 8 18 18
+
+example : checkMul 8 false u v = .holds := by decide
+example : checkMul 8 false z large = .holds := by decide
+example : checkMul 8 false u large = .unshown := by decide
+example : checkMul 8 false v large = .breaks := by decide
+example : checkMul 8 true (.signed 8 (-16) 14) (.signed 8 0 8) = .holds := by decide
+example : checkMul 8 true (.signed 8 (-16) 14) (.signed 8 (-8) 8) = .unshown := by decide
+example : checkMul 8 true (.signed 8 0 8) (.signed 8 0 8) = .holds := by decide
+example : checkMul 8 true u v = .unshown := by decide
 
 end Blood.Prove.Stamped.Tests

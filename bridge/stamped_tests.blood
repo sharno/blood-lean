@@ -88,3 +88,34 @@ test "addition and subtraction guards on signed and unsigned bytes" {
     let top = Span.Signed { bits: 64u8, lo: std.i64.MAX, hi: std.i64.MAX }
     assert check_add_nowrap(64u8, true, top, top) is .Unshown
 }
+
+test "signed products cover all combinations of endpoint signs" {
+    let result = signed_mul_span(8u8, -3, 4, -5, 6)
+    assert result is .Some((lo, hi)) && lo == -20 && hi == 24
+    assert signed_mul_span(8u8, -128, 127, 1, 1) is .Some
+    assert signed_mul_span(8u8, -128, 127, -1, 1) is .None
+    assert signed_mul_span(64u8, std.i64.MIN, 0, 0, 1) is .Some
+    assert signed_mul_span(64u8, std.i64.MIN, 0, -1, 1) is .None
+    assert signed_mul_span(0u8, 0, 0, 0, 0) is .None
+    assert signed_mul_span(65u8, 0, 0, 0, 0) is .None
+    assert signed_mul_span(64u8, 1, 0, 0, 0) is .None
+    assert signed_mul_span(64u8, 0, 0, 1, 0) is .None
+}
+
+test "multiplication guard distinguishes guaranteed overflow and mixed outcomes" {
+    let u = Span.Unsigned { bits: 8u8, lo: 1, hi: 17 }
+    let v = Span.Unsigned { bits: 8u8, lo: 15, hi: 15 }
+    let z = Span.Unsigned { bits: 8u8, lo: 0, hi: 0 }
+    let high = Span.Unsigned { bits: 8u8, lo: 18, hi: 18 }
+    assert check_mul_nowrap(8u8, false, u, v) is .Holds
+    assert check_mul_nowrap(8u8, false, z, high) is .Holds
+    assert check_mul_nowrap(8u8, false, u, high) is .Unshown
+    assert check_mul_nowrap(8u8, false, v, high) is .Breaks
+    let a = Span.Signed { bits: 8u8, lo: -16, hi: 14 }
+    let b = Span.Signed { bits: 8u8, lo: 0, hi: 8 }
+    let c = Span.Signed { bits: 8u8, lo: -8, hi: 8 }
+    assert check_mul_nowrap(8u8, true, a, b) is .Holds
+    assert check_mul_nowrap(8u8, true, a, c) is .Unshown
+    assert check_mul_nowrap(8u8, true, b, b) is .Holds
+    assert check_mul_nowrap(8u8, true, u, v) is .Unshown
+}

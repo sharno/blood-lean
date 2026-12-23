@@ -371,6 +371,15 @@ with signed offsets. It assumes the guards hold at the program point.
 Blood's complete [order search](https://github.com/anomalyco/blood/blob/05c5a1ce22e43727360824d182130f9f1e2b1394/compiler/prove/domain/queries.blood#L956-L964)
 also uses other facts. Its implementation remains outside this theorem.
 
+[`Products.sound`](Tests/Kernel/Multiply.lean) covers 35 functions. It
+includes the signed helper and the parsed multiplication guard. For an
+ordered pair of intervals and a width in 1 through 64, [the helper](Tests/Kernel/SignedSpan.lean)
+accepts exactly when every product fits. [The four corners](Blood/Prove/Stamped/Corners.lean)
+give the tightest possible interval, including for ranges crossing zero.
+[`multiply`](Tests/Kernel/Multiply.lean) proves the guarantee for each
+verdict, including the short-circuit division paths for unsigned and
+nonnegative signed values.
+
 ## Checking compiler output
 
 The [bridge](bridge/README.md) exports checked graphs from a pinned Blood
