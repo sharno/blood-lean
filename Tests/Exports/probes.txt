@@ -1,0 +1,30 @@
+gap
+fn gap(x: u64, y: u64) -> u64 { if x > y { x - y } else { y - x } }
+
+clampedTriple
+fn clampedTriple(x: u64) -> u64 { if 100u64 > x { x * 3u64 } else { 7u64 } }
+
+limitedShift
+fn limitedShift(x: u64, y: u64) -> u64 { if 64u64 > y { x << y } else { x } }
+
+twiceRead
+fn twiceRead(xs: [u64], i: u64) -> u64 { xs[i] + xs[i] }
+
+readAhead
+fn readAhead(xs: [u64], i: u64) -> u64 { xs[i + 1u64] }
+
+cubic
+fn cubic(x: u64) -> u64 { (x * x) * x }
+
+rotateMix
+@overflow(wrap)
+fn rotateMix(x: u64, y: u64) -> u64 { (x << y) | (x >> (64u64 - y)) }
+
+residue
+fn residue(x: u64, y: u64) -> u64 { if y > 0u64 { x % y } else { x } }
+
+twiceDiv
+fn twiceDiv(x: u64, y: u64) -> u64 { (x / y) / y }
+
+distance
+fn distance(x: u64, y: u64) -> u64 { if x > y { (x - y) + y } else { y } }

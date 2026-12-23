@@ -1,0 +1,25 @@
+namespace probe;
+@export("gap") pub fn gap(x: u64, y: u64) -> u64 { if x > y { x - y } else { y - x } }
+@export("clampedTriple") pub fn clampedTriple(x: u64) -> u64 { if 100u64 > x { x * 3u64 } else { 7u64 } }
+@export("limitedShift") pub fn limitedShift(x: u64, y: u64) -> u64 { if 64u64 > y { x << y } else { x } }
+@export("twiceRead") pub fn twiceRead(xs: [u64], i: u64) -> u64 { xs[i] + xs[i] }
+@export("readAhead") pub fn readAhead(xs: [u64], i: u64) -> u64 { xs[i + 1u64] }
+@export("cubic") pub fn cubic(x: u64) -> u64 { (x * x) * x }
+@overflow(wrap)
+@export("rotateMix") pub fn rotateMix(x: u64, y: u64) -> u64 { (x << y) | (x >> (64u64 - y)) }
+@export("residue") pub fn residue(x: u64, y: u64) -> u64 { if y > 0u64 { x % y } else { x } }
+@export("twiceDiv") pub fn twiceDiv(x: u64, y: u64) -> u64 { (x / y) / y }
+@export("distance") pub fn distance(x: u64, y: u64) -> u64 { if x > y { (x - y) + y } else { y } }
+pub fn main() {
+    let _ = gap(6u64, 2u64)
+    let _ = clampedTriple(1u64)
+    let _ = limitedShift(6u64, 2u64)
+    let _ = twiceRead([1u64, 0u64], 0u64)
+    let _ = readAhead([1u64, 0u64], 0u64)
+    let _ = cubic(1u64)
+    let _ = rotateMix(6u64, 2u64)
+    let _ = residue(6u64, 2u64)
+    let _ = twiceDiv(6u64, 2u64)
+    let _ = distance(6u64, 2u64)
+    ()
+}

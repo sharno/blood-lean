@@ -368,6 +368,13 @@ graph rows and printed LLVM. A certificate cannot skip a definition or
 certify the same name twice. [Tests](Tests/Batch.lean) cover mismatched
 names, unsupported expressions, changed inputs and duplicate outputs.
 
+The [validation command](bridge/README.md#validate-a-new-file) generates
+a standalone [certificate](Tests/Exports/Proof.lean) from a new source
+file. The checked-in [ten additional exports](Tests/Exports/exports.blood)
+include a branch-bounded multiplication, repeated division, two reads of
+the same slice element and a variable rotate expression. Their proof
+replays as part of `lake test` without running the compiler.
+
 [`validated`](Tests/Translation.lean) proves that **every input to each of
 20 functions** has the same return value or specific trap in three places.
 

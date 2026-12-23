@@ -291,6 +291,13 @@ priv fn lean_task_role(name: str) -> str {
     else { ".other" }
 }
 
+priv fn lean_standalone(name: str, src: str) -> str fails { std.Malformed, NotFound, blood.Rejected, blood.Unsupported } {
+    let p = compile_probe_closed(src, ".$name")?
+    assert p.verdict == "accepted"
+    let c = check_body_full(p.cfg.clone(), p.env, p.callees, .None)?
+    lean_graph(c, p.env)
+}
+
 test "export checked graphs to Lean" {
     let pre = "namespace p;\nstruct Pair { a: str, b: str }\nstruct Game { name: str, score: u64 }\n"
     let cases = [
@@ -346,14 +353,8 @@ test "export checked graphs to Lean" {
         ("abortSwap", "struct Bad {}\nfn abortSwap(mut p: Pair, f: bool) fails { Bad } { let a = move p.a; p.a = move p.b; p.b = move a; if f { fail Bad {} } }"),
     ]
     for (name, src) in cases {
-        let p = compile_probe_closed("$pre$src", ".$name")?
-        assert p.verdict == "accepted"
-        provide { std.sys.SystemStdio } {
-            if p.verdict == "accepted" {
-                let c = check_body_full(p.cfg.clone(), p.env, p.callees, .None)?
-                std.sys.Stdio.eprintln("LEAN $name ${lean_graph(c, p.env)}")
-            } else { std.sys.Stdio.eprintln("Rejected $name ${p.verdict}") }
-        }
+        let body = lean_standalone(name, "$pre$src")?
+        provide { std.sys.SystemStdio } { std.sys.Stdio.eprintln("LEAN $name $body") }
     }
 
     // AS_STD supplies the compiler's real region allocation intrinsic.

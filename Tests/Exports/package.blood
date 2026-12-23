@@ -1,0 +1,5 @@
+Package {
+    name: "probe"
+    version: "0.1.0"
+    ffi: Ffi { symbols: ["gap", "clampedTriple", "limitedShift", "twiceRead", "readAhead", "cubic", "rotateMix", "residue", "twiceDiv", "distance"] }
+}

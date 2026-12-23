@@ -68,14 +68,14 @@ func definitions(modules []string, names []string) (string, error) {
 	return out.String(), nil
 }
 
-func extract(compiler string) (string, error) {
+func extract(compiler, inputDir string) (string, error) {
 	dir, err := os.MkdirTemp("", "blood-ir-")
 	if err != nil {
 		return "", err
 	}
 	defer os.RemoveAll(dir)
 	for _, name := range []string{"functions.blood", "package.blood"} {
-		code, err := os.ReadFile(filepath.Join("bridge", "ir", "input", name))
+		code, err := os.ReadFile(filepath.Join(inputDir, name))
 		if err != nil {
 			return "", err
 		}
@@ -113,17 +113,22 @@ func extract(compiler string) (string, error) {
 	return definitions(modules, names)
 }
 
-func main() {
-	compiler := "blood"
-	switch len(os.Args) {
+func command(args []string) (string, error) {
+	dir := filepath.Join("bridge", "ir", "input")
+	switch len(args) {
+	case 0:
+		return extract("blood", dir)
 	case 1:
+		return extract(args[0], dir)
 	case 2:
-		compiler = os.Args[1]
+		return extract(args[0], args[1])
 	default:
-		fmt.Fprintln(os.Stderr, "usage: go run bridge/ir/extract.go [absolute-path-to-blood]")
-		os.Exit(2)
+		return "", fmt.Errorf("usage: go run bridge/ir/extract.go [blood [input-directory]]")
 	}
-	text, err := extract(compiler)
+}
+
+func main() {
+	text, err := command(os.Args[1:])
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)

@@ -50,3 +50,39 @@ func TestSeparateEnvironments(t *testing.T) {
 		}
 	}
 }
+
+func TestScalarBatch(t *testing.T) {
+	const template = "head\n" + `test "export checked graphs to Lean" { unreachable }`
+	const records = "inc\n@overflow(wrap)\nfn inc(x: u64) -> u64 { x + 1u64 }\n\n" +
+		"twice\nfn twice(xs: [u64], i: u64) -> u64 { xs[i] + xs[i] }\n"
+	job, err := batchHarness([]byte(template), records)
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := string(job.code)
+	if !strings.HasPrefix(src, "head\n") || strings.Contains(src, "unreachable") ||
+		!strings.Contains(src, `("inc", "@overflow(wrap)\nfn inc(x: u64) -> u64 { x + 1u64 }")`) ||
+		!strings.Contains(src, `("twice", "fn twice(xs: [u64], i: u64) -> u64 { xs[i] + xs[i] }")`) {
+		t.Fatalf("unexpected harness:\n%s", src)
+	}
+	data, err := job.decode("ok\nLEAN inc ⟨[], 1⟩\nLEAN twice ⟨[], 2⟩\n")
+	if err != nil || string(data) != "[(\"inc\", ⟨[], 1⟩),\n (\"twice\", ⟨[], 2⟩)]\n" {
+		t.Fatalf("unexpected graph data %q (%v)", data, err)
+	}
+
+	for _, bad := range []string{
+		"", records + "\n", strings.TrimSuffix(records, "\n"),
+		strings.ReplaceAll(records, "fn inc", "fn another"),
+		strings.ReplaceAll(records, "x + 1u64", "$name"),
+		strings.ReplaceAll(records, "x + 1u64", "\""),
+	} {
+		if _, err := batchHarness([]byte(template), bad); err == nil {
+			t.Fatalf("accepted bad function record %q", bad)
+		}
+	}
+	for _, bad := range []string{"", "LEAN inc ×\n", "LEAN inc ⟨.unsupported⟩\n", "LEAN bad ⟨[], #guard⟩"} {
+		if _, err := job.decode(bad); err == nil {
+			t.Fatalf("accepted bad graph %q", bad)
+		}
+	}
+}

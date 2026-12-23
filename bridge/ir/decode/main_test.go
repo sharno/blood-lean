@@ -50,3 +50,21 @@ func TestCheckedInTerms(t *testing.T) {
 		t.Fatal("refresh Tests/Emitted.lean")
 	}
 }
+
+func TestBatch(t *testing.T) {
+	two := sample + strings.ReplaceAll(sample, ".inc$", ".other$")
+	data, err := output(two, []string{"--batch"})
+	if err != nil || !strings.HasPrefix(data, "[⟨\"inc\",") ||
+		!strings.Contains(data, "⟩,\n ⟨\"other\",") || !strings.HasSuffix(data, "⟩]\n") ||
+		strings.Contains(data, "def ") {
+		t.Fatalf("expected a list of constructor terms, got %q (%v)", data, err)
+	}
+	for _, bad := range []string{"", sample + sample, sample + "bad", strings.ReplaceAll(sample, "add nuw", "bad")} {
+		if _, err := batch(bad); err == nil {
+			t.Fatalf("accepted %q", bad)
+		}
+	}
+	if _, err := output(two, []string{"--unknown"}); err == nil {
+		t.Fatal("unexpected output mode accepted")
+	}
+}

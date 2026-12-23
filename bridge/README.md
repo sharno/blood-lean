@@ -134,6 +134,49 @@ bodies, 21 linked declarations, 18 callback declarations with 14
 inner graphs, eight cleanup declarations and six scope graphs with
 eight worker bodies.
 
+## Validate a new file
+
+With the bootstrap on PATH and the compiler and store from the previous
+section, run the following from the Lean repository root.
+
+```sh
+lake build
+BLOOD_STD_STORE="$work/std-store" LEAN_PATH="$PWD/.lake/build/lib/lean" \
+  lean --run bridge/Validate.lean Tests/Exports/exports.blood \
+  "$work/certificate" "$HOME/src-sharno/blood" "$work/blood-dev"
+diff -r Tests/Exports "$work/certificate"
+lake env lean "$work/certificate/Proof.lean"
+```
+
+The [driver](Validate.lean) refuses to overwrite a directory. It reads the
+exports once, compiles the package to LLVM and runs the graph probes in
+the pinned source archive. It then asks Lean to validate both outputs.
+The last command replays the result independently of Blood and Go.
+An unsuccessful run can leave intermediate files for diagnosis. Check
+the exit status or replay the proof before trusting a result.
+
+Replace the first argument with a file like this one, including the
+newline at EOF. Skip the comparison with the example when doing so.
+
+```blood
+namespace probe;
+@export("gap") pub fn gap(x: u64, y: u64) -> u64 { if x > y { x - y } else { y - x } }
+@overflow(wrap)
+@export("triple") pub fn triple(x: u64) -> u64 { x * 3u64 }
+@export("ahead") pub fn ahead(xs: [u64], i: u64) -> u64 { xs[i + 1u64] }
+```
+
+The [reader](../Blood/Scalar/Read.lean) accepts the three signatures shown
+above. Use unique alphanumeric names starting with a lowercase letter
+and reserve `main` for the driver. Each export occupies one line and
+requires the exact printed spacing. Parenthesize nested binary operators
+and nested conditionals used as operands. Literals use the `u64` suffix.
+The supported operators are `+`, `-`, `*`, `/`, `%`, `&`, `|`, `^`,
+`<<`, `>>` and `if a > b { c } else { d }`. The reader and both compilers
+must accept the file. The generated proof uses 128 ownership search
+steps, 32 graph blocks and 64 target blocks. Unsupported lowerings and
+exhausted budgets fail certification.
+
 ## Verifier source
 
 [witness.blood](upstream/witness.blood) is the complete upstream file
@@ -157,9 +200,9 @@ The compiler supplies the graph and the claims. The Blood helper and Go
 renderer are trusted to transcribe the selected data. The proofs apply to
 the resulting Lean terms. The projection omits source positions, text
 contents, nominal declarations, backend plans, drop timing and facts outside
-the selected rows. For the 20 selected scalar functions, the [validation
-proof](../Tests/Translation.lean) compares the source, checked graph and
-internal LLVM semantics for all inputs. The compiler invocation, extraction
+the selected rows. For the original [20 scalar functions](../Tests/Translation.lean)
+and [ten more](../Tests/Exports/Proof.lean), the proofs compare the source,
+checked graph and internal LLVM semantics for all inputs. The compiler invocation, extraction
 of the selected definitions, LLVM implementation and actual machine code
 remain outside the proof.
 

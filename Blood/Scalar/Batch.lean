@@ -27,7 +27,7 @@ def manifest (defs : List Definition) : String :=
 /-- Plain records consumed by the compiler test harness. Names and
 declarations are separated by a newline, records by a blank line. -/
 def probes (defs : List Definition) : String :=
-  String.join (defs.map (fun d => d.name ++ "\n" ++ d.probe ++ "\n\n"))
+  String.intercalate "\n" (defs.map (fun d => d.name ++ "\n" ++ d.probe ++ "\n"))
 
 /-- Named checked graphs in the order printed by the probe. -/
 abbrev Graphs := List (String × Compiler.Body)
