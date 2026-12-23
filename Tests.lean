@@ -22,6 +22,7 @@ import Tests.Signed
 import Tests.Surface
 import Tests.SurfaceGraph
 import Tests.BlockOrder
+import Tests.BlockSource
 import Tests.Numeric
 import Tests.Kernel.Limits
 import Tests.Control

@@ -256,7 +256,7 @@ implementations. [`Scales.sound`](Tests/Kernel/ScaleFacts.lean) proves
 that every entry point finishes without a primitive trap and returns
 a valid value for every valid typed input. The separate arithmetic
 theorems below specify what the results mean. The two graph functions
-`dom_between_with` and `sort_rpo` are outside this selection.
+have a separate interpreter for mutable scratch storage and vectors.
 
 The [block interpreter](Blood/Prove/Numeric/Control/Build.lean) supports
 local assignments, pattern bindings and returns inside initializers.
@@ -440,6 +440,29 @@ proves every implementation satisfying that contract gives the same
 result. The standard library sorting algorithm remains outside the
 proof. [Blood tests](bridge/graphs_tests.blood) include a 513-element
 vector with ties across three ranks.
+
+### Backward traversal
+
+[`reachability`](Tests/BlockSource.lean) checks
+[`dom_between_with`](https://github.com/anomalyco/blood/blob/05c5a1ce22e43727360824d182130f9f1e2b1394/compiler/prove/kernel.blood#L5-L32)
+against its complete typed body. For any well-formed predecessor table
+and ready stamp buffer it returns exactly the vertices with nonempty
+paths to the target. Each backward step excludes the stop vertex. A cycle
+can include the target itself. A missing target gives an empty result.
+The output has no duplicates and the stack is empty. Testing any slot
+against the returned mark gives exactly the same membership answer.
+
+[`run_eq`](Blood/Prove/Blocks/Execute.lean) connects the source interpreter
+to the work list, including failures. [`cost`](Blood/Prove/Blocks/Finish.lean)
+proves the number of successful pops is exactly the output length, at most
+the vertex count. This measures iterations of the outer loop only.
+[`reserve_fresh`](Blood/Prove/Blocks/Reserve.lean) proves a model of
+[`StampBuf.alloc`](https://github.com/anomalyco/blood/blob/05c5a1ce22e43727360824d182130f9f1e2b1394/compiler/bir/scratch.blood#L45-L88)
+for a one-mark request, including capacity growth, reuse and epoch reset.
+Its implementation and the vector and buffer primitives are modeled
+separately from the checked traversal body. The postcondition permits
+reuse on another graph. The [Blood tests](bridge/graphs_tests.blood)
+exercise repeated edges, old vector contents and stamp rollover.
 
 ## Checking compiler output
 
