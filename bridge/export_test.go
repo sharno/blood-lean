@@ -88,7 +88,7 @@ func TestScalarBatch(t *testing.T) {
 }
 
 func TestPathTables(t *testing.T) {
-	got, err := renderPaths("LEAN x ⟨[], 1⟩\nPATH x ⟨[], [], [], [], [], []⟩\n")
+	got, err := renderPaths("LEAN x ⟨[], 1⟩\nPATH x ⟨[], [], [], [], [], [], []⟩\n")
 	if err != nil {
 		t.Fatal(err)
 	}

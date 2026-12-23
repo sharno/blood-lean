@@ -9,8 +9,8 @@ def pick : Export :=
     ⟨⟨.temp 1, []⟩, []⟩, ⟨⟨.temp 3, []⟩, []⟩, ⟨⟨.temp 4, []⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩,
     ⟨⟨.temp 2, []⟩, []⟩], [⟨0⟩, ⟨3⟩, ⟨4⟩, ⟨5⟩, ⟨6⟩, ⟨7⟩], [⟨1, 6⟩, ⟨2, 3⟩, ⟨4, 5⟩, ⟨7, 8⟩, ⟨9,
     10⟩, ⟨11, 12⟩, ⟨13, 14⟩, ⟨15, 16⟩], [⟨.local 0, []⟩, ⟨.local 0, [.field 1]⟩, ⟨.local 0,
-    [.field 0]⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 0, [.field 1]⟩, 1⟩, ⟨⟨.local 0,
-    [.field 0]⟩, 2⟩]⟩
+    [.field 0]⟩], [⟨.local 0, []⟩, ⟨.local 0, [.field 1]⟩, ⟨.local 0, [.field 0]⟩], [⟨0⟩, ⟨1⟩,
+    ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 0, [.field 1]⟩, 1⟩, ⟨⟨.local 0, [.field 0]⟩, 2⟩]⟩
 
 /-- Ownership paths for choose. -/
 def choose : Export :=
@@ -21,35 +21,37 @@ def choose : Export :=
     [⟨0⟩, ⟨1⟩, ⟨4⟩, ⟨5⟩, ⟨6⟩, ⟨7⟩, ⟨8⟩, ⟨9⟩, ⟨10⟩, ⟨11⟩, ⟨12⟩, ⟨13⟩, ⟨14⟩, ⟨15⟩], [⟨1, 6⟩, ⟨7,
     8⟩, ⟨2, 3⟩, ⟨4, 5⟩, ⟨9, 10⟩, ⟨11, 12⟩, ⟨13, 14⟩, ⟨15, 16⟩, ⟨17, 18⟩, ⟨19, 20⟩, ⟨21, 22⟩, ⟨23,
     24⟩, ⟨25, 26⟩, ⟨27, 28⟩, ⟨29, 30⟩, ⟨31, 32⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 0,
-    [.field 0]⟩, ⟨.local 0, [.field 1]⟩, ⟨.temp 12, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩], [⟨⟨.local 0,
-    []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 0, [.field 0]⟩, 2⟩, ⟨⟨.local 0, [.field 1]⟩, 3⟩,
-    ⟨⟨.temp 12, []⟩, 4⟩]⟩
+    [.field 0]⟩, ⟨.local 0, [.field 1]⟩, ⟨.temp 12, []⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩,
+    ⟨.local 0, [.field 0]⟩, ⟨.local 0, [.field 1]⟩, ⟨.temp 12, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩],
+    [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 0, [.field 0]⟩, 2⟩, ⟨⟨.local 0,
+    [.field 1]⟩, 3⟩, ⟨⟨.temp 12, []⟩, 4⟩]⟩
 
 /-- Ownership paths for score. -/
 def score : Export :=
   ⟨[⟨⟨.local 0, []⟩, [⟨1⟩, ⟨2⟩]⟩, ⟨⟨.local 0, [.field 1]⟩, []⟩, ⟨⟨.local 0, [.field 0]⟩, []⟩],
     [⟨0⟩], [⟨1, 6⟩, ⟨2, 3⟩, ⟨4, 5⟩], [⟨.local 0, []⟩, ⟨.local 0, [.field 1]⟩, ⟨.local 0,
-    [.field 0]⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 0, [.field 1]⟩, 1⟩, ⟨⟨.local 0,
-    [.field 0]⟩, 2⟩]⟩
+    [.field 0]⟩], [⟨.local 0, []⟩, ⟨.local 0, [.field 1]⟩, ⟨.local 0, [.field 0]⟩], [⟨0⟩, ⟨1⟩,
+    ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 0, [.field 1]⟩, 1⟩, ⟨⟨.local 0, [.field 0]⟩, 2⟩]⟩
 
 /-- Ownership paths for write. -/
 def write : Export :=
   ⟨[⟨⟨.local 0, []⟩, [⟨1⟩, ⟨2⟩]⟩, ⟨⟨.local 0, [.field 1]⟩, []⟩, ⟨⟨.local 0, [.field 0]⟩, []⟩],
     [⟨0⟩], [⟨1, 6⟩, ⟨2, 3⟩, ⟨4, 5⟩], [⟨.local 0, []⟩, ⟨.local 0, [.field 1]⟩, ⟨.local 0,
-    [.field 0]⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 0, [.field 1]⟩, 1⟩, ⟨⟨.local 0,
-    [.field 0]⟩, 2⟩]⟩
+    [.field 0]⟩], [⟨.local 0, []⟩, ⟨.local 0, [.field 1]⟩, ⟨.local 0, [.field 0]⟩], [⟨0⟩, ⟨1⟩,
+    ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 0, [.field 1]⟩, 1⟩, ⟨⟨.local 0, [.field 0]⟩, 2⟩]⟩
 
 /-- Ownership paths for identity. -/
 def identity : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩], [⟨0⟩, ⟨1⟩], [⟨1, 2⟩, ⟨3, 4⟩], [⟨.local 0, []⟩],
-    [⟨0⟩], [⟨⟨.local 0, []⟩, 0⟩]⟩
+    [⟨.local 0, []⟩], [⟨0⟩], [⟨⟨.local 0, []⟩, 0⟩]⟩
 
 /-- Ownership paths for swap. -/
 def swap : Export :=
   ⟨[⟨⟨.local 0, []⟩, [⟨2⟩, ⟨3⟩]⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.local 0, [.field 0]⟩, []⟩, ⟨⟨.local 0,
     [.field 1]⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩, ⟨⟨.temp 1, []⟩, []⟩, ⟨⟨.temp 3, []⟩, []⟩], [⟨0⟩, ⟨1⟩,
     ⟨4⟩, ⟨5⟩, ⟨6⟩], [⟨1, 6⟩, ⟨7, 8⟩, ⟨2, 3⟩, ⟨4, 5⟩, ⟨9, 10⟩, ⟨11, 12⟩, ⟨13, 14⟩], [⟨.local 0,
-    []⟩, ⟨.local 1, []⟩, ⟨.local 0, [.field 0]⟩, ⟨.local 0, [.field 1]⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩],
+    []⟩, ⟨.local 1, []⟩, ⟨.local 0, [.field 0]⟩, ⟨.local 0, [.field 1]⟩], [⟨.local 0, []⟩,
+    ⟨.local 1, []⟩, ⟨.local 0, [.field 0]⟩, ⟨.local 0, [.field 1]⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩],
     [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 0, [.field 0]⟩, 2⟩, ⟨⟨.local 0,
     [.field 1]⟩, 3⟩]⟩
 
@@ -57,29 +59,32 @@ def swap : Export :=
 def reader : Export :=
   ⟨[⟨⟨.local 0, []⟩, [⟨1⟩, ⟨2⟩]⟩, ⟨⟨.local 0, [.field 1]⟩, []⟩, ⟨⟨.local 0, [.field 0]⟩, []⟩],
     [⟨0⟩], [⟨1, 6⟩, ⟨2, 3⟩, ⟨4, 5⟩], [⟨.local 0, []⟩, ⟨.local 0, [.field 1]⟩, ⟨.local 0,
-    [.field 0]⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 0, [.field 1]⟩, 1⟩, ⟨⟨.local 0,
-    [.field 0]⟩, 2⟩]⟩
+    [.field 0]⟩], [⟨.local 0, []⟩, ⟨.local 0, [.field 1]⟩, ⟨.local 0, [.field 0]⟩], [⟨0⟩, ⟨1⟩,
+    ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 0, [.field 1]⟩, 1⟩, ⟨⟨.local 0, [.field 0]⟩, 2⟩]⟩
 
 /-- Ownership paths for getToken. -/
 def getToken : Export :=
   ⟨[⟨⟨.local 0, []⟩, [⟨1⟩, ⟨2⟩]⟩, ⟨⟨.local 0, [.field 1]⟩, []⟩, ⟨⟨.local 0, [.field 0]⟩, []⟩,
     ⟨⟨.temp 0, []⟩, []⟩], [⟨0⟩, ⟨3⟩], [⟨1, 6⟩, ⟨2, 3⟩, ⟨4, 5⟩, ⟨7, 8⟩], [⟨.local 0, []⟩,
-    ⟨.local 0, [.field 1]⟩, ⟨.local 0, [.field 0]⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩,
-    ⟨⟨.local 0, [.field 1]⟩, 1⟩, ⟨⟨.local 0, [.field 0]⟩, 2⟩]⟩
+    ⟨.local 0, [.field 1]⟩, ⟨.local 0, [.field 0]⟩], [⟨.local 0, []⟩, ⟨.local 0, [.field 1]⟩,
+    ⟨.local 0, [.field 0]⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 0, [.field 1]⟩, 1⟩,
+    ⟨⟨.local 0, [.field 0]⟩, 2⟩]⟩
 
 /-- Ownership paths for getPlain. -/
 def getPlain : Export :=
   ⟨[⟨⟨.local 0, []⟩, [⟨1⟩, ⟨2⟩]⟩, ⟨⟨.local 0, [.field 1]⟩, []⟩, ⟨⟨.local 0, [.field 0]⟩, []⟩,
     ⟨⟨.temp 0, []⟩, []⟩], [⟨0⟩, ⟨3⟩], [⟨1, 6⟩, ⟨2, 3⟩, ⟨4, 5⟩, ⟨7, 8⟩], [⟨.local 0, []⟩,
-    ⟨.local 0, [.field 1]⟩, ⟨.local 0, [.field 0]⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩,
-    ⟨⟨.local 0, [.field 1]⟩, 1⟩, ⟨⟨.local 0, [.field 0]⟩, 2⟩]⟩
+    ⟨.local 0, [.field 1]⟩, ⟨.local 0, [.field 0]⟩], [⟨.local 0, []⟩, ⟨.local 0, [.field 1]⟩,
+    ⟨.local 0, [.field 0]⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 0, [.field 1]⟩, 1⟩,
+    ⟨⟨.local 0, [.field 0]⟩, 2⟩]⟩
 
 /-- Ownership paths for flip. -/
 def flip : Export :=
   ⟨[⟨⟨.local 0, []⟩, [⟨2⟩, ⟨3⟩]⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.local 0, [.field 0]⟩, []⟩, ⟨⟨.local 0,
     [.field 1]⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩, ⟨⟨.temp 1, []⟩, []⟩, ⟨⟨.temp 3, []⟩, []⟩], [⟨0⟩, ⟨1⟩,
     ⟨4⟩, ⟨5⟩, ⟨6⟩], [⟨1, 6⟩, ⟨7, 8⟩, ⟨2, 3⟩, ⟨4, 5⟩, ⟨9, 10⟩, ⟨11, 12⟩, ⟨13, 14⟩], [⟨.local 0,
-    []⟩, ⟨.local 1, []⟩, ⟨.local 0, [.field 0]⟩, ⟨.local 0, [.field 1]⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩],
+    []⟩, ⟨.local 1, []⟩, ⟨.local 0, [.field 0]⟩, ⟨.local 0, [.field 1]⟩], [⟨.local 0, []⟩,
+    ⟨.local 1, []⟩, ⟨.local 0, [.field 0]⟩, ⟨.local 0, [.field 1]⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩],
     [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 0, [.field 0]⟩, 2⟩, ⟨⟨.local 0,
     [.field 1]⟩, 3⟩]⟩
 
@@ -89,54 +94,59 @@ def selectToken : Export :=
     [.field 1]⟩, []⟩, ⟨⟨.temp 4, []⟩, []⟩, ⟨⟨.temp 1, []⟩, []⟩, ⟨⟨.temp 2, []⟩, []⟩, ⟨⟨.temp 3,
     []⟩, []⟩], [⟨0⟩, ⟨1⟩, ⟨4⟩, ⟨5⟩, ⟨6⟩, ⟨7⟩], [⟨1, 6⟩, ⟨7, 8⟩, ⟨2, 3⟩, ⟨4, 5⟩, ⟨9, 10⟩, ⟨11,
     12⟩, ⟨13, 14⟩, ⟨15, 16⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 0, [.field 0]⟩, ⟨.local 0,
-    [.field 1]⟩, ⟨.temp 4, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1,
-    []⟩, 1⟩, ⟨⟨.local 0, [.field 0]⟩, 2⟩, ⟨⟨.local 0, [.field 1]⟩, 3⟩, ⟨⟨.temp 4, []⟩, 4⟩]⟩
+    [.field 1]⟩, ⟨.temp 4, []⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 0, [.field 0]⟩,
+    ⟨.local 0, [.field 1]⟩, ⟨.temp 4, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩], [⟨⟨.local 0, []⟩, 0⟩,
+    ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 0, [.field 0]⟩, 2⟩, ⟨⟨.local 0, [.field 1]⟩, 3⟩, ⟨⟨.temp 4,
+    []⟩, 4⟩]⟩
 
 /-- Ownership paths for countdown. -/
 def countdown : Export :=
   ⟨[⟨⟨.local 0, []⟩, [⟨2⟩, ⟨4⟩]⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.local 0, [.field 1]⟩, []⟩, ⟨⟨.temp 7,
     []⟩, []⟩, ⟨⟨.local 0, [.field 0]⟩, []⟩], [⟨0⟩, ⟨1⟩, ⟨3⟩], [⟨1, 6⟩, ⟨7, 8⟩, ⟨2, 3⟩, ⟨9, 10⟩,
     ⟨4, 5⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 0, [.field 1]⟩, ⟨.temp 7, []⟩, ⟨.local 0,
-    [.field 0]⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩,
-    ⟨⟨.local 0, [.field 1]⟩, 2⟩, ⟨⟨.temp 7, []⟩, 3⟩, ⟨⟨.local 0, [.field 0]⟩, 4⟩]⟩
+    [.field 0]⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 0, [.field 1]⟩, ⟨.temp 7, []⟩,
+    ⟨.local 0, [.field 0]⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩,
+    1⟩, ⟨⟨.local 0, [.field 1]⟩, 2⟩, ⟨⟨.temp 7, []⟩, 3⟩, ⟨⟨.local 0, [.field 0]⟩, 4⟩]⟩
 
 /-- Ownership paths for heldText. -/
 def heldText : Export :=
   ⟨[⟨⟨.local 0, []⟩, [⟨1⟩]⟩, ⟨⟨.local 0, [.field 0]⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩], [⟨0⟩, ⟨2⟩], [⟨1,
-    4⟩, ⟨2, 3⟩, ⟨5, 6⟩], [⟨.local 0, []⟩, ⟨.local 0, [.field 0]⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩,
-    0⟩, ⟨⟨.local 0, [.field 0]⟩, 1⟩]⟩
+    4⟩, ⟨2, 3⟩, ⟨5, 6⟩], [⟨.local 0, []⟩, ⟨.local 0, [.field 0]⟩], [⟨.local 0, []⟩, ⟨.local 0,
+    [.field 0]⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 0, [.field 0]⟩, 1⟩]⟩
 
 /-- Ownership paths for heldToken. -/
 def heldToken : Export :=
   ⟨[⟨⟨.local 0, []⟩, [⟨1⟩]⟩, ⟨⟨.local 0, [.field 0]⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩], [⟨0⟩, ⟨2⟩], [⟨1,
-    4⟩, ⟨2, 3⟩, ⟨5, 6⟩], [⟨.local 0, []⟩, ⟨.local 0, [.field 0]⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩,
-    0⟩, ⟨⟨.local 0, [.field 0]⟩, 1⟩]⟩
+    4⟩, ⟨2, 3⟩, ⟨5, 6⟩], [⟨.local 0, []⟩, ⟨.local 0, [.field 0]⟩], [⟨.local 0, []⟩, ⟨.local 0,
+    [.field 0]⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 0, [.field 0]⟩, 1⟩]⟩
 
 /-- Ownership paths for wrapText. -/
 def wrapText : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.temp 1, []⟩, []⟩, ⟨⟨.temp 3, []⟩, []⟩, ⟨⟨.temp 4, []⟩, []⟩,
     ⟨⟨.temp 5, []⟩, [⟨5⟩]⟩, ⟨⟨.temp 5, [.field 0]⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩, ⟨⟨.temp 2, []⟩,
     []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩, ⟨6⟩, ⟨7⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 6⟩, ⟨7, 8⟩, ⟨9, 12⟩, ⟨10,
-    11⟩, ⟨13, 14⟩, ⟨15, 16⟩], [⟨.local 0, []⟩], [⟨0⟩], [⟨⟨.local 0, []⟩, 0⟩]⟩
+    11⟩, ⟨13, 14⟩, ⟨15, 16⟩], [⟨.local 0, []⟩], [⟨.local 0, []⟩], [⟨0⟩], [⟨⟨.local 0, []⟩, 0⟩]⟩
 
 /-- Ownership paths for twoViews. -/
 def twoViews : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩, ⟨⟨.temp 1, []⟩, []⟩,
     ⟨⟨.temp 2, []⟩, [⟨5⟩, ⟨6⟩]⟩, ⟨⟨.temp 2, [.field 0]⟩, []⟩, ⟨⟨.temp 2, [.field 1]⟩, []⟩], [⟨0⟩,
     ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 6⟩, ⟨7, 8⟩, ⟨9, 14⟩, ⟨10, 11⟩, ⟨12, 13⟩],
-    [⟨.local 0, []⟩, ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩]⟩
+    [⟨.local 0, []⟩, ⟨.local 1, []⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0,
+    []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩]⟩
 
 /-- Ownership paths for aliasViews. -/
 def aliasViews : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩, ⟨⟨.temp 1, []⟩, []⟩, ⟨⟨.temp 2, []⟩, [⟨4⟩, ⟨5⟩]⟩,
     ⟨⟨.temp 2, [.field 0]⟩, []⟩, ⟨⟨.temp 2, [.field 1]⟩, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩], [⟨1, 2⟩, ⟨3,
-    4⟩, ⟨5, 6⟩, ⟨7, 12⟩, ⟨8, 9⟩, ⟨10, 11⟩], [⟨.local 0, []⟩], [⟨0⟩], [⟨⟨.local 0, []⟩, 0⟩]⟩
+    4⟩, ⟨5, 6⟩, ⟨7, 12⟩, ⟨8, 9⟩, ⟨10, 11⟩], [⟨.local 0, []⟩], [⟨.local 0, []⟩], [⟨0⟩],
+    [⟨⟨.local 0, []⟩, 0⟩]⟩
 
 /-- Ownership paths for wrapToken. -/
 def wrapToken : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩, ⟨⟨.temp 1, []⟩, [⟨3⟩]⟩, ⟨⟨.temp 1, [.field 0]⟩,
-    []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 8⟩, ⟨6, 7⟩], [⟨.local 0, []⟩], [⟨0⟩],
-    [⟨⟨.local 0, []⟩, 0⟩]⟩
+    []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 8⟩, ⟨6, 7⟩], [⟨.local 0, []⟩], [⟨.local 0, []⟩],
+    [⟨0⟩], [⟨⟨.local 0, []⟩, 0⟩]⟩
 
 /-- Ownership paths for packed. -/
 def packed : Export :=
@@ -147,149 +157,171 @@ def packed : Export :=
     [⟨0⟩, ⟨3⟩, ⟨4⟩, ⟨5⟩, ⟨6⟩, ⟨7⟩, ⟨8⟩, ⟨9⟩, ⟨11⟩, ⟨12⟩, ⟨13⟩, ⟨14⟩], [⟨1, 6⟩, ⟨2, 3⟩, ⟨4, 5⟩,
     ⟨7, 8⟩, ⟨9, 10⟩, ⟨11, 12⟩, ⟨13, 14⟩, ⟨15, 16⟩, ⟨17, 18⟩, ⟨19, 22⟩, ⟨20, 21⟩, ⟨23, 24⟩, ⟨25,
     26⟩, ⟨27, 28⟩, ⟨29, 30⟩], [⟨.local 0, []⟩, ⟨.local 0, [.field 0]⟩, ⟨.local 0, [.field 1]⟩],
-    [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 0, [.field 0]⟩, 1⟩, ⟨⟨.local 0, [.field 1]⟩,
-    2⟩]⟩
+    [⟨.local 0, []⟩, ⟨.local 0, [.field 0]⟩, ⟨.local 0, [.field 1]⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩],
+    [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 0, [.field 0]⟩, 1⟩, ⟨⟨.local 0, [.field 1]⟩, 2⟩]⟩
 
 /-- Ownership paths for sliceLoan. -/
 def sliceLoan : Export :=
   ⟨[⟨⟨.local 0, []⟩, [⟨2⟩]⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.local 0, [.element]⟩, []⟩, ⟨⟨.temp 1, []⟩,
     []⟩], [⟨0⟩, ⟨1⟩, ⟨3⟩], [⟨1, 4⟩, ⟨5, 6⟩, ⟨2, 3⟩, ⟨7, 8⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩,
-    ⟨.local 0, [.element]⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩,
-    ⟨⟨.local 0, [.index 0]⟩, 2⟩]⟩
+    ⟨.local 0, [.element]⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 0, [.element]⟩], [⟨0⟩, ⟨1⟩,
+    ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 0, [.index 0]⟩, 2⟩]⟩
 
 /-- Ownership paths for sliceRead. -/
 def sliceRead : Export :=
   ⟨[⟨⟨.local 0, []⟩, [⟨2⟩]⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.local 0, [.element]⟩, []⟩], [⟨0⟩, ⟨1⟩],
-    [⟨1, 4⟩, ⟨5, 6⟩, ⟨2, 3⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 0, [.element]⟩], [⟨0⟩,
-    ⟨1⟩, ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 0, [.index 0]⟩, 2⟩]⟩
+    [⟨1, 4⟩, ⟨5, 6⟩, ⟨2, 3⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 0, [.element]⟩],
+    [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 0, [.element]⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨⟨.local 0, []⟩,
+    0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 0, [.index 0]⟩, 2⟩]⟩
 
 /-- Ownership paths for sliceWrite. -/
 def sliceWrite : Export :=
   ⟨[⟨⟨.local 0, []⟩, [⟨2⟩]⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.local 0, [.element]⟩, []⟩], [⟨0⟩, ⟨1⟩],
-    [⟨1, 4⟩, ⟨5, 6⟩, ⟨2, 3⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 0, [.element]⟩], [⟨0⟩,
-    ⟨1⟩, ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 0, [.index 1]⟩, 2⟩]⟩
+    [⟨1, 4⟩, ⟨5, 6⟩, ⟨2, 3⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 0, [.element]⟩],
+    [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 0, [.element]⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨⟨.local 0, []⟩,
+    0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 0, [.index 1]⟩, 2⟩]⟩
 
 /-- Ownership paths for wrapped. -/
 def wrapped : Export :=
-  ⟨[⟨⟨.local 0, []⟩, []⟩], [⟨0⟩], [⟨1, 2⟩], [⟨.local 0, []⟩], [⟨0⟩], [⟨⟨.local 0, []⟩, 0⟩]⟩
+  ⟨[⟨⟨.local 0, []⟩, []⟩], [⟨0⟩], [⟨1, 2⟩], [⟨.local 0, []⟩], [⟨.local 0, []⟩], [⟨0⟩],
+    [⟨⟨.local 0, []⟩, 0⟩]⟩
 
 /-- Ownership paths for checkedAdd. -/
 def checkedAdd : Export :=
-  ⟨[⟨⟨.local 0, []⟩, []⟩], [⟨0⟩], [⟨1, 2⟩], [⟨.local 0, []⟩], [⟨0⟩], [⟨⟨.local 0, []⟩, 0⟩]⟩
+  ⟨[⟨⟨.local 0, []⟩, []⟩], [⟨0⟩], [⟨1, 2⟩], [⟨.local 0, []⟩], [⟨.local 0, []⟩], [⟨0⟩],
+    [⟨⟨.local 0, []⟩, 0⟩]⟩
 
 /-- Ownership paths for quotient. -/
 def quotient : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩], [⟨0⟩, ⟨1⟩], [⟨1, 2⟩, ⟨3, 4⟩], [⟨.local 0, []⟩,
-    ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩]⟩
+    ⟨.local 1, []⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩,
+    ⟨⟨.local 1, []⟩, 1⟩]⟩
 
 /-- Ownership paths for maximum. -/
 def maximum : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.temp 6, []⟩, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨1, 2⟩,
-    ⟨3, 4⟩, ⟨5, 6⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.temp 6, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩],
-    [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.temp 6, []⟩, 2⟩]⟩
+    ⟨3, 4⟩, ⟨5, 6⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.temp 6, []⟩], [⟨.local 0, []⟩, ⟨.local 1,
+    []⟩, ⟨.temp 6, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.temp 6,
+    []⟩, 2⟩]⟩
 
 /-- Ownership paths for drain. -/
 def drain : Export :=
   ⟨[⟨⟨.local 0, []⟩, [⟨1⟩, ⟨3⟩]⟩, ⟨⟨.local 0, [.field 1]⟩, []⟩, ⟨⟨.temp 9, []⟩, []⟩, ⟨⟨.local 0,
     [.field 0]⟩, []⟩], [⟨0⟩, ⟨2⟩], [⟨1, 6⟩, ⟨2, 3⟩, ⟨7, 8⟩, ⟨4, 5⟩], [⟨.local 0, []⟩, ⟨.local 0,
-    [.field 1]⟩, ⟨.temp 9, []⟩, ⟨.local 0, [.field 0]⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩], [⟨⟨.local 0, []⟩,
-    0⟩, ⟨⟨.local 0, [.field 1]⟩, 1⟩, ⟨⟨.temp 9, []⟩, 2⟩, ⟨⟨.local 0, [.field 0]⟩, 3⟩]⟩
+    [.field 1]⟩, ⟨.temp 9, []⟩, ⟨.local 0, [.field 0]⟩], [⟨.local 0, []⟩, ⟨.local 0, [.field 1]⟩,
+    ⟨.temp 9, []⟩, ⟨.local 0, [.field 0]⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩], [⟨⟨.local 0, []⟩, 0⟩,
+    ⟨⟨.local 0, [.field 1]⟩, 1⟩, ⟨⟨.temp 9, []⟩, 2⟩, ⟨⟨.local 0, [.field 0]⟩, 3⟩]⟩
 
 /-- Ownership paths for shifted. -/
 def shifted : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩], [⟨0⟩, ⟨1⟩], [⟨1, 2⟩, ⟨3, 4⟩], [⟨.local 0, []⟩,
-    ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩]⟩
+    ⟨.local 1, []⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩,
+    ⟨⟨.local 1, []⟩, 1⟩]⟩
 
 /-- Ownership paths for wordSub. -/
 def wordSub : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩], [⟨0⟩, ⟨1⟩], [⟨1, 2⟩, ⟨3, 4⟩], [⟨.local 0, []⟩,
-    ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩]⟩
+    ⟨.local 1, []⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩,
+    ⟨⟨.local 1, []⟩, 1⟩]⟩
 
 /-- Ownership paths for wordMul. -/
 def wordMul : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩], [⟨0⟩, ⟨1⟩], [⟨1, 2⟩, ⟨3, 4⟩], [⟨.local 0, []⟩,
-    ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩]⟩
+    ⟨.local 1, []⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩,
+    ⟨⟨.local 1, []⟩, 1⟩]⟩
 
 /-- Ownership paths for wordMod. -/
 def wordMod : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩], [⟨0⟩, ⟨1⟩], [⟨1, 2⟩, ⟨3, 4⟩], [⟨.local 0, []⟩,
-    ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩]⟩
+    ⟨.local 1, []⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩,
+    ⟨⟨.local 1, []⟩, 1⟩]⟩
 
 /-- Ownership paths for rightShift. -/
 def rightShift : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩], [⟨0⟩, ⟨1⟩], [⟨1, 2⟩, ⟨3, 4⟩], [⟨.local 0, []⟩,
-    ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩]⟩
+    ⟨.local 1, []⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩,
+    ⟨⟨.local 1, []⟩, 1⟩]⟩
 
 /-- Ownership paths for wordOr. -/
 def wordOr : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩], [⟨0⟩, ⟨1⟩], [⟨1, 2⟩, ⟨3, 4⟩], [⟨.local 0, []⟩,
-    ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩]⟩
+    ⟨.local 1, []⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩,
+    ⟨⟨.local 1, []⟩, 1⟩]⟩
 
 /-- Ownership paths for wordAnd. -/
 def wordAnd : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩], [⟨0⟩, ⟨1⟩], [⟨1, 2⟩, ⟨3, 4⟩], [⟨.local 0, []⟩,
-    ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩]⟩
+    ⟨.local 1, []⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩,
+    ⟨⟨.local 1, []⟩, 1⟩]⟩
 
 /-- Ownership paths for wrapSub. -/
 def wrapSub : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩], [⟨0⟩, ⟨1⟩], [⟨1, 2⟩, ⟨3, 4⟩], [⟨.local 0, []⟩,
-    ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩]⟩
+    ⟨.local 1, []⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩,
+    ⟨⟨.local 1, []⟩, 1⟩]⟩
 
 /-- Ownership paths for wrapMul. -/
 def wrapMul : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩], [⟨0⟩, ⟨1⟩], [⟨1, 2⟩, ⟨3, 4⟩], [⟨.local 0, []⟩,
-    ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩]⟩
+    ⟨.local 1, []⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩,
+    ⟨⟨.local 1, []⟩, 1⟩]⟩
 
 /-- Ownership paths for wrapShift. -/
 def wrapShift : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩], [⟨0⟩, ⟨1⟩], [⟨1, 2⟩, ⟨3, 4⟩], [⟨.local 0, []⟩,
-    ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩]⟩
+    ⟨.local 1, []⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩,
+    ⟨⟨.local 1, []⟩, 1⟩]⟩
 
 /-- Ownership paths for wrapDiv. -/
 def wrapDiv : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩], [⟨0⟩, ⟨1⟩], [⟨1, 2⟩, ⟨3, 4⟩], [⟨.local 0, []⟩,
-    ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩]⟩
+    ⟨.local 1, []⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩,
+    ⟨⟨.local 1, []⟩, 1⟩]⟩
 
 /-- Ownership paths for trapOrder. -/
 def trapOrder : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩], [⟨0⟩, ⟨1⟩], [⟨1, 2⟩, ⟨3, 4⟩], [⟨.local 0, []⟩,
-    ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩]⟩
+    ⟨.local 1, []⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩,
+    ⟨⟨.local 1, []⟩, 1⟩]⟩
 
 /-- Ownership paths for safeDiv. -/
 def safeDiv : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.temp 8, []⟩, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨1, 2⟩,
-    ⟨3, 4⟩, ⟨5, 6⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.temp 8, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩],
-    [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.temp 8, []⟩, 2⟩]⟩
+    ⟨3, 4⟩, ⟨5, 6⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.temp 8, []⟩], [⟨.local 0, []⟩, ⟨.local 1,
+    []⟩, ⟨.temp 8, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.temp 8,
+    []⟩, 2⟩]⟩
 
 /-- Ownership paths for nestedOps. -/
 def nestedOps : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.temp 12, []⟩, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨1, 2⟩,
-    ⟨3, 4⟩, ⟨5, 6⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.temp 12, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩],
-    [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.temp 12, []⟩, 2⟩]⟩
+    ⟨3, 4⟩, ⟨5, 6⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.temp 12, []⟩], [⟨.local 0, []⟩,
+    ⟨.local 1, []⟩, ⟨.temp 12, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩,
+    ⟨⟨.temp 12, []⟩, 2⟩]⟩
 
 /-- Ownership paths for nestedSlice. -/
 def nestedSlice : Export :=
   ⟨[⟨⟨.local 0, []⟩, [⟨2⟩]⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.local 0, [.element]⟩, []⟩], [⟨0⟩, ⟨1⟩],
-    [⟨1, 4⟩, ⟨5, 6⟩, ⟨2, 3⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 0, [.element]⟩], [⟨0⟩,
-    ⟨1⟩, ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 0, [.index 0]⟩, 2⟩,
-    ⟨⟨.local 0, [.index 1]⟩, 2⟩]⟩
+    [⟨1, 4⟩, ⟨5, 6⟩, ⟨2, 3⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 0, [.element]⟩],
+    [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 0, [.element]⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨⟨.local 0, []⟩,
+    0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 0, [.index 0]⟩, 2⟩, ⟨⟨.local 0, [.index 1]⟩, 2⟩]⟩
 
 /-- Ownership paths for passToken. -/
 def passToken : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩], [⟨0⟩, ⟨1⟩], [⟨1, 2⟩, ⟨3, 4⟩], [⟨.local 0, []⟩],
-    [⟨0⟩], [⟨⟨.local 0, []⟩, 0⟩]⟩
+    [⟨.local 0, []⟩], [⟨0⟩], [⟨⟨.local 0, []⟩, 0⟩]⟩
 
 /-- Ownership paths for passStr. -/
 def passStr : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩], [⟨0⟩, ⟨1⟩], [⟨1, 2⟩, ⟨3, 4⟩], [⟨.local 0, []⟩],
-    [⟨0⟩], [⟨⟨.local 0, []⟩, 0⟩]⟩
+    [⟨.local 0, []⟩], [⟨0⟩], [⟨⟨.local 0, []⟩, 0⟩]⟩
 
 /-- Ownership paths for replace. -/
 def replace : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.local 2, []⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩,
     ⟨⟨.temp 1, []⟩, []⟩, ⟨⟨.temp 3, []⟩, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩, ⟨5⟩], [⟨1, 2⟩, ⟨3, 4⟩,
-    ⟨5, 6⟩, ⟨7, 8⟩, ⟨9, 10⟩, ⟨11, 12⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 2, []⟩], [⟨0⟩,
-    ⟨1⟩, ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 2, []⟩, 2⟩]⟩
+    ⟨5, 6⟩, ⟨7, 8⟩, ⟨9, 10⟩, ⟨11, 12⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 2, []⟩],
+    [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 2, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩,
+    ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 2, []⟩, 2⟩]⟩
 
 /-- Ownership paths for replaceWhen. -/
 def replaceWhen : Export :=
@@ -297,22 +329,26 @@ def replaceWhen : Export :=
     ⟨⟨.temp 7, []⟩, []⟩, ⟨⟨.temp 1, []⟩, []⟩, ⟨⟨.temp 2, []⟩, []⟩, ⟨⟨.temp 4, []⟩, []⟩,
     ⟨⟨.temp 5, []⟩, []⟩, ⟨⟨.temp 6, []⟩, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩, ⟨5⟩, ⟨6⟩, ⟨7⟩, ⟨8⟩,
     ⟨9⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 6⟩, ⟨7, 8⟩, ⟨9, 10⟩, ⟨11, 12⟩, ⟨13, 14⟩, ⟨15, 16⟩, ⟨17, 18⟩, ⟨19,
-    20⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 2, []⟩, ⟨.local 3, []⟩, ⟨.temp 7, []⟩], [⟨0⟩,
-    ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 2, []⟩, 2⟩,
-    ⟨⟨.local 3, []⟩, 3⟩, ⟨⟨.temp 7, []⟩, 4⟩]⟩
+    20⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 2, []⟩, ⟨.local 3, []⟩, ⟨.temp 7, []⟩],
+    [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 2, []⟩, ⟨.local 3, []⟩, ⟨.temp 7, []⟩], [⟨0⟩, ⟨1⟩,
+    ⟨2⟩, ⟨3⟩, ⟨4⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 2, []⟩, 2⟩, ⟨⟨.local 3,
+    []⟩, 3⟩, ⟨⟨.temp 7, []⟩, 4⟩]⟩
 
 /-- Ownership paths for reject. -/
 def reject : Export :=
-  ⟨[⟨⟨.local 0, []⟩, []⟩], [⟨0⟩], [⟨1, 2⟩], [⟨.local 0, []⟩], [⟨0⟩], [⟨⟨.local 0, []⟩, 0⟩]⟩
+  ⟨[⟨⟨.local 0, []⟩, []⟩], [⟨0⟩], [⟨1, 2⟩], [⟨.local 0, []⟩], [⟨.local 0, []⟩], [⟨0⟩],
+    [⟨⟨.local 0, []⟩, 0⟩]⟩
 
 /-- Ownership paths for raiseIf. -/
 def raiseIf : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.temp 5, []⟩, []⟩], [⟨0⟩, ⟨1⟩], [⟨1, 2⟩, ⟨3, 4⟩], [⟨.local 0, []⟩,
-    ⟨.temp 5, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.temp 5, []⟩, 1⟩]⟩
+    ⟨.temp 5, []⟩], [⟨.local 0, []⟩, ⟨.temp 5, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.temp 5,
+    []⟩, 1⟩]⟩
 
 /-- Ownership paths for chooseError. -/
 def chooseError : Export :=
-  ⟨[⟨⟨.local 0, []⟩, []⟩], [⟨0⟩], [⟨1, 2⟩], [⟨.local 0, []⟩], [⟨0⟩], [⟨⟨.local 0, []⟩, 0⟩]⟩
+  ⟨[⟨⟨.local 0, []⟩, []⟩], [⟨0⟩], [⟨1, 2⟩], [⟨.local 0, []⟩], [⟨.local 0, []⟩], [⟨0⟩],
+    [⟨⟨.local 0, []⟩, 0⟩]⟩
 
 /-- Ownership paths for abortSwap. -/
 def abortSwap : Export :=
@@ -321,22 +357,26 @@ def abortSwap : Export :=
     ⟨⟨.temp 1, []⟩, []⟩, ⟨⟨.temp 3, []⟩, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨5⟩, ⟨6⟩, ⟨7⟩, ⟨8⟩], [⟨1, 6⟩, ⟨7,
     8⟩, ⟨9, 10⟩, ⟨2, 3⟩, ⟨4, 5⟩, ⟨11, 12⟩, ⟨13, 14⟩, ⟨15, 16⟩, ⟨17, 18⟩], [⟨.local 0, []⟩,
     ⟨.local 1, []⟩, ⟨.local 2, []⟩, ⟨.local 0, [.field 0]⟩, ⟨.local 0, [.field 1]⟩, ⟨.temp 9,
-    []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩, ⟨5⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 2,
-    []⟩, 2⟩, ⟨⟨.local 0, [.field 0]⟩, 3⟩, ⟨⟨.local 0, [.field 1]⟩, 4⟩, ⟨⟨.temp 9, []⟩, 5⟩]⟩
+    []⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 2, []⟩, ⟨.local 0, [.field 0]⟩, ⟨.local 0,
+    [.field 1]⟩, ⟨.temp 9, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩, ⟨5⟩], [⟨⟨.local 0, []⟩, 0⟩,
+    ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 2, []⟩, 2⟩, ⟨⟨.local 0, [.field 0]⟩, 3⟩, ⟨⟨.local 0,
+    [.field 1]⟩, 4⟩, ⟨⟨.temp 9, []⟩, 5⟩]⟩
 
 /-- Ownership paths for scratch. -/
 def scratch : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, [⟨2⟩]⟩, ⟨⟨.local 1, [.element]⟩, []⟩, ⟨⟨.temp 2, []⟩,
     []⟩, ⟨⟨.temp 1, []⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩], [⟨0⟩, ⟨1⟩, ⟨3⟩, ⟨4⟩, ⟨5⟩], [⟨1, 2⟩, ⟨3, 6⟩,
     ⟨4, 5⟩, ⟨7, 8⟩, ⟨9, 10⟩, ⟨11, 12⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 1, [.element]⟩],
-    [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 1, [.index 3]⟩, 2⟩]⟩
+    [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 1, [.element]⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨⟨.local 0, []⟩,
+    0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 1, [.index 3]⟩, 2⟩]⟩
 
 /-- Ownership paths for scratchInline. -/
 def scratchInline : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.temp 2, []⟩, [⟨2⟩]⟩, ⟨⟨.temp 2, [.element]⟩, []⟩, ⟨⟨.temp 1, []⟩,
     []⟩, ⟨⟨.temp 0, []⟩, []⟩], [⟨0⟩, ⟨1⟩, ⟨3⟩, ⟨4⟩], [⟨1, 2⟩, ⟨3, 6⟩, ⟨4, 5⟩, ⟨7, 8⟩, ⟨9, 10⟩],
-    [⟨.local 0, []⟩, ⟨.temp 2, []⟩, ⟨.temp 2, [.element]⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨⟨.local 0, []⟩,
-    0⟩, ⟨⟨.temp 2, []⟩, 1⟩, ⟨⟨.temp 2, [.index 3]⟩, 2⟩]⟩
+    [⟨.local 0, []⟩, ⟨.temp 2, []⟩, ⟨.temp 2, [.element]⟩], [⟨.local 0, []⟩, ⟨.temp 2, []⟩,
+    ⟨.temp 2, [.element]⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.temp 2, []⟩, 1⟩, ⟨⟨.temp 2,
+    [.index 3]⟩, 2⟩]⟩
 
 /-- Ownership paths for secondRegion. -/
 def secondRegion : Export :=
@@ -345,9 +385,10 @@ def secondRegion : Export :=
     ⟨⟨.temp 1, []⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩, ⟨⟨.temp 4, []⟩, []⟩, ⟨⟨.temp 3, []⟩, []⟩], [⟨0⟩,
     ⟨1⟩, ⟨2⟩, ⟨5⟩, ⟨6⟩, ⟨7⟩, ⟨8⟩, ⟨9⟩, ⟨10⟩], [⟨1, 2⟩, ⟨3, 6⟩, ⟨7, 10⟩, ⟨4, 5⟩, ⟨8, 9⟩, ⟨11, 12⟩,
     ⟨13, 14⟩, ⟨15, 16⟩, ⟨17, 18⟩, ⟨19, 20⟩, ⟨21, 22⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩,
-    ⟨.local 2, []⟩, ⟨.local 1, [.element]⟩, ⟨.local 2, [.element]⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩],
-    [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 2, []⟩, 2⟩, ⟨⟨.local 1, [.index 6]⟩, 3⟩,
-    ⟨⟨.local 2, [.index 7]⟩, 4⟩]⟩
+    ⟨.local 2, []⟩, ⟨.local 1, [.element]⟩, ⟨.local 2, [.element]⟩], [⟨.local 0, []⟩, ⟨.local 1,
+    []⟩, ⟨.local 2, []⟩, ⟨.local 1, [.element]⟩, ⟨.local 2, [.element]⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩,
+    ⟨4⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 2, []⟩, 2⟩, ⟨⟨.local 1,
+    [.index 6]⟩, 3⟩, ⟨⟨.local 2, [.index 7]⟩, 4⟩]⟩
 
 /-- Ownership paths for scratchSelect. -/
 def scratchSelect : Export :=
@@ -355,6 +396,7 @@ def scratchSelect : Export :=
     []⟩, ⟨⟨.temp 8, []⟩, []⟩, ⟨⟨.temp 2, []⟩, []⟩, ⟨⟨.temp 1, []⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩],
     [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨4⟩, ⟨5⟩, ⟨6⟩, ⟨7⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 8⟩, ⟨6, 7⟩, ⟨9, 10⟩, ⟨11, 12⟩, ⟨13,
     14⟩, ⟨15, 16⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 2, []⟩, ⟨.local 2, [.element]⟩,
+    ⟨.temp 8, []⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 2, []⟩, ⟨.local 2, [.element]⟩,
     ⟨.temp 8, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩,
     ⟨⟨.local 2, []⟩, 2⟩, ⟨⟨.local 2, [.index 4]⟩, 3⟩, ⟨⟨.temp 8, []⟩, 4⟩]⟩
 
@@ -364,26 +406,26 @@ def leafB : Export :=
     ⟨⟨.temp 1, []⟩, []⟩, ⟨⟨.temp 3, []⟩, []⟩, ⟨⟨.temp 4, []⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩,
     ⟨⟨.temp 2, []⟩, []⟩], [⟨0⟩, ⟨3⟩, ⟨4⟩, ⟨5⟩, ⟨6⟩, ⟨7⟩], [⟨1, 6⟩, ⟨2, 3⟩, ⟨4, 5⟩, ⟨7, 8⟩, ⟨9,
     10⟩, ⟨11, 12⟩, ⟨13, 14⟩, ⟨15, 16⟩], [⟨.local 0, []⟩, ⟨.local 0, [.field 1]⟩, ⟨.local 0,
-    [.field 0]⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 0, [.field 1]⟩, 1⟩, ⟨⟨.local 0,
-    [.field 0]⟩, 2⟩]⟩
+    [.field 0]⟩], [⟨.local 0, []⟩, ⟨.local 0, [.field 1]⟩, ⟨.local 0, [.field 0]⟩], [⟨0⟩, ⟨1⟩,
+    ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 0, [.field 1]⟩, 1⟩, ⟨⟨.local 0, [.field 0]⟩, 2⟩]⟩
 
 /-- Ownership paths for relay. -/
 def relay : Export :=
   ⟨[⟨⟨.local 0, []⟩, [⟨1⟩]⟩, ⟨⟨.local 0, [.field 1]⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩, ⟨⟨.temp 1, []⟩,
-    []⟩], [⟨0⟩, ⟨2⟩, ⟨3⟩], [⟨1, 4⟩, ⟨2, 3⟩, ⟨5, 6⟩, ⟨7, 8⟩], [⟨.local 0, []⟩], [⟨0⟩],
-    [⟨⟨.local 0, []⟩, 0⟩]⟩
+    []⟩], [⟨0⟩, ⟨2⟩, ⟨3⟩], [⟨1, 4⟩, ⟨2, 3⟩, ⟨5, 6⟩, ⟨7, 8⟩], [⟨.local 0, []⟩], [⟨.local 0, []⟩],
+    [⟨0⟩], [⟨⟨.local 0, []⟩, 0⟩]⟩
 
 /-- Ownership paths for relayAgain. -/
 def relayAgain : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩, ⟨⟨.temp 1, []⟩, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨1, 2⟩,
-    ⟨3, 4⟩, ⟨5, 6⟩], [⟨.local 0, []⟩], [⟨0⟩], [⟨⟨.local 0, []⟩, 0⟩]⟩
+    ⟨3, 4⟩, ⟨5, 6⟩], [⟨.local 0, []⟩], [⟨.local 0, []⟩], [⟨0⟩], [⟨⟨.local 0, []⟩, 0⟩]⟩
 
 /-- Ownership paths for nestedField. -/
 def nestedField : Export :=
   ⟨[⟨⟨.local 0, []⟩, [⟨1⟩]⟩, ⟨⟨.local 0, [.field 0]⟩, [⟨2⟩]⟩, ⟨⟨.local 0, [.field 0, .field 1]⟩,
     []⟩, ⟨⟨.temp 0, []⟩, []⟩, ⟨⟨.temp 1, []⟩, []⟩], [⟨0⟩, ⟨3⟩, ⟨4⟩], [⟨1, 6⟩, ⟨2, 5⟩, ⟨3, 4⟩, ⟨7,
-    8⟩, ⟨9, 10⟩], [⟨.local 0, []⟩, ⟨.local 0, [.field 0]⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩,
-    ⟨⟨.local 0, [.field 0]⟩, 1⟩]⟩
+    8⟩, ⟨9, 10⟩], [⟨.local 0, []⟩, ⟨.local 0, [.field 0]⟩], [⟨.local 0, []⟩, ⟨.local 0,
+    [.field 0]⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 0, [.field 0]⟩, 1⟩]⟩
 
 /-- Ownership paths for pickOne. -/
 def pickOne : Export :=
@@ -391,25 +433,26 @@ def pickOne : Export :=
     [.field 0]⟩, []⟩, ⟨⟨.temp 1, []⟩, []⟩, ⟨⟨.temp 3, []⟩, []⟩, ⟨⟨.temp 4, []⟩, []⟩, ⟨⟨.temp 0,
     []⟩, []⟩, ⟨⟨.temp 2, []⟩, []⟩], [⟨0⟩, ⟨1⟩, ⟨4⟩, ⟨5⟩, ⟨6⟩, ⟨7⟩, ⟨8⟩], [⟨1, 2⟩, ⟨3, 8⟩, ⟨4, 5⟩,
     ⟨6, 7⟩, ⟨9, 10⟩, ⟨11, 12⟩, ⟨13, 14⟩, ⟨15, 16⟩, ⟨17, 18⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩,
-    ⟨.local 1, [.field 1]⟩, ⟨.local 1, [.field 0]⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩], [⟨⟨.local 0, []⟩, 0⟩,
-    ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 1, [.field 1]⟩, 2⟩, ⟨⟨.local 1, [.field 0]⟩, 3⟩]⟩
+    ⟨.local 1, [.field 1]⟩, ⟨.local 1, [.field 0]⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 1,
+    [.field 1]⟩, ⟨.local 1, [.field 0]⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1,
+    []⟩, 1⟩, ⟨⟨.local 1, [.field 1]⟩, 2⟩, ⟨⟨.local 1, [.field 0]⟩, 3⟩]⟩
 
 /-- Ownership paths for pickSwap. -/
 def pickSwap : Export :=
   ⟨[⟨⟨.local 0, []⟩, [⟨2⟩]⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.local 0, [.field 1]⟩, []⟩, ⟨⟨.temp 0, []⟩,
     []⟩, ⟨⟨.temp 1, []⟩, []⟩, ⟨⟨.temp 2, []⟩, []⟩], [⟨0⟩, ⟨1⟩, ⟨3⟩, ⟨4⟩, ⟨5⟩], [⟨1, 4⟩, ⟨5, 6⟩,
-    ⟨2, 3⟩, ⟨7, 8⟩, ⟨9, 10⟩, ⟨11, 12⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩],
-    [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩]⟩
+    ⟨2, 3⟩, ⟨7, 8⟩, ⟨9, 10⟩, ⟨11, 12⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩], [⟨.local 0, []⟩,
+    ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩]⟩
 
 /-- Ownership paths for leafHeld. -/
 def leafHeld : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩], [⟨0⟩, ⟨1⟩], [⟨1, 2⟩, ⟨3, 4⟩], [⟨.local 0, []⟩],
-    [⟨0⟩], [⟨⟨.local 0, []⟩, 0⟩]⟩
+    [⟨.local 0, []⟩], [⟨0⟩], [⟨⟨.local 0, []⟩, 0⟩]⟩
 
 /-- Ownership paths for relayHeld. -/
 def relayHeld : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩, ⟨⟨.temp 1, []⟩, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨1, 2⟩,
-    ⟨3, 4⟩, ⟨5, 6⟩], [⟨.local 0, []⟩], [⟨0⟩], [⟨⟨.local 0, []⟩, 0⟩]⟩
+    ⟨3, 4⟩, ⟨5, 6⟩], [⟨.local 0, []⟩], [⟨.local 0, []⟩], [⟨0⟩], [⟨⟨.local 0, []⟩, 0⟩]⟩
 
 /-- Ownership paths for leafChoice. -/
 def leafChoice : Export :=
@@ -420,69 +463,75 @@ def leafChoice : Export :=
     [⟨0⟩, ⟨1⟩, ⟨4⟩, ⟨5⟩, ⟨6⟩, ⟨7⟩, ⟨8⟩, ⟨9⟩, ⟨10⟩, ⟨11⟩, ⟨12⟩, ⟨13⟩, ⟨14⟩, ⟨15⟩], [⟨1, 6⟩, ⟨7,
     8⟩, ⟨2, 3⟩, ⟨4, 5⟩, ⟨9, 10⟩, ⟨11, 12⟩, ⟨13, 14⟩, ⟨15, 16⟩, ⟨17, 18⟩, ⟨19, 20⟩, ⟨21, 22⟩, ⟨23,
     24⟩, ⟨25, 26⟩, ⟨27, 28⟩, ⟨29, 30⟩, ⟨31, 32⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 0,
-    [.field 0]⟩, ⟨.local 0, [.field 1]⟩, ⟨.temp 12, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩], [⟨⟨.local 0,
-    []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 0, [.field 0]⟩, 2⟩, ⟨⟨.local 0, [.field 1]⟩, 3⟩,
-    ⟨⟨.temp 12, []⟩, 4⟩]⟩
+    [.field 0]⟩, ⟨.local 0, [.field 1]⟩, ⟨.temp 12, []⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩,
+    ⟨.local 0, [.field 0]⟩, ⟨.local 0, [.field 1]⟩, ⟨.temp 12, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩],
+    [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 0, [.field 0]⟩, 2⟩, ⟨⟨.local 0,
+    [.field 1]⟩, 3⟩, ⟨⟨.temp 12, []⟩, 4⟩]⟩
 
 /-- Ownership paths for relayChoice. -/
 def relayChoice : Export :=
   ⟨[⟨⟨.local 0, []⟩, [⟨2⟩, ⟨3⟩]⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.local 0, [.field 0]⟩, []⟩, ⟨⟨.local 0,
     [.field 1]⟩, []⟩, ⟨⟨.temp 1, []⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩, ⟨⟨.temp 2, []⟩, []⟩], [⟨0⟩, ⟨1⟩,
     ⟨4⟩, ⟨5⟩, ⟨6⟩], [⟨1, 6⟩, ⟨7, 8⟩, ⟨2, 3⟩, ⟨4, 5⟩, ⟨9, 10⟩, ⟨11, 12⟩, ⟨13, 14⟩], [⟨.local 0,
-    []⟩, ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩]⟩
+    []⟩, ⟨.local 1, []⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩,
+    ⟨⟨.local 1, []⟩, 1⟩]⟩
 
 /-- Ownership paths for readField. -/
 def readField : Export :=
   ⟨[⟨⟨.local 0, []⟩, [⟨1⟩, ⟨2⟩]⟩, ⟨⟨.local 0, [.field 1]⟩, []⟩, ⟨⟨.local 0, [.field 0]⟩, []⟩],
     [⟨0⟩], [⟨1, 6⟩, ⟨2, 3⟩, ⟨4, 5⟩], [⟨.local 0, []⟩, ⟨.local 0, [.field 1]⟩, ⟨.local 0,
-    [.field 0]⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 0, [.field 1]⟩, 1⟩, ⟨⟨.local 0,
-    [.field 0]⟩, 2⟩]⟩
+    [.field 0]⟩], [⟨.local 0, []⟩, ⟨.local 0, [.field 1]⟩, ⟨.local 0, [.field 0]⟩], [⟨0⟩, ⟨1⟩,
+    ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 0, [.field 1]⟩, 1⟩, ⟨⟨.local 0, [.field 0]⟩, 2⟩]⟩
 
 /-- Ownership paths for readVia. -/
 def readVia : Export :=
   ⟨[⟨⟨.local 0, []⟩, [⟨1⟩]⟩, ⟨⟨.local 0, [.field 1]⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩], [⟨0⟩, ⟨2⟩], [⟨1,
-    4⟩, ⟨2, 3⟩, ⟨5, 6⟩], [⟨.local 0, []⟩], [⟨0⟩], [⟨⟨.local 0, []⟩, 0⟩]⟩
+    4⟩, ⟨2, 3⟩, ⟨5, 6⟩], [⟨.local 0, []⟩], [⟨.local 0, []⟩], [⟨0⟩], [⟨⟨.local 0, []⟩, 0⟩]⟩
 
 /-- Ownership paths for writeField. -/
 def writeField : Export :=
   ⟨[⟨⟨.local 0, []⟩, [⟨1⟩, ⟨2⟩]⟩, ⟨⟨.local 0, [.field 1]⟩, []⟩, ⟨⟨.local 0, [.field 0]⟩, []⟩],
     [⟨0⟩], [⟨1, 6⟩, ⟨2, 3⟩, ⟨4, 5⟩], [⟨.local 0, []⟩, ⟨.local 0, [.field 1]⟩, ⟨.local 0,
-    [.field 0]⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 0, [.field 1]⟩, 1⟩, ⟨⟨.local 0,
-    [.field 0]⟩, 2⟩]⟩
+    [.field 0]⟩], [⟨.local 0, []⟩, ⟨.local 0, [.field 1]⟩, ⟨.local 0, [.field 0]⟩], [⟨0⟩, ⟨1⟩,
+    ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 0, [.field 1]⟩, 1⟩, ⟨⟨.local 0, [.field 0]⟩, 2⟩]⟩
 
 /-- Ownership paths for writeVia. -/
 def writeVia : Export :=
   ⟨[⟨⟨.local 0, []⟩, [⟨1⟩]⟩, ⟨⟨.local 0, [.field 1]⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩], [⟨0⟩, ⟨2⟩], [⟨1,
-    4⟩, ⟨2, 3⟩, ⟨5, 6⟩], [⟨.local 0, []⟩], [⟨0⟩], [⟨⟨.local 0, []⟩, 0⟩]⟩
+    4⟩, ⟨2, 3⟩, ⟨5, 6⟩], [⟨.local 0, []⟩], [⟨.local 0, []⟩], [⟨0⟩], [⟨⟨.local 0, []⟩, 0⟩]⟩
 
 /-- Ownership paths for writeNested. -/
 def writeNested : Export :=
   ⟨[⟨⟨.local 0, []⟩, [⟨1⟩]⟩, ⟨⟨.local 0, [.field 0]⟩, [⟨2⟩]⟩, ⟨⟨.local 0, [.field 0, .field 1]⟩,
     []⟩, ⟨⟨.temp 0, []⟩, []⟩], [⟨0⟩, ⟨3⟩], [⟨1, 6⟩, ⟨2, 5⟩, ⟨3, 4⟩, ⟨7, 8⟩], [⟨.local 0, []⟩,
-    ⟨.local 0, [.field 0]⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 0, [.field 0]⟩, 1⟩]⟩
+    ⟨.local 0, [.field 0]⟩], [⟨.local 0, []⟩, ⟨.local 0, [.field 0]⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0,
+    []⟩, 0⟩, ⟨⟨.local 0, [.field 0]⟩, 1⟩]⟩
 
 /-- Ownership paths for increment. -/
 def increment : Export :=
-  ⟨[⟨⟨.local 0, []⟩, []⟩], [⟨0⟩], [⟨1, 2⟩], [⟨.local 0, []⟩], [⟨0⟩], [⟨⟨.local 0, []⟩, 0⟩]⟩
+  ⟨[⟨⟨.local 0, []⟩, []⟩], [⟨0⟩], [⟨1, 2⟩], [⟨.local 0, []⟩], [⟨.local 0, []⟩], [⟨0⟩],
+    [⟨⟨.local 0, []⟩, 0⟩]⟩
 
 /-- Ownership paths for incrementVia. -/
 def incrementVia : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩], [⟨0⟩, ⟨1⟩], [⟨1, 2⟩, ⟨3, 4⟩], [⟨.local 0, []⟩],
-    [⟨0⟩], [⟨⟨.local 0, []⟩, 0⟩]⟩
+    [⟨.local 0, []⟩], [⟨0⟩], [⟨⟨.local 0, []⟩, 0⟩]⟩
 
 /-- Ownership paths for pairViews. -/
 def pairViews : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩, ⟨⟨.temp 1, []⟩, []⟩,
     ⟨⟨.temp 2, []⟩, [⟨5⟩, ⟨6⟩]⟩, ⟨⟨.temp 2, [.field 0]⟩, []⟩, ⟨⟨.temp 2, [.field 1]⟩, []⟩], [⟨0⟩,
     ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 6⟩, ⟨7, 8⟩, ⟨9, 14⟩, ⟨10, 11⟩, ⟨12, 13⟩],
-    [⟨.local 0, []⟩, ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩]⟩
+    [⟨.local 0, []⟩, ⟨.local 1, []⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0,
+    []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩]⟩
 
 /-- Ownership paths for reversedViews. -/
 def reversedViews : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩, ⟨⟨.temp 1, []⟩, []⟩,
     ⟨⟨.temp 2, []⟩, [⟨5⟩, ⟨6⟩]⟩, ⟨⟨.temp 2, [.field 0]⟩, []⟩, ⟨⟨.temp 2, [.field 1]⟩, []⟩], [⟨0⟩,
     ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 6⟩, ⟨7, 8⟩, ⟨9, 14⟩, ⟨10, 11⟩, ⟨12, 13⟩],
-    [⟨.local 0, []⟩, ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩]⟩
+    [⟨.local 0, []⟩, ⟨.local 1, []⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0,
+    []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩]⟩
 
 /-- Ownership paths for arrayViews. -/
 def arrayViews : Export :=
@@ -493,45 +542,46 @@ def arrayViews : Export :=
     [⟨0⟩, ⟨3⟩, ⟨4⟩, ⟨5⟩, ⟨6⟩, ⟨7⟩, ⟨8⟩, ⟨9⟩, ⟨11⟩, ⟨12⟩, ⟨13⟩, ⟨14⟩], [⟨1, 6⟩, ⟨2, 3⟩, ⟨4, 5⟩,
     ⟨7, 8⟩, ⟨9, 10⟩, ⟨11, 12⟩, ⟨13, 14⟩, ⟨15, 16⟩, ⟨17, 18⟩, ⟨19, 22⟩, ⟨20, 21⟩, ⟨23, 24⟩, ⟨25,
     26⟩, ⟨27, 28⟩, ⟨29, 30⟩], [⟨.local 0, []⟩, ⟨.local 0, [.field 0]⟩, ⟨.local 0, [.field 1]⟩],
-    [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 0, [.field 0]⟩, 1⟩, ⟨⟨.local 0, [.field 1]⟩,
-    2⟩]⟩
+    [⟨.local 0, []⟩, ⟨.local 0, [.field 0]⟩, ⟨.local 0, [.field 1]⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩],
+    [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 0, [.field 0]⟩, 1⟩, ⟨⟨.local 0, [.field 1]⟩, 2⟩]⟩
 
 /-- Ownership paths for viaArray. -/
 def viaArray : Export :=
   ⟨[⟨⟨.local 0, []⟩, [⟨1⟩, ⟨2⟩]⟩, ⟨⟨.local 0, [.field 0]⟩, []⟩, ⟨⟨.local 0, [.field 1]⟩, []⟩,
     ⟨⟨.temp 0, []⟩, []⟩, ⟨⟨.temp 1, []⟩, [⟨5⟩]⟩, ⟨⟨.temp 1, [.element]⟩, []⟩], [⟨0⟩, ⟨3⟩, ⟨4⟩],
-    [⟨1, 6⟩, ⟨2, 3⟩, ⟨4, 5⟩, ⟨7, 8⟩, ⟨9, 12⟩, ⟨10, 11⟩], [⟨.local 0, []⟩], [⟨0⟩], [⟨⟨.local 0,
-    []⟩, 0⟩]⟩
+    [⟨1, 6⟩, ⟨2, 3⟩, ⟨4, 5⟩, ⟨7, 8⟩, ⟨9, 12⟩, ⟨10, 11⟩], [⟨.local 0, []⟩], [⟨.local 0, []⟩],
+    [⟨0⟩], [⟨⟨.local 0, []⟩, 0⟩]⟩
 
 /-- Ownership paths for finish. -/
 def finish : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, [⟨3⟩]⟩, ⟨⟨.local 2, []⟩, []⟩, ⟨⟨.local 1, [.field 0]⟩,
     []⟩, ⟨⟨.temp 0, []⟩, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨4⟩], [⟨1, 2⟩, ⟨3, 6⟩, ⟨7, 8⟩, ⟨4, 5⟩, ⟨9, 10⟩],
-    [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 2, []⟩, ⟨.local 1, [.field 0]⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩,
-    ⟨3⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 2, []⟩, 2⟩, ⟨⟨.local 1,
-    [.field 0]⟩, 3⟩]⟩
+    [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 2, []⟩, ⟨.local 1, [.field 0]⟩], [⟨.local 0, []⟩,
+    ⟨.local 1, []⟩, ⟨.local 2, []⟩, ⟨.local 1, [.field 0]⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩], [⟨⟨.local 0,
+    []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 2, []⟩, 2⟩, ⟨⟨.local 1, [.field 0]⟩, 3⟩]⟩
 
 /-- Ownership paths for cleanup. -/
 def cleanup : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.temp 4, []⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩, ⟨⟨.temp 6, []⟩, []⟩], [⟨0⟩,
-    ⟨1⟩, ⟨2⟩, ⟨3⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 6⟩, ⟨7, 8⟩], [⟨.local 0, []⟩], [⟨0⟩], [⟨⟨.local 0, []⟩,
-    0⟩]⟩
+    ⟨1⟩, ⟨2⟩, ⟨3⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 6⟩, ⟨7, 8⟩], [⟨.local 0, []⟩], [⟨.local 0, []⟩], [⟨0⟩],
+    [⟨⟨.local 0, []⟩, 0⟩]⟩
 
 /-- Ownership paths for both. -/
 def both : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.temp 7, []⟩, []⟩, ⟨⟨.temp 11, []⟩, []⟩,
     ⟨⟨.temp 0, []⟩, []⟩, ⟨⟨.temp 3, []⟩, []⟩, ⟨⟨.temp 9, []⟩, []⟩, ⟨⟨.temp 13, []⟩, []⟩], [⟨0⟩,
     ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩, ⟨5⟩, ⟨6⟩, ⟨7⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 6⟩, ⟨7, 8⟩, ⟨9, 10⟩, ⟨11, 12⟩, ⟨13,
-    14⟩, ⟨15, 16⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩,
-    ⟨⟨.local 1, []⟩, 1⟩]⟩
+    14⟩, ⟨15, 16⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩], [⟨0⟩,
+    ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩]⟩
 
 /-- Ownership paths for early. -/
 def early : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.temp 16, []⟩, []⟩, ⟨⟨.temp 8, []⟩, []⟩,
     ⟨⟨.temp 12, []⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩, ⟨⟨.temp 10, []⟩, []⟩, ⟨⟨.temp 14, []⟩, []⟩], [⟨0⟩,
     ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩, ⟨5⟩, ⟨6⟩, ⟨7⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 6⟩, ⟨7, 8⟩, ⟨9, 10⟩, ⟨11, 12⟩, ⟨13,
-    14⟩, ⟨15, 16⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.temp 16, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩],
-    [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.temp 16, []⟩, 2⟩]⟩
+    14⟩, ⟨15, 16⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.temp 16, []⟩], [⟨.local 0, []⟩, ⟨.local 1,
+    []⟩, ⟨.temp 16, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.temp 16,
+    []⟩, 2⟩]⟩
 
 /-- Ownership paths for guarded. -/
 def guarded : Export :=
@@ -541,16 +591,17 @@ def guarded : Export :=
     ⟨⟨.temp 21, []⟩, []⟩, ⟨⟨.temp 25, []⟩, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩, ⟨5⟩, ⟨6⟩, ⟨7⟩, ⟨8⟩,
     ⟨9⟩, ⟨10⟩, ⟨11⟩, ⟨12⟩, ⟨13⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 6⟩, ⟨7, 8⟩, ⟨9, 10⟩, ⟨11, 12⟩, ⟨13, 14⟩,
     ⟨15, 16⟩, ⟨17, 18⟩, ⟨19, 20⟩, ⟨21, 22⟩, ⟨23, 24⟩, ⟨25, 26⟩, ⟨27, 28⟩], [⟨.local 0, []⟩,
-    ⟨.local 1, []⟩, ⟨.local 2, []⟩, ⟨.temp 27, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩], [⟨⟨.local 0, []⟩, 0⟩,
-    ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 2, []⟩, 2⟩, ⟨⟨.temp 27, []⟩, 3⟩]⟩
+    ⟨.local 1, []⟩, ⟨.local 2, []⟩, ⟨.temp 27, []⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 2,
+    []⟩, ⟨.temp 27, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩,
+    ⟨⟨.local 2, []⟩, 2⟩, ⟨⟨.temp 27, []⟩, 3⟩]⟩
 
 /-- Ownership paths for handoff. -/
 def handoff : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.temp 12, []⟩, []⟩, ⟨⟨.temp 8, []⟩, []⟩,
     ⟨⟨.temp 0, []⟩, []⟩, ⟨⟨.temp 7, []⟩, []⟩, ⟨⟨.temp 10, []⟩, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩,
     ⟨5⟩, ⟨6⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 6⟩, ⟨7, 8⟩, ⟨9, 10⟩, ⟨11, 12⟩, ⟨13, 14⟩], [⟨.local 0, []⟩,
-    ⟨.local 1, []⟩, ⟨.temp 12, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩,
-    ⟨⟨.temp 12, []⟩, 2⟩]⟩
+    ⟨.local 1, []⟩, ⟨.temp 12, []⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.temp 12, []⟩], [⟨0⟩, ⟨1⟩,
+    ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.temp 12, []⟩, 2⟩]⟩
 
 /-- Ownership paths for mixed. -/
 def mixed : Export :=
@@ -560,169 +611,181 @@ def mixed : Export :=
     ⟨⟨.temp 21, []⟩, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩, ⟨5⟩, ⟨6⟩, ⟨7⟩, ⟨8⟩, ⟨9⟩, ⟨10⟩, ⟨11⟩, ⟨12⟩],
     [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 6⟩, ⟨7, 8⟩, ⟨9, 10⟩, ⟨11, 12⟩, ⟨13, 14⟩, ⟨15, 16⟩, ⟨17, 18⟩, ⟨19, 20⟩,
     ⟨21, 22⟩, ⟨23, 24⟩, ⟨25, 26⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 2, []⟩, ⟨.temp 23,
-    []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 2, []⟩, 2⟩,
-    ⟨⟨.temp 23, []⟩, 3⟩]⟩
+    []⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 2, []⟩, ⟨.temp 23, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩],
+    [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 2, []⟩, 2⟩, ⟨⟨.temp 23, []⟩, 3⟩]⟩
 
 /-- Ownership paths for immediate. -/
 def immediate : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩], [⟨0⟩, ⟨1⟩], [⟨1, 2⟩, ⟨3, 4⟩], [⟨.local 0, []⟩],
-    [⟨0⟩], [⟨⟨.local 0, []⟩, 0⟩]⟩
+    [⟨.local 0, []⟩], [⟨0⟩], [⟨⟨.local 0, []⟩, 0⟩]⟩
 
 /-- Ownership paths for callOnce. -/
 def callOnce : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨1, 2⟩,
-    ⟨3, 4⟩, ⟨5, 6⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩,
-    ⟨⟨.local 1, []⟩, 1⟩]⟩
+    ⟨3, 4⟩, ⟨5, 6⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩], [⟨0⟩,
+    ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩]⟩
 
 /-- Ownership paths for callTwice. -/
 def callTwice : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩, ⟨⟨.temp 1, []⟩, []⟩], [⟨0⟩,
-    ⟨1⟩, ⟨2⟩, ⟨3⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 6⟩, ⟨7, 8⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩], [⟨0⟩,
-    ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩]⟩
+    ⟨1⟩, ⟨2⟩, ⟨3⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 6⟩, ⟨7, 8⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩],
+    [⟨.local 0, []⟩, ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩]⟩
 
 /-- Ownership paths for applyCapturedLiteral0. -/
 def applyCapturedLiteral0 : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 2, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨1, 2⟩,
-    ⟨3, 4⟩, ⟨5, 6⟩], [⟨.local 0, []⟩, ⟨.local 2, []⟩, ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩],
-    [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 2, []⟩, 1⟩, ⟨⟨.local 1, []⟩, 2⟩]⟩
+    ⟨3, 4⟩, ⟨5, 6⟩], [⟨.local 0, []⟩, ⟨.local 2, []⟩, ⟨.local 1, []⟩], [⟨.local 0, []⟩,
+    ⟨.local 2, []⟩, ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 2, []⟩, 1⟩,
+    ⟨⟨.local 1, []⟩, 2⟩]⟩
 
 /-- Ownership paths for applyCaptured. -/
 def applyCaptured : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.local 2, []⟩, []⟩, ⟨⟨.temp 1, []⟩, []⟩,
     ⟨⟨.temp 0, []⟩, []⟩, ⟨⟨.temp 3, []⟩, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩, ⟨5⟩], [⟨1, 2⟩, ⟨3, 4⟩,
-    ⟨5, 6⟩, ⟨7, 8⟩, ⟨9, 10⟩, ⟨11, 12⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 2, []⟩], [⟨0⟩,
-    ⟨1⟩, ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 2, []⟩, 2⟩]⟩
+    ⟨5, 6⟩, ⟨7, 8⟩, ⟨9, 10⟩, ⟨11, 12⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 2, []⟩],
+    [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 2, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩,
+    ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 2, []⟩, 2⟩]⟩
 
 /-- Ownership paths for applyPlainLiteral0. -/
 def applyPlainLiteral0 : Export :=
   ⟨[⟨⟨.local 1, []⟩, []⟩, ⟨⟨.local 0, []⟩, []⟩], [⟨0⟩, ⟨1⟩], [⟨1, 2⟩, ⟨3, 4⟩], [⟨.local 1, []⟩,
-    ⟨.local 0, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 1, []⟩, 0⟩, ⟨⟨.local 0, []⟩, 1⟩]⟩
+    ⟨.local 0, []⟩], [⟨.local 1, []⟩, ⟨.local 0, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 1, []⟩, 0⟩,
+    ⟨⟨.local 0, []⟩, 1⟩]⟩
 
 /-- Ownership paths for applyPlain. -/
 def applyPlain : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.temp 1, []⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩,
     ⟨⟨.temp 3, []⟩, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 6⟩, ⟨7, 8⟩, ⟨9, 10⟩],
-    [⟨.local 0, []⟩, ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩]⟩
+    [⟨.local 0, []⟩, ⟨.local 1, []⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0,
+    []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩]⟩
 
 /-- Ownership paths for applyPairLiteral0. -/
 def applyPairLiteral0 : Export :=
   ⟨[⟨⟨.local 1, []⟩, []⟩, ⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 3, []⟩, []⟩, ⟨⟨.local 2, []⟩, []⟩],
     [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 6⟩, ⟨7, 8⟩], [⟨.local 1, []⟩, ⟨.local 0, []⟩,
-    ⟨.local 3, []⟩, ⟨.local 2, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩], [⟨⟨.local 1, []⟩, 0⟩, ⟨⟨.local 0, []⟩,
-    1⟩, ⟨⟨.local 3, []⟩, 2⟩, ⟨⟨.local 2, []⟩, 3⟩]⟩
+    ⟨.local 3, []⟩, ⟨.local 2, []⟩], [⟨.local 1, []⟩, ⟨.local 0, []⟩, ⟨.local 3, []⟩, ⟨.local 2,
+    []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩], [⟨⟨.local 1, []⟩, 0⟩, ⟨⟨.local 0, []⟩, 1⟩, ⟨⟨.local 3, []⟩, 2⟩,
+    ⟨⟨.local 2, []⟩, 3⟩]⟩
 
 /-- Ownership paths for applyPair. -/
 def applyPair : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.local 2, []⟩, []⟩, ⟨⟨.local 3, []⟩, []⟩,
     ⟨⟨.temp 1, []⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩, ⟨⟨.temp 3, []⟩, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩,
     ⟨5⟩, ⟨6⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 6⟩, ⟨7, 8⟩, ⟨9, 10⟩, ⟨11, 12⟩, ⟨13, 14⟩], [⟨.local 0, []⟩,
-    ⟨.local 1, []⟩, ⟨.local 2, []⟩, ⟨.local 3, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩], [⟨⟨.local 0, []⟩, 0⟩,
-    ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 2, []⟩, 2⟩, ⟨⟨.local 3, []⟩, 3⟩]⟩
+    ⟨.local 1, []⟩, ⟨.local 2, []⟩, ⟨.local 3, []⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 2,
+    []⟩, ⟨.local 3, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩,
+    ⟨⟨.local 2, []⟩, 2⟩, ⟨⟨.local 3, []⟩, 3⟩]⟩
 
 /-- Ownership paths for applyChoiceLiteral0. -/
 def applyChoiceLiteral0 : Export :=
   ⟨[⟨⟨.local 1, []⟩, []⟩, ⟨⟨.local 3, []⟩, []⟩, ⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 2, []⟩, []⟩,
     ⟨⟨.temp 4, []⟩, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 6⟩, ⟨7, 8⟩, ⟨9, 10⟩],
-    [⟨.local 1, []⟩, ⟨.local 3, []⟩, ⟨.local 0, []⟩, ⟨.local 2, []⟩, ⟨.temp 4, []⟩], [⟨0⟩, ⟨1⟩,
-    ⟨2⟩, ⟨3⟩, ⟨4⟩], [⟨⟨.local 1, []⟩, 0⟩, ⟨⟨.local 3, []⟩, 1⟩, ⟨⟨.local 0, []⟩, 2⟩, ⟨⟨.local 2,
-    []⟩, 3⟩, ⟨⟨.temp 4, []⟩, 4⟩]⟩
+    [⟨.local 1, []⟩, ⟨.local 3, []⟩, ⟨.local 0, []⟩, ⟨.local 2, []⟩, ⟨.temp 4, []⟩], [⟨.local 1,
+    []⟩, ⟨.local 3, []⟩, ⟨.local 0, []⟩, ⟨.local 2, []⟩, ⟨.temp 4, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩,
+    ⟨4⟩], [⟨⟨.local 1, []⟩, 0⟩, ⟨⟨.local 3, []⟩, 1⟩, ⟨⟨.local 0, []⟩, 2⟩, ⟨⟨.local 2, []⟩, 3⟩,
+    ⟨⟨.temp 4, []⟩, 4⟩]⟩
 
 /-- Ownership paths for applyChoice. -/
 def applyChoice : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.local 2, []⟩, []⟩, ⟨⟨.local 3, []⟩, []⟩,
     ⟨⟨.temp 1, []⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩, ⟨⟨.temp 3, []⟩, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩,
     ⟨5⟩, ⟨6⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 6⟩, ⟨7, 8⟩, ⟨9, 10⟩, ⟨11, 12⟩, ⟨13, 14⟩], [⟨.local 0, []⟩,
-    ⟨.local 1, []⟩, ⟨.local 2, []⟩, ⟨.local 3, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩], [⟨⟨.local 0, []⟩, 0⟩,
-    ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 2, []⟩, 2⟩, ⟨⟨.local 3, []⟩, 3⟩]⟩
+    ⟨.local 1, []⟩, ⟨.local 2, []⟩, ⟨.local 3, []⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 2,
+    []⟩, ⟨.local 3, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩,
+    ⟨⟨.local 2, []⟩, 2⟩, ⟨⟨.local 3, []⟩, 3⟩]⟩
 
 /-- Ownership paths for repeatCaptureLiteral0. -/
 def repeatCaptureLiteral0 : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 2, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨1, 2⟩,
-    ⟨3, 4⟩, ⟨5, 6⟩], [⟨.local 0, []⟩, ⟨.local 2, []⟩, ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩],
-    [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 2, []⟩, 1⟩, ⟨⟨.local 1, []⟩, 2⟩]⟩
+    ⟨3, 4⟩, ⟨5, 6⟩], [⟨.local 0, []⟩, ⟨.local 2, []⟩, ⟨.local 1, []⟩], [⟨.local 0, []⟩,
+    ⟨.local 2, []⟩, ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 2, []⟩, 1⟩,
+    ⟨⟨.local 1, []⟩, 2⟩]⟩
 
 /-- Ownership paths for repeatCapture. -/
 def repeatCapture : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.local 2, []⟩, []⟩, ⟨⟨.temp 1, []⟩, []⟩,
     ⟨⟨.temp 0, []⟩, []⟩, ⟨⟨.temp 3, []⟩, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩, ⟨5⟩], [⟨1, 2⟩, ⟨3, 4⟩,
-    ⟨5, 6⟩, ⟨7, 8⟩, ⟨9, 10⟩, ⟨11, 12⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 2, []⟩], [⟨0⟩,
-    ⟨1⟩, ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 2, []⟩, 2⟩]⟩
+    ⟨5, 6⟩, ⟨7, 8⟩, ⟨9, 10⟩, ⟨11, 12⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 2, []⟩],
+    [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 2, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩,
+    ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 2, []⟩, 2⟩]⟩
 
 /-- Ownership paths for repeatPairLiteral0. -/
 def repeatPairLiteral0 : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.local 3, []⟩, []⟩, ⟨⟨.local 2, []⟩, []⟩],
     [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 6⟩, ⟨7, 8⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩,
-    ⟨.local 3, []⟩, ⟨.local 2, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩,
-    1⟩, ⟨⟨.local 3, []⟩, 2⟩, ⟨⟨.local 2, []⟩, 3⟩]⟩
+    ⟨.local 3, []⟩, ⟨.local 2, []⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 3, []⟩, ⟨.local 2,
+    []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 3, []⟩, 2⟩,
+    ⟨⟨.local 2, []⟩, 3⟩]⟩
 
 /-- Ownership paths for repeatPair. -/
 def repeatPair : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.local 2, []⟩, []⟩, ⟨⟨.local 3, []⟩, []⟩,
     ⟨⟨.temp 1, []⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩, ⟨⟨.temp 3, []⟩, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩,
     ⟨5⟩, ⟨6⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 6⟩, ⟨7, 8⟩, ⟨9, 10⟩, ⟨11, 12⟩, ⟨13, 14⟩], [⟨.local 0, []⟩,
-    ⟨.local 1, []⟩, ⟨.local 2, []⟩, ⟨.local 3, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩], [⟨⟨.local 0, []⟩, 0⟩,
-    ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 2, []⟩, 2⟩, ⟨⟨.local 3, []⟩, 3⟩]⟩
+    ⟨.local 1, []⟩, ⟨.local 2, []⟩, ⟨.local 3, []⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 2,
+    []⟩, ⟨.local 3, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩,
+    ⟨⟨.local 2, []⟩, 2⟩, ⟨⟨.local 3, []⟩, 3⟩]⟩
 
 /-- Ownership paths for passView. -/
 def passView : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩, ⟨⟨.temp 1, []⟩, []⟩], [⟨0⟩,
-    ⟨1⟩, ⟨2⟩, ⟨3⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 6⟩, ⟨7, 8⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩], [⟨0⟩,
-    ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩]⟩
+    ⟨1⟩, ⟨2⟩, ⟨3⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 6⟩, ⟨7, 8⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩],
+    [⟨.local 0, []⟩, ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩]⟩
 
 /-- Ownership paths for fetchView. -/
 def fetchView : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩], [⟨0⟩, ⟨1⟩], [⟨1, 2⟩, ⟨3, 4⟩], [⟨.local 0, []⟩],
-    [⟨0⟩], [⟨⟨.local 0, []⟩, 0⟩]⟩
+    [⟨.local 0, []⟩], [⟨0⟩], [⟨⟨.local 0, []⟩, 0⟩]⟩
 
 /-- Ownership paths for echoViewLiteral0. -/
 def echoViewLiteral0 : Export :=
   ⟨[⟨⟨.local 1, []⟩, []⟩, ⟨⟨.local 0, []⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨1, 2⟩,
-    ⟨3, 4⟩, ⟨5, 6⟩], [⟨.local 1, []⟩, ⟨.local 0, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 1, []⟩, 0⟩,
-    ⟨⟨.local 0, []⟩, 1⟩]⟩
+    ⟨3, 4⟩, ⟨5, 6⟩], [⟨.local 1, []⟩, ⟨.local 0, []⟩], [⟨.local 1, []⟩, ⟨.local 0, []⟩], [⟨0⟩,
+    ⟨1⟩], [⟨⟨.local 1, []⟩, 0⟩, ⟨⟨.local 0, []⟩, 1⟩]⟩
 
 /-- Ownership paths for echoView. -/
 def echoView : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩, ⟨⟨.temp 1, []⟩, []⟩,
     ⟨⟨.temp 2, []⟩, []⟩, ⟨⟨.temp 3, []⟩, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩, ⟨5⟩], [⟨1, 2⟩, ⟨3, 4⟩,
-    ⟨5, 6⟩, ⟨7, 8⟩, ⟨9, 10⟩, ⟨11, 12⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩],
-    [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩]⟩
+    ⟨5, 6⟩, ⟨7, 8⟩, ⟨9, 10⟩, ⟨11, 12⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩], [⟨.local 0, []⟩,
+    ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩]⟩
 
 /-- Ownership paths for cutViewLiteral0. -/
 def cutViewLiteral0 : Export :=
   ⟨[⟨⟨.local 1, []⟩, []⟩, ⟨⟨.local 0, []⟩, []⟩, ⟨⟨.temp 2, []⟩, []⟩, ⟨⟨.temp 3, []⟩, []⟩,
     ⟨⟨.temp 0, []⟩, []⟩, ⟨⟨.temp 1, []⟩, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩, ⟨5⟩], [⟨1, 2⟩, ⟨3, 4⟩,
-    ⟨5, 6⟩, ⟨7, 8⟩, ⟨9, 10⟩, ⟨11, 12⟩], [⟨.local 1, []⟩, ⟨.local 0, []⟩], [⟨0⟩, ⟨1⟩],
-    [⟨⟨.local 1, []⟩, 0⟩, ⟨⟨.local 0, []⟩, 1⟩]⟩
+    ⟨5, 6⟩, ⟨7, 8⟩, ⟨9, 10⟩, ⟨11, 12⟩], [⟨.local 1, []⟩, ⟨.local 0, []⟩], [⟨.local 1, []⟩,
+    ⟨.local 0, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 1, []⟩, 0⟩, ⟨⟨.local 0, []⟩, 1⟩]⟩
 
 /-- Ownership paths for cutView. -/
 def cutView : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩, ⟨⟨.temp 1, []⟩, []⟩,
     ⟨⟨.temp 2, []⟩, []⟩, ⟨⟨.temp 3, []⟩, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩, ⟨5⟩], [⟨1, 2⟩, ⟨3, 4⟩,
-    ⟨5, 6⟩, ⟨7, 8⟩, ⟨9, 10⟩, ⟨11, 12⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩],
-    [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩]⟩
+    ⟨5, 6⟩, ⟨7, 8⟩, ⟨9, 10⟩, ⟨11, 12⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩], [⟨.local 0, []⟩,
+    ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩]⟩
 
 /-- Ownership paths for callClosedLiteral0. -/
 def callClosedLiteral0 : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩], [⟨0⟩, ⟨1⟩], [⟨1, 2⟩, ⟨3, 4⟩], [⟨.local 0, []⟩],
-    [⟨0⟩], [⟨⟨.local 0, []⟩, 0⟩]⟩
+    [⟨.local 0, []⟩], [⟨0⟩], [⟨⟨.local 0, []⟩, 0⟩]⟩
 
 /-- Ownership paths for callClosed. -/
 def callClosed : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩, ⟨⟨.temp 1, []⟩, []⟩, ⟨⟨.temp 2, []⟩, []⟩], [⟨0⟩,
-    ⟨1⟩, ⟨2⟩, ⟨3⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 6⟩, ⟨7, 8⟩], [⟨.local 0, []⟩], [⟨0⟩], [⟨⟨.local 0, []⟩,
-    0⟩]⟩
+    ⟨1⟩, ⟨2⟩, ⟨3⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 6⟩, ⟨7, 8⟩], [⟨.local 0, []⟩], [⟨.local 0, []⟩], [⟨0⟩],
+    [⟨⟨.local 0, []⟩, 0⟩]⟩
 
 /-- Ownership paths for cutClosedLiteral0. -/
 def cutClosedLiteral0 : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.temp 2, []⟩, []⟩, ⟨⟨.temp 3, []⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩,
     ⟨⟨.temp 1, []⟩, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 6⟩, ⟨7, 8⟩, ⟨9, 10⟩],
-    [⟨.local 0, []⟩], [⟨0⟩], [⟨⟨.local 0, []⟩, 0⟩]⟩
+    [⟨.local 0, []⟩], [⟨.local 0, []⟩], [⟨0⟩], [⟨⟨.local 0, []⟩, 0⟩]⟩
 
 /-- Ownership paths for cutClosed. -/
 def cutClosed : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩, ⟨⟨.temp 1, []⟩, []⟩, ⟨⟨.temp 2, []⟩, []⟩], [⟨0⟩,
-    ⟨1⟩, ⟨2⟩, ⟨3⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 6⟩, ⟨7, 8⟩], [⟨.local 0, []⟩], [⟨0⟩], [⟨⟨.local 0, []⟩,
-    0⟩]⟩
+    ⟨1⟩, ⟨2⟩, ⟨3⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 6⟩, ⟨7, 8⟩], [⟨.local 0, []⟩], [⟨.local 0, []⟩], [⟨0⟩],
+    [⟨⟨.local 0, []⟩, 0⟩]⟩
 
 /-- Ownership paths for pickCapturedLiteral0. -/
 def pickCapturedLiteral0 : Export :=
@@ -730,45 +793,46 @@ def pickCapturedLiteral0 : Export :=
     ⟨⟨.temp 1, []⟩, []⟩, ⟨⟨.temp 3, []⟩, []⟩, ⟨⟨.temp 4, []⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩,
     ⟨⟨.temp 2, []⟩, []⟩], [⟨0⟩, ⟨3⟩, ⟨4⟩, ⟨5⟩, ⟨6⟩, ⟨7⟩], [⟨1, 6⟩, ⟨2, 3⟩, ⟨4, 5⟩, ⟨7, 8⟩, ⟨9,
     10⟩, ⟨11, 12⟩, ⟨13, 14⟩, ⟨15, 16⟩], [⟨.local 0, []⟩, ⟨.local 0, [.field 1]⟩, ⟨.local 0,
-    [.field 0]⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 0, [.field 1]⟩, 1⟩, ⟨⟨.local 0,
-    [.field 0]⟩, 2⟩]⟩
+    [.field 0]⟩], [⟨.local 0, []⟩, ⟨.local 0, [.field 1]⟩, ⟨.local 0, [.field 0]⟩], [⟨0⟩, ⟨1⟩,
+    ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 0, [.field 1]⟩, 1⟩, ⟨⟨.local 0, [.field 0]⟩, 2⟩]⟩
 
 /-- Ownership paths for pickCaptured. -/
 def pickCaptured : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩, ⟨⟨.temp 1, []⟩, []⟩, ⟨⟨.temp 2, []⟩, []⟩], [⟨0⟩,
-    ⟨1⟩, ⟨2⟩, ⟨3⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 6⟩, ⟨7, 8⟩], [⟨.local 0, []⟩], [⟨0⟩], [⟨⟨.local 0, []⟩,
-    0⟩]⟩
+    ⟨1⟩, ⟨2⟩, ⟨3⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 6⟩, ⟨7, 8⟩], [⟨.local 0, []⟩], [⟨.local 0, []⟩], [⟨0⟩],
+    [⟨⟨.local 0, []⟩, 0⟩]⟩
 
 /-- Ownership paths for ignoreViewLiteral0. -/
 def ignoreViewLiteral0 : Export :=
   ⟨[⟨⟨.local 2, []⟩, []⟩, ⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩], [⟨0⟩,
     ⟨1⟩, ⟨2⟩, ⟨3⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 6⟩, ⟨7, 8⟩], [⟨.local 2, []⟩, ⟨.local 0, []⟩, ⟨.local 1,
-    []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨⟨.local 2, []⟩, 0⟩, ⟨⟨.local 0, []⟩, 1⟩, ⟨⟨.local 1, []⟩, 2⟩]⟩
+    []⟩], [⟨.local 2, []⟩, ⟨.local 0, []⟩, ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨⟨.local 2, []⟩,
+    0⟩, ⟨⟨.local 0, []⟩, 1⟩, ⟨⟨.local 1, []⟩, 2⟩]⟩
 
 /-- Ownership paths for ignoreView. -/
 def ignoreView : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.local 2, []⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩,
     ⟨⟨.temp 1, []⟩, []⟩, ⟨⟨.temp 2, []⟩, []⟩, ⟨⟨.temp 3, []⟩, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩,
     ⟨5⟩, ⟨6⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 6⟩, ⟨7, 8⟩, ⟨9, 10⟩, ⟨11, 12⟩, ⟨13, 14⟩], [⟨.local 0, []⟩,
-    ⟨.local 1, []⟩, ⟨.local 2, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩,
-    ⟨⟨.local 2, []⟩, 2⟩]⟩
+    ⟨.local 1, []⟩, ⟨.local 2, []⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 2, []⟩], [⟨0⟩, ⟨1⟩,
+    ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 2, []⟩, 2⟩]⟩
 
 /-- Ownership paths for pickByLenLiteral0. -/
 def pickByLenLiteral0 : Export :=
   ⟨[⟨⟨.local 2, []⟩, []⟩, ⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.temp 7, []⟩, []⟩,
     ⟨⟨.temp 0, []⟩, []⟩, ⟨⟨.temp 4, []⟩, []⟩, ⟨⟨.temp 5, []⟩, []⟩, ⟨⟨.temp 6, []⟩, []⟩], [⟨0⟩,
     ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩, ⟨5⟩, ⟨6⟩, ⟨7⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 6⟩, ⟨7, 8⟩, ⟨9, 10⟩, ⟨11, 12⟩, ⟨13,
-    14⟩, ⟨15, 16⟩], [⟨.local 2, []⟩, ⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.temp 7, []⟩], [⟨0⟩, ⟨1⟩,
-    ⟨2⟩, ⟨3⟩], [⟨⟨.local 2, []⟩, 0⟩, ⟨⟨.local 0, []⟩, 1⟩, ⟨⟨.local 1, []⟩, 2⟩, ⟨⟨.temp 7, []⟩,
-    3⟩]⟩
+    14⟩, ⟨15, 16⟩], [⟨.local 2, []⟩, ⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.temp 7, []⟩], [⟨.local 2,
+    []⟩, ⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.temp 7, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩], [⟨⟨.local 2, []⟩,
+    0⟩, ⟨⟨.local 0, []⟩, 1⟩, ⟨⟨.local 1, []⟩, 2⟩, ⟨⟨.temp 7, []⟩, 3⟩]⟩
 
 /-- Ownership paths for pickByLen. -/
 def pickByLen : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.local 2, []⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩,
     ⟨⟨.temp 1, []⟩, []⟩, ⟨⟨.temp 2, []⟩, []⟩, ⟨⟨.temp 3, []⟩, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩,
     ⟨5⟩, ⟨6⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 6⟩, ⟨7, 8⟩, ⟨9, 10⟩, ⟨11, 12⟩, ⟨13, 14⟩], [⟨.local 0, []⟩,
-    ⟨.local 1, []⟩, ⟨.local 2, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩,
-    ⟨⟨.local 2, []⟩, 2⟩]⟩
+    ⟨.local 1, []⟩, ⟨.local 2, []⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 2, []⟩], [⟨0⟩, ⟨1⟩,
+    ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 2, []⟩, 2⟩]⟩
 
 /-- Ownership paths for cutByLenLiteral0. -/
 def cutByLenLiteral0 : Export :=
@@ -776,21 +840,24 @@ def cutByLenLiteral0 : Export :=
     ⟨⟨.temp 6, []⟩, []⟩, ⟨⟨.temp 7, []⟩, []⟩, ⟨⟨.temp 8, []⟩, []⟩, ⟨⟨.temp 9, []⟩, []⟩,
     ⟨⟨.temp 4, []⟩, []⟩, ⟨⟨.temp 5, []⟩, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩, ⟨5⟩, ⟨6⟩, ⟨7⟩, ⟨8⟩,
     ⟨9⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 6⟩, ⟨7, 8⟩, ⟨9, 10⟩, ⟨11, 12⟩, ⟨13, 14⟩, ⟨15, 16⟩, ⟨17, 18⟩, ⟨19,
-    20⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.temp 10, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨⟨.local 0, []⟩,
-    0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.temp 10, []⟩, 2⟩]⟩
+    20⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.temp 10, []⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩,
+    ⟨.temp 10, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.temp 10, []⟩,
+    2⟩]⟩
 
 /-- Ownership paths for cutByLen. -/
 def cutByLen : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.temp 0, []⟩, []⟩, ⟨⟨.temp 1, []⟩, []⟩,
     ⟨⟨.temp 2, []⟩, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 6⟩, ⟨7, 8⟩, ⟨9, 10⟩],
-    [⟨.local 0, []⟩, ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩]⟩
+    [⟨.local 0, []⟩, ⟨.local 1, []⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩], [⟨0⟩, ⟨1⟩], [⟨⟨.local 0,
+    []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩]⟩
 
 /-- Ownership paths for cancelThenExitLiteral0. -/
 def cancelThenExitLiteral0 : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.local 2, []⟩, []⟩, ⟨⟨.local 3, []⟩, []⟩],
     [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 6⟩, ⟨7, 8⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩,
-    ⟨.local 2, []⟩, ⟨.local 3, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩,
-    1⟩, ⟨⟨.local 2, []⟩, 2⟩, ⟨⟨.local 3, []⟩, 3⟩]⟩
+    ⟨.local 2, []⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 2, []⟩, ⟨.local 3, []⟩], [⟨0⟩, ⟨1⟩,
+    ⟨2⟩, ⟨3⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 2, []⟩, 2⟩, ⟨⟨.local 3, []⟩,
+    3⟩]⟩
 
 /-- Ownership paths for cancelThenExit. -/
 def cancelThenExit : Export :=
@@ -799,14 +866,16 @@ def cancelThenExit : Export :=
     ⟨⟨.temp 4, []⟩, []⟩, ⟨⟨.temp 7, []⟩, []⟩, ⟨⟨.temp 11, []⟩, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩,
     ⟨5⟩, ⟨6⟩, ⟨7⟩, ⟨8⟩, ⟨9⟩, ⟨10⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 6⟩, ⟨7, 8⟩, ⟨9, 10⟩, ⟨11, 12⟩, ⟨13, 14⟩,
     ⟨15, 16⟩, ⟨17, 18⟩, ⟨19, 20⟩, ⟨21, 22⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 3, []⟩],
-    [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 3, []⟩, 2⟩]⟩
+    [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 3, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩], [⟨⟨.local 0, []⟩, 0⟩,
+    ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 3, []⟩, 2⟩]⟩
 
 /-- Ownership paths for readBeforeExitLiteral0. -/
 def readBeforeExitLiteral0 : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.local 2, []⟩, []⟩, ⟨⟨.local 3, []⟩, []⟩,
     ⟨⟨.local 4, []⟩, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 6⟩, ⟨7, 8⟩, ⟨9, 10⟩],
-    [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 2, []⟩, ⟨.local 3, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩],
-    [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 2, []⟩, 2⟩, ⟨⟨.local 3, []⟩, 3⟩]⟩
+    [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 2, []⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 2,
+    []⟩, ⟨.local 3, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩,
+    ⟨⟨.local 2, []⟩, 2⟩, ⟨⟨.local 3, []⟩, 3⟩]⟩
 
 /-- Ownership paths for readBeforeExit. -/
 def readBeforeExit : Export :=
@@ -815,25 +884,28 @@ def readBeforeExit : Export :=
     ⟨⟨.temp 3, []⟩, []⟩, ⟨⟨.temp 4, []⟩, []⟩, ⟨⟨.temp 8, []⟩, []⟩, ⟨⟨.temp 11, []⟩, []⟩], [⟨0⟩,
     ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩, ⟨5⟩, ⟨6⟩, ⟨7⟩, ⟨8⟩, ⟨9⟩, ⟨10⟩, ⟨11⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 6⟩, ⟨7, 8⟩,
     ⟨9, 10⟩, ⟨11, 12⟩, ⟨13, 14⟩, ⟨15, 16⟩, ⟨17, 18⟩, ⟨19, 20⟩, ⟨21, 22⟩, ⟨23, 24⟩], [⟨.local 0,
-    []⟩, ⟨.local 1, []⟩, ⟨.local 3, []⟩, ⟨.local 4, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩], [⟨⟨.local 0, []⟩,
-    0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 3, []⟩, 2⟩, ⟨⟨.local 4, []⟩, 3⟩]⟩
+    []⟩, ⟨.local 1, []⟩, ⟨.local 3, []⟩, ⟨.local 4, []⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩,
+    ⟨.local 3, []⟩, ⟨.local 4, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩,
+    1⟩, ⟨⟨.local 3, []⟩, 2⟩, ⟨⟨.local 4, []⟩, 3⟩]⟩
 
 /-- Ownership paths for shareOneLiteral0. -/
 def shareOneLiteral0 : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.local 2, []⟩, []⟩, ⟨⟨.local 3, []⟩, []⟩,
     ⟨⟨.local 4, []⟩, []⟩, ⟨⟨.local 5, []⟩, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩, ⟨5⟩], [⟨1, 2⟩, ⟨3, 4⟩,
     ⟨5, 6⟩, ⟨7, 8⟩, ⟨9, 10⟩, ⟨11, 12⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 2, []⟩,
-    ⟨.local 3, []⟩, ⟨.local 4, []⟩, ⟨.local 5, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩, ⟨5⟩], [⟨⟨.local 0,
-    []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 2, []⟩, 2⟩, ⟨⟨.local 3, []⟩, 3⟩, ⟨⟨.local 4, []⟩, 4⟩,
+    ⟨.local 3, []⟩, ⟨.local 4, []⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 2, []⟩, ⟨.local 3,
+    []⟩, ⟨.local 4, []⟩, ⟨.local 5, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩, ⟨5⟩], [⟨⟨.local 0, []⟩, 0⟩,
+    ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 2, []⟩, 2⟩, ⟨⟨.local 3, []⟩, 3⟩, ⟨⟨.local 4, []⟩, 4⟩,
     ⟨⟨.local 5, []⟩, 5⟩]⟩
 
 /-- Ownership paths for shareOneLiteral1. -/
 def shareOneLiteral1 : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.local 2, []⟩, []⟩, ⟨⟨.local 3, []⟩, []⟩,
     ⟨⟨.local 4, []⟩, []⟩, ⟨⟨.local 5, []⟩, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩, ⟨5⟩], [⟨1, 2⟩, ⟨3, 4⟩,
-    ⟨5, 6⟩, ⟨7, 8⟩, ⟨9, 10⟩, ⟨11, 12⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 2, []⟩,
-    ⟨.local 3, []⟩, ⟨.local 5, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨5⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1,
-    []⟩, 1⟩, ⟨⟨.local 2, []⟩, 2⟩, ⟨⟨.local 3, []⟩, 3⟩, ⟨⟨.local 5, []⟩, 4⟩]⟩
+    ⟨5, 6⟩, ⟨7, 8⟩, ⟨9, 10⟩, ⟨11, 12⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 2, []⟩],
+    [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 2, []⟩, ⟨.local 3, []⟩, ⟨.local 5, []⟩], [⟨0⟩, ⟨1⟩,
+    ⟨2⟩, ⟨3⟩, ⟨5⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 2, []⟩, 2⟩, ⟨⟨.local 3,
+    []⟩, 3⟩, ⟨⟨.local 5, []⟩, 4⟩]⟩
 
 /-- Ownership paths for shareOne. -/
 def shareOne : Export :=
@@ -845,16 +917,18 @@ def shareOne : Export :=
     ⟨9⟩, ⟨10⟩, ⟨11⟩, ⟨12⟩, ⟨13⟩, ⟨14⟩, ⟨15⟩, ⟨16⟩, ⟨17⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 6⟩, ⟨7, 8⟩, ⟨9,
     10⟩, ⟨11, 12⟩, ⟨13, 14⟩, ⟨15, 16⟩, ⟨17, 18⟩, ⟨19, 20⟩, ⟨21, 22⟩, ⟨23, 24⟩, ⟨25, 26⟩, ⟨27,
     28⟩, ⟨29, 30⟩, ⟨31, 32⟩, ⟨33, 34⟩, ⟨35, 36⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 3,
-    []⟩, ⟨.local 5, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩,
-    ⟨⟨.local 3, []⟩, 2⟩, ⟨⟨.local 5, []⟩, 3⟩]⟩
+    []⟩, ⟨.local 5, []⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 3, []⟩, ⟨.local 5, []⟩], [⟨0⟩,
+    ⟨1⟩, ⟨2⟩, ⟨3⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 3, []⟩, 2⟩, ⟨⟨.local 5,
+    []⟩, 3⟩]⟩
 
 /-- Ownership paths for changeOtherLiteral0. -/
 def changeOtherLiteral0 : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.local 2, []⟩, []⟩, ⟨⟨.local 3, []⟩, []⟩,
     ⟨⟨.local 4, []⟩, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 6⟩, ⟨7, 8⟩, ⟨9, 10⟩],
-    [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 2, []⟩, ⟨.local 3, []⟩, ⟨.local 4, []⟩], [⟨0⟩, ⟨1⟩,
-    ⟨2⟩, ⟨3⟩, ⟨4⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 2, []⟩, 2⟩, ⟨⟨.local 3,
-    []⟩, 3⟩, ⟨⟨.local 4, []⟩, 4⟩]⟩
+    [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 2, []⟩, ⟨.local 3, []⟩], [⟨.local 0, []⟩, ⟨.local 1,
+    []⟩, ⟨.local 2, []⟩, ⟨.local 3, []⟩, ⟨.local 4, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩], [⟨⟨.local 0,
+    []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 2, []⟩, 2⟩, ⟨⟨.local 3, []⟩, 3⟩, ⟨⟨.local 4, []⟩,
+    4⟩]⟩
 
 /-- Ownership paths for changeOther. -/
 def changeOther : Export :=
@@ -863,8 +937,9 @@ def changeOther : Export :=
     ⟨⟨.temp 4, []⟩, []⟩, ⟨⟨.temp 5, []⟩, []⟩, ⟨⟨.temp 10, []⟩, []⟩, ⟨⟨.temp 13, []⟩, []⟩], [⟨0⟩,
     ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩, ⟨5⟩, ⟨6⟩, ⟨7⟩, ⟨8⟩, ⟨9⟩, ⟨10⟩, ⟨11⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 6⟩, ⟨7, 8⟩,
     ⟨9, 10⟩, ⟨11, 12⟩, ⟨13, 14⟩, ⟨15, 16⟩, ⟨17, 18⟩, ⟨19, 20⟩, ⟨21, 22⟩, ⟨23, 24⟩], [⟨.local 0,
-    []⟩, ⟨.local 1, []⟩, ⟨.local 2, []⟩, ⟨.local 4, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩], [⟨⟨.local 0, []⟩,
-    0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 2, []⟩, 2⟩, ⟨⟨.local 4, []⟩, 3⟩]⟩
+    []⟩, ⟨.local 1, []⟩, ⟨.local 2, []⟩, ⟨.local 4, []⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩,
+    ⟨.local 2, []⟩, ⟨.local 4, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩,
+    1⟩, ⟨⟨.local 2, []⟩, 2⟩, ⟨⟨.local 4, []⟩, 3⟩]⟩
 
 /-- Ownership paths for framePairLiteral0. -/
 def framePairLiteral0 : Export :=
@@ -872,20 +947,22 @@ def framePairLiteral0 : Export :=
     ⟨⟨.local 4, []⟩, []⟩, ⟨⟨.local 5, []⟩, []⟩, ⟨⟨.local 6, []⟩, []⟩, ⟨⟨.local 7, []⟩, []⟩],
     [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩, ⟨5⟩, ⟨6⟩, ⟨7⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 6⟩, ⟨7, 8⟩, ⟨9, 10⟩, ⟨11, 12⟩,
     ⟨13, 14⟩, ⟨15, 16⟩], [⟨.local 1, []⟩, ⟨.local 0, []⟩, ⟨.local 2, []⟩, ⟨.local 3, []⟩,
-    ⟨.local 4, []⟩, ⟨.local 5, []⟩, ⟨.local 6, []⟩, ⟨.local 7, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩,
-    ⟨5⟩, ⟨6⟩, ⟨7⟩], [⟨⟨.local 1, []⟩, 0⟩, ⟨⟨.local 0, []⟩, 1⟩, ⟨⟨.local 2, []⟩, 2⟩, ⟨⟨.local 3,
-    []⟩, 3⟩, ⟨⟨.local 4, []⟩, 4⟩, ⟨⟨.local 5, []⟩, 5⟩, ⟨⟨.local 6, []⟩, 6⟩, ⟨⟨.local 7, []⟩,
-    7⟩]⟩
+    ⟨.local 4, []⟩, ⟨.local 5, []⟩, ⟨.local 6, []⟩], [⟨.local 1, []⟩, ⟨.local 0, []⟩, ⟨.local 2,
+    []⟩, ⟨.local 3, []⟩, ⟨.local 4, []⟩, ⟨.local 5, []⟩, ⟨.local 6, []⟩, ⟨.local 7, []⟩], [⟨0⟩,
+    ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩, ⟨5⟩, ⟨6⟩, ⟨7⟩], [⟨⟨.local 1, []⟩, 0⟩, ⟨⟨.local 0, []⟩, 1⟩, ⟨⟨.local 2,
+    []⟩, 2⟩, ⟨⟨.local 3, []⟩, 3⟩, ⟨⟨.local 4, []⟩, 4⟩, ⟨⟨.local 5, []⟩, 5⟩, ⟨⟨.local 6, []⟩, 6⟩,
+    ⟨⟨.local 7, []⟩, 7⟩]⟩
 
 /-- Ownership paths for framePairLiteral1. -/
 def framePairLiteral1 : Export :=
   ⟨[⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 1, []⟩, []⟩, ⟨⟨.local 2, []⟩, []⟩, ⟨⟨.local 3, []⟩, []⟩,
     ⟨⟨.local 4, []⟩, []⟩, ⟨⟨.local 5, []⟩, []⟩, ⟨⟨.local 6, []⟩, []⟩, ⟨⟨.local 7, []⟩, []⟩],
     [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩, ⟨5⟩, ⟨6⟩, ⟨7⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 6⟩, ⟨7, 8⟩, ⟨9, 10⟩, ⟨11, 12⟩,
-    ⟨13, 14⟩, ⟨15, 16⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 2, []⟩, ⟨.local 3, []⟩,
-    ⟨.local 4, []⟩, ⟨.local 5, []⟩, ⟨.local 7, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩, ⟨5⟩, ⟨7⟩],
-    [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 2, []⟩, 2⟩, ⟨⟨.local 3, []⟩, 3⟩,
-    ⟨⟨.local 4, []⟩, 4⟩, ⟨⟨.local 5, []⟩, 5⟩, ⟨⟨.local 7, []⟩, 6⟩]⟩
+    ⟨13, 14⟩, ⟨15, 16⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 2, []⟩, ⟨.local 3, []⟩],
+    [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 2, []⟩, ⟨.local 3, []⟩, ⟨.local 4, []⟩, ⟨.local 5,
+    []⟩, ⟨.local 7, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩, ⟨5⟩, ⟨7⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1,
+    []⟩, 1⟩, ⟨⟨.local 2, []⟩, 2⟩, ⟨⟨.local 3, []⟩, 3⟩, ⟨⟨.local 4, []⟩, 4⟩, ⟨⟨.local 5, []⟩, 5⟩,
+    ⟨⟨.local 7, []⟩, 6⟩]⟩
 
 /-- Ownership paths for framePair. -/
 def framePair : Export :=
@@ -899,16 +976,19 @@ def framePair : Export :=
     4⟩, ⟨5, 6⟩, ⟨7, 8⟩, ⟨9, 10⟩, ⟨11, 12⟩, ⟨13, 14⟩, ⟨15, 16⟩, ⟨17, 18⟩, ⟨19, 20⟩, ⟨21, 22⟩, ⟨23,
     24⟩, ⟨25, 26⟩, ⟨27, 28⟩, ⟨29, 30⟩, ⟨31, 32⟩, ⟨33, 34⟩, ⟨35, 36⟩, ⟨37, 38⟩, ⟨39, 40⟩, ⟨41,
     42⟩, ⟨43, 44⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 2, []⟩, ⟨.local 4, []⟩, ⟨.local 5,
-    []⟩, ⟨.local 7, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩, ⟨5⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩,
-    1⟩, ⟨⟨.local 2, []⟩, 2⟩, ⟨⟨.local 4, []⟩, 3⟩, ⟨⟨.local 5, []⟩, 4⟩, ⟨⟨.local 7, []⟩, 5⟩]⟩
+    []⟩, ⟨.local 7, []⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩, ⟨.local 2, []⟩, ⟨.local 4, []⟩,
+    ⟨.local 5, []⟩, ⟨.local 7, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩, ⟨5⟩], [⟨⟨.local 0, []⟩, 0⟩,
+    ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 2, []⟩, 2⟩, ⟨⟨.local 4, []⟩, 3⟩, ⟨⟨.local 5, []⟩, 4⟩,
+    ⟨⟨.local 7, []⟩, 5⟩]⟩
 
 /-- Ownership paths for capturePairLiteral0. -/
 def capturePairLiteral0 : Export :=
   ⟨[⟨⟨.local 1, []⟩, []⟩, ⟨⟨.local 0, []⟩, []⟩, ⟨⟨.local 2, []⟩, []⟩, ⟨⟨.local 3, []⟩, []⟩,
     ⟨⟨.local 4, []⟩, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 6⟩, ⟨7, 8⟩, ⟨9, 10⟩],
-    [⟨.local 1, []⟩, ⟨.local 0, []⟩, ⟨.local 2, []⟩, ⟨.local 3, []⟩, ⟨.local 4, []⟩], [⟨0⟩, ⟨1⟩,
-    ⟨2⟩, ⟨3⟩, ⟨4⟩], [⟨⟨.local 1, []⟩, 0⟩, ⟨⟨.local 0, []⟩, 1⟩, ⟨⟨.local 2, []⟩, 2⟩, ⟨⟨.local 3,
-    []⟩, 3⟩, ⟨⟨.local 4, []⟩, 4⟩]⟩
+    [⟨.local 1, []⟩, ⟨.local 0, []⟩, ⟨.local 2, []⟩, ⟨.local 3, []⟩], [⟨.local 1, []⟩, ⟨.local 0,
+    []⟩, ⟨.local 2, []⟩, ⟨.local 3, []⟩, ⟨.local 4, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩], [⟨⟨.local 1,
+    []⟩, 0⟩, ⟨⟨.local 0, []⟩, 1⟩, ⟨⟨.local 2, []⟩, 2⟩, ⟨⟨.local 3, []⟩, 3⟩, ⟨⟨.local 4, []⟩,
+    4⟩]⟩
 
 /-- Ownership paths for capturePair. -/
 def capturePair : Export :=
@@ -917,8 +997,9 @@ def capturePair : Export :=
     ⟨⟨.temp 4, []⟩, []⟩, ⟨⟨.temp 5, []⟩, []⟩, ⟨⟨.temp 8, []⟩, []⟩, ⟨⟨.temp 13, []⟩, []⟩], [⟨0⟩,
     ⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩, ⟨5⟩, ⟨6⟩, ⟨7⟩, ⟨8⟩, ⟨9⟩, ⟨10⟩, ⟨11⟩], [⟨1, 2⟩, ⟨3, 4⟩, ⟨5, 6⟩, ⟨7, 8⟩,
     ⟨9, 10⟩, ⟨11, 12⟩, ⟨13, 14⟩, ⟨15, 16⟩, ⟨17, 18⟩, ⟨19, 20⟩, ⟨21, 22⟩, ⟨23, 24⟩], [⟨.local 0,
-    []⟩, ⟨.local 1, []⟩, ⟨.local 2, []⟩, ⟨.local 4, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩], [⟨⟨.local 0, []⟩,
-    0⟩, ⟨⟨.local 1, []⟩, 1⟩, ⟨⟨.local 2, []⟩, 2⟩, ⟨⟨.local 4, []⟩, 3⟩]⟩
+    []⟩, ⟨.local 1, []⟩, ⟨.local 2, []⟩, ⟨.local 4, []⟩], [⟨.local 0, []⟩, ⟨.local 1, []⟩,
+    ⟨.local 2, []⟩, ⟨.local 4, []⟩], [⟨0⟩, ⟨1⟩, ⟨2⟩, ⟨3⟩], [⟨⟨.local 0, []⟩, 0⟩, ⟨⟨.local 1, []⟩,
+    1⟩, ⟨⟨.local 2, []⟩, 2⟩, ⟨⟨.local 4, []⟩, 3⟩]⟩
 
 /-- Inputs, mappings and interval stamps in compiler order. -/
 def tables : List Export :=

@@ -251,19 +251,20 @@ priv fn lean_address(root: blood.cfg.Root, steps: Vec<blood.PathStep>) -> str {
 
 /// Emit the input of finish_euler and its real output separately,
 /// so Lean can replay the writes and check every CFG mapping.
-priv fn lean_paths(c: CheckedBody) -> str {
+priv fn lean_paths(initial: Vec<blood.cfg.Path>, c: CheckedBody) -> str {
     let tree = c.domains.tree
     assert tree.child_lists.len() == tree.paths.len()
     let cells = lean_list(["⟨${lean_address(tree.paths[i].root, tree.paths[i].steps)}, ${lean_ids(tree.child_lists[i])}⟩" for i in 0..tree.paths.len()])
     let marks = lean_list(["⟨${p.tin}, ${p.tout}⟩" for p in tree.paths])
-    let inputs = lean_list([lean_address(p.root, p.steps) for p in c.cfg.paths.rows])
+    let requested = lean_list([lean_address(p.root, p.steps) for p in initial])
+    let paths = lean_list([lean_address(p.root, p.steps) for p in c.cfg.paths.rows])
     let places = lean_list(["⟨⟨${lean_root(p.root)}, ${lean_list([lean_step(s) for s in p.steps])}⟩, ${blood.Ordinal.index(p.path)}⟩" for p in c.cfg.places.rows])
-    "⟨$cells, ${lean_ids(tree.top_roots)}, $marks, $inputs, ${lean_ids(tree.cfg_to_own)}, $places⟩"
+    "⟨$cells, ${lean_ids(tree.top_roots)}, $marks, $requested, $paths, ${lean_ids(tree.cfg_to_own)}, $places⟩"
 }
 
-priv fn lean_graph(name: str, c: CheckedBody, env: blood.Sigs) -> str {
+priv fn lean_graph(name: str, initial: Vec<blood.cfg.Path>, c: CheckedBody, env: blood.Sigs) -> str {
     provide { std.sys.SystemStdio } {
-        std.sys.Stdio.eprintln("PATH $name ${lean_paths(c)}")
+        std.sys.Stdio.eprintln("PATH $name ${lean_paths(initial, c)}")
     }
     let g = c.cfg
     let binders = lean_list([lean_binder(g.locals.rows[i].binder) for i in 0..g.header.param_count.to_u64()])
@@ -295,15 +296,16 @@ priv fn lean_procedure(name: str, p: ProbeBody) -> str fails { blood.Rejected, b
     let literals: Vec<str> = []
     for cl in c.cfg.closures.rows {
         let (inner, order) = check_closure_input_ordered(c.cfg, cl)?
+        let original = inner.paths.rows.clone()
         let lit = check_body_full(move inner, p.env, p.callees, .None)?
         let captures = lean_list(["${blood.Ordinal.index(i)}" for i in cl.captures])
         let args = lean_list(["${blood.Ordinal.index(i)}" for i in cl.params])
         let modes = lean_list([lean_binder(b) for b in cl.capture_modes])
         let mapping = lean_list(["${blood.Ordinal.index(i)}" for i in order])
         let inner_name = "${name}Literal${literals.len()}"
-        literals.push("⟨$captures, $args, $modes, $mapping, ${lean_graph(inner_name, lit, p.env)}⟩")
+        literals.push("⟨$captures, $args, $modes, $mapping, ${lean_graph(inner_name, original, lit, p.env)}⟩")
     }
-    "⟨⟨${p.env.defs.len()}, $slots, ${lean_graph(name, c, p.env)}⟩, ${lean_list(literals)}⟩"
+    "⟨⟨${p.env.defs.len()}, $slots, ${lean_graph(name, p.cfg.paths.rows, c, p.env)}⟩, ${lean_list(literals)}⟩"
 }
 
 priv fn lean_task_role(name: str) -> str {
@@ -319,7 +321,7 @@ priv fn lean_standalone(name: str, src: str) -> str fails { std.Malformed, NotFo
     let p = compile_probe_closed(src, ".$name")?
     assert p.verdict == "accepted"
     let c = check_body_full(p.cfg.clone(), p.env, p.callees, .None)?
-    lean_graph(name, c, p.env)
+    lean_graph(name, p.cfg.paths.rows, c, p.env)
 }
 
 test "export checked graphs to Lean" {
@@ -393,7 +395,7 @@ test "export checked graphs to Lean" {
         assert p.verdict == "accepted"
         let c = check_body_full(p.cfg.clone(), p.env, p.callees, .None)?
         provide { std.sys.SystemStdio } {
-            std.sys.Stdio.eprintln("REGION $name ${lean_graph(name, c, p.env)}")
+            std.sys.Stdio.eprintln("REGION $name ${lean_graph(name, p.cfg.paths.rows, c, p.env)}")
         }
     }
 
@@ -431,7 +433,7 @@ test "export checked graphs to Lean" {
             if p.verdict == "accepted" {
                 let c = check_body_full(p.cfg.clone(), p.env, p.callees, .None)?
                 let slots = lean_list(["$i" for i in p.env.slot])
-                std.sys.Stdio.eprintln("LINK $name ⟨${p.env.defs.len()}, $slots, ${lean_graph(name, c, p.env)}⟩")
+                std.sys.Stdio.eprintln("LINK $name ⟨${p.env.defs.len()}, $slots, ${lean_graph(name, p.cfg.paths.rows, c, p.env)}⟩")
             } else { std.sys.Stdio.eprintln("Rejected $name ${p.verdict}") }
         }
     }
@@ -455,7 +457,7 @@ test "export checked graphs to Lean" {
         let slots = lean_list(["$i" for i in p.env.slot])
         let record = lean_resource(c.cfg, p.env)
         provide { std.sys.SystemStdio } {
-            std.sys.Stdio.eprintln("CLEAN $name ⟨$record, ⟨${p.env.defs.len()}, $slots, ${lean_graph(name, c, p.env)}⟩⟩")
+            std.sys.Stdio.eprintln("CLEAN $name ⟨$record, ⟨${p.env.defs.len()}, $slots, ${lean_graph(name, p.cfg.paths.rows, c, p.env)}⟩⟩")
         }
     }
 

@@ -23,11 +23,13 @@ structure Export where
   roots : List Id
   /-- Times in the checked body. -/
   times : List Stamp
-  /-- The original graph's entire paths vector. -/
+  /-- CFG paths before check_body_full can materialize additional places. -/
+  initial : List Address
+  /-- Checked graph's entire paths vector. -/
   cfg : List Address
   /-- Translation into the ownership index space. -/
   mapping : List Id
-  /-- The original graph's entire places vector. -/
+  /-- Checked graph's entire places vector. -/
   bindings : List Binding
 deriving DecidableEq
 

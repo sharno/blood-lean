@@ -75,9 +75,12 @@ lake test
 The same harness emits a `PATH` record for every checked graph,
 including inner closure graphs. The `--paths` output contains the
 top-level and child ids, stored address columns, final Euler timestamps,
-CFG path rows, CFG-to-ownership map and concrete place bindings.
+CFG path rows before and after `check_body_full`, CFG-to-ownership map
+and concrete place bindings.
 [Lean](../Tests/Own/Checked.lean) checks the timestamps by replaying
 the traversal from blank marks. It separately checks the mappings.
+[Interning](../Tests/Own/Intern.lean) uses the initial CFG paths and
+checks the full mapping again after all the exported keys are available.
 
 ## Native comparison
 
@@ -205,7 +208,7 @@ cmp bridge/upstream/grammar.blood "$work/compiler/syntax/parse/expr/grammar.bloo
 (cd "$work" && blood test compiler/prove/witness_tests.blood --engine native)
 (cd "$work" && blood test compiler/own/place_overlap_tests.blood --engine vm)
 (cd "$work" && blood test compiler/own/place_overlap_tests.blood --engine native)
-lake build Tests.WitnessSource Tests.Kernel.Coverage Tests.Overlap.Bridge Tests.Own.Traversal
+lake build Tests.WitnessSource Tests.Kernel.Coverage Tests.Overlap.Bridge Tests.Own.Intern
 ```
 
 The [source theorem](../Tests/WitnessSource.lean) checks the complete file

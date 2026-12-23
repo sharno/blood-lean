@@ -563,8 +563,28 @@ marks. Vector operations here assume ordinary list semantics and
 sufficient allocation. The theorem is about this typed interpretation
 of the declaration, before lowering by Blood.
 
-The interning implementation and the choice of which paths to demand
-are outside this result.
+[Path interning](Blood/Compiler/Own/Intern/Pool.lean) constructs the
+forest required by this proof. [Inserting a child](Blood/Compiler/Own/Intern/Graft.lean)
+preserves the parent links and the order of its siblings. [Cache
+consistency](Blood/Compiler/Own/Intern/Growth.lean) keeps old ids valid
+and makes repeat lookups no-ops. Two requests return the same id
+exactly when their entire keys agree. The source has one arena root
+slot shared across blocks. [The key model](Blood/Compiler/Own/Intern/Root.lean)
+retains that behavior and the block recorded on the first insertion.
+It proves all positive alias decisions survive. Full equality with
+the CFG comparison holds when the two roots are not conflated.
+
+[`intern_queries`](Tests/Own/Intern.lean) composes arbitrary batches,
+the parsed traversal and both parsed queries. A sufficient capacity
+bound counts one root plus one path per projection for each input
+before deduplication. [Replaying the compiler tables](Blood/Compiler/Own/Intern/Export.lean)
+starts from the 347 input CFG paths, then requests the exported keys
+in allocation order. Eight graphs gain 11 additional CFG paths after
+the initial inputs. Repeating all final requests must leave the
+table unchanged and produce exactly the exported mapping. This checks
+the result for the supplied keys. The compiler's demand policy, the
+source implementation of insertion and the internals of the root
+vectors and hash map are outside this result.
 
 [Control](Blood/Compiler/Control.lean) translates each raw block to an
 instruction phase and a transfer phase. `Routed.simulate` replays each
