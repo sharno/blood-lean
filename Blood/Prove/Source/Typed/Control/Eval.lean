@@ -14,6 +14,9 @@ through. The budget bounds each loop separately. A range captures its
 bounds and a break value cannot escape the range that consumes it. -/
 def Stmt.run (M : Runtime A) (fuel : Nat) {Γ : L.Scope} :
     Stmt A r Γ → M.Env Γ → Option (Exit (Output M.Value r) × M.Env Γ)
+  | .skip, env => some (.normal, env)
+  | .requires test body, env => do
+    if M.test (← test.eval M.toMeaning env) then body.run M fuel env else none
   | .result h x, env | .exitValue h x, env => do return (.returned (inject M h (← x.eval M.toMeaning env)), env)
   | .early h test x tail, env => do
     if M.test (← test.eval M.toMeaning env) then
@@ -113,5 +116,22 @@ def Routine.checked {k : L.Kind} (fn : Routine A Γ (some k)) (text : String) (M
 theorem Routine.checked_eq {k : L.Kind} {fn : Routine A Γ (some k)} {text : String}
     {M : Runtime A} {fuel : Nat} {env : M.Env Γ} (ok : Surface.parse text = some fn.erase) :
     fn.checked text M fuel env = fn.run M fuel env := ite_eq_left ok
+
+/-- Only fallthrough and explicit return complete a procedure. A
+stray break or continue cannot produce a successful state. -/
+def Routine.exec (fn : Routine A Γ none) (M : Runtime A) (fuel : Nat) (env : M.Env Γ) :
+    Option (M.Env Γ) := do
+  match ← fn.body.run M fuel env with
+  | (.normal, post) | (.returned (), post) => return post
+  | (.skip, _) | (.stop, _) => none
+
+/-- Run a procedure only after checking all source tokens via the parser. -/
+def Routine.execute (fn : Routine A Γ none) (text : String) (M : Runtime A)
+    (fuel : Nat) (env : M.Env Γ) : Option (M.Env Γ) :=
+  if Surface.parse text = some fn.erase then fn.exec M fuel env else none
+
+theorem Routine.execute_eq {fn : Routine A Γ none} {text : String}
+    {M : Runtime A} {fuel : Nat} {env : M.Env Γ} (ok : Surface.parse text = some fn.erase) :
+    fn.execute text M fuel env = fn.exec M fuel env := ite_eq_left ok
 
 end Blood.Prove.Source.Typed.Control

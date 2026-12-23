@@ -37,6 +37,10 @@ abbrev localOnly (M : Meaning L) : Runtime (pureActions L) where
 /-- A typed statement. The result kind is separate from local kinds
 so a return propagates out of all nested loops. -/
 inductive Stmt (A : Actions L) (r : Option L.Kind) : L.Scope → Type where
+  /-- A lexical block with no further statements. -/
+  | skip {Γ} : Stmt A r Γ
+  /-- Execute a body under its declared precondition. -/
+  | requires {Γ} (test : Term L Γ L.truth) (body : Stmt A r Γ) : Stmt A r Γ
   /-- Final expression of a value-returning routine. -/
   | result {Γ k} (typed : r = some k) (value : Term L Γ k) : Stmt A r Γ
   /-- An explicit return, including one in the final conditional of a loop. -/
@@ -87,6 +91,8 @@ variable {r : Option L.Kind}
 
 /-- No erasure of argument modes, short-circuits or annotations. -/
 def Stmt.erase {Γ : L.Scope} : Stmt A r Γ → Surface.Expr
+  | .skip => .skip
+  | .requires test body => .requires test.erase body.erase
   | .result _ x => x.erase
   | .exitValue _ x => .leave x.erase
   | .early _ test x tail => .early test.erase x.erase tail.erase

@@ -12,6 +12,7 @@ def literal : {k : Kind} → Literal k → Value k
   | _, .zero => 0
   | _, .one => 1
   | _, .two => 2
+  | _, .emptyPaths => []
   | _, .ordering o => o
 
 /-- Lengths and projections of the current operands. -/
@@ -19,6 +20,8 @@ def unary : {x y : Kind} → Unary x y → Value x → Option (Value y)
   | _, _, .neg, b => some (!b)
   | _, _, .len, xs => some xs.length
   | _, _, .count, xs => some xs.length
+  | _, _, .reserve, _ => some []
+  | _, _, .height, xs => some xs.length
   | _, _, .input, p => some p.input
   | _, _, .steps, p => some p.steps
 
@@ -29,6 +32,8 @@ def binary (eq : Equality) : {x y z : Kind} → Binary x y z → Value x → Val
   | _, _, _, .ne, x, y | _, _, _, .other, x, y => some (decide (x ≠ y))
   | _, _, _, .lt, x, y | _, _, _, .earlier, x, y => some (decide (x < y))
   | _, _, _, .gt, x, y => some (decide (x > y))
+  | _, _, _, .le, x, y => some (decide (x ≤ y))
+  | _, _, _, .index, stack, i => stack[i]?
   | _, _, _, .ge, x, y => some (decide (x ≥ y))
   | _, _, _, .add, x, y => if x + y < 2^64 then some (x + y) else none
   | _, _, _, .sub, x, y => if y ≤ x then some (x - y) else none

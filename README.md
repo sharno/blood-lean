@@ -675,6 +675,26 @@ lengths. On canonical tables it decides whether any entry subsumes
 the query. `graph_lookup` applies this to every read and change
 row in all 129 graphs, for arbitrary u64-sized queries.
 
+[Both in-place passes](Tests/Signature/Compaction.lean) now run
+as typed interpretations of the parsed source. The [physical layout
+invariant](Blood/Compiler/Signature/Vector/Layout.lean) splits the
+vector into a kept prefix, an arbitrary gap and an unread suffix.
+It tracks stack indices and both write destinations, including each
+replacement through a [consumed temporary](Blood/Compiler/Signature/Vector/Slot.lean).
+The vacant value can occur as real input. The storage pass appends
+exactly the discarded strict descendants to the existing held vector
+before the through-mode pass. The length proofs require room for
+the combined inputs in a u64 vector.
+
+The [sort interface](Blood/Compiler/Signature/Vector/Sort.lean)
+accepts any algorithm returning a sorted permutation. The replay
+uses the checked comparator with a verified insertion sort. The
+[insertion wrapper](Tests/Signature/Insert.lean) checks the declared
+precondition and uses a [model of the library's push and adjacent
+swaps](Blood/Compiler/Signature/Vector/Insert.lean). The concrete
+standard-library sort, buffer representation and allocation remain
+outside these source proofs.
+
 [Control](Blood/Compiler/Control.lean) translates each raw block to an
 instruction phase and a transfer phase. `Routed.simulate` replays each
 execution of the original block table in that graph. `Routed.progress` and

@@ -25,6 +25,10 @@ inductive Kind where
   | path
   /-- A path vector. -/
   | paths
+  /-- Candidate indices in the compaction stack. -/
+  | indices
+  /-- A move-only local between two replacements. -/
+  | transfer
 deriving DecidableEq
 
 /-- The exact public spelling, preserving distinct numeric widths. -/
@@ -37,6 +41,8 @@ def spell : Kind → Surface.Ty
   | .steps => .app "Vec" (.named "blood.PathStep")
   | .path => .named "blood.ParamPath"
   | .paths => .app "Vec" (.named "blood.ParamPath")
+  | .indices => .app "Vec" (.named "u64")
+  | .transfer => .named "blood.ParamPath"
 
 /-- Input and step ordinals are parametric naturals. No arithmetic on
 u32 fields occurs here. Index computations check their own width. -/
@@ -48,6 +54,8 @@ abbrev Value : Kind → Type
   | .steps => List Key
   | .path => ParamPath
   | .paths => List ParamPath
+  | .indices => List Nat
+  | .transfer => Option ParamPath
 
 /-- Scope in lexical lookup order. -/
 abbrev Scope := List (String × Kind)

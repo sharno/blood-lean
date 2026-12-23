@@ -16,6 +16,8 @@ inductive Literal : Kind → Type where
   | one : Literal .size
   /-- Division by two. -/
   | two : Literal .size
+  /-- A new empty path vector. -/
+  | emptyPaths : Literal .paths
   /-- A qualified member of std.Ordering. -/
   | ordering (value : Ordering) : Literal .order
 
@@ -27,6 +29,10 @@ inductive Unary : Kind → Kind → Type where
   | len : Unary .steps .size
   /-- Number of entries. -/
   | count : Unary .paths .size
+  /-- A fresh stack reserving space for n indices. -/
+  | reserve : Unary .size .indices
+  /-- Stack length. -/
+  | height : Unary .indices .size
   /-- Argument number. -/
   | input : Unary .path .input
   /-- Projected path. -/
@@ -44,6 +50,10 @@ inductive Binary : Kind → Kind → Kind → Type where
   | gt : Binary .size .size .bool
   /-- Inclusive comparison. -/
   | ge : Binary .size .size .bool
+  /-- Inclusive upper bound. -/
+  | le : Binary .size .size .bool
+  /-- Access to a physical stack slot. -/
+  | index : Binary .indices .size .size
   /-- Equal formal argument numbers. -/
   | same : Binary .input .input .bool
   /-- Distinct formal argument numbers. -/
@@ -106,10 +116,12 @@ abbrev language : Language where
     | .zero => .number "0"
     | .one => .number "1"
     | .two => .number "2"
+    | .emptyPaths => .vector .nil
     | .ordering o => ordering o
   unary := fun
     | .neg, e => .unary .not e
-    | .len, e | .count, e => .call (.field e "len") .nil
+    | .reserve, e => .call (.field (.var "Vec") "with_capacity") (.cons e .nil)
+    | .len, e | .count, e | .height, e => .call (.field e "len") .nil
     | .input, e => .field e "input"
     | .steps, e => .field e "steps"
   binary := fun
@@ -118,10 +130,11 @@ abbrev language : Language where
     | .lt, x, y | .earlier, x, y => .binary .lt x y
     | .gt, x, y => .binary .gt x y
     | .ge, x, y => .binary .ge x y
+    | .le, x, y => .binary .le x y
     | .add, x, y => .binary .add x y
     | .sub, x, y => .binary .sub x y
     | .div, x, y => .binary .div x y
-    | .step, x, y | .get, x, y => .index x y
+    | .step, x, y | .get, x, y | .index, x, y => .index x y
     | .equal, x, y => method x "eq" y
     | .stepCmp, x, y | .cmp, x, y | .compareSize, x, y => method x "cmp" y
   pattern := fun
@@ -138,7 +151,7 @@ abbrev Routine := Prove.Source.Typed.Function language
 
 /-- Lexical variable reference, rejecting absent and shadowed bindings. -/
 def read {Γ : Scope} {k : Kind} (name : String)
-    (ok : (resolve name k Γ).isSome = true := by decide) : Term Γ k :=
+    (ok : (resolve name k Γ).isSome = true := by rfl) : Term Γ k :=
   .var ((resolve name k Γ).get ok)
 
 end Blood.Compiler.Signature.Code
