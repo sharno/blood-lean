@@ -94,6 +94,16 @@ private theorem access_stable (safe : avoids view (Op.atPath action path).target
             · simp [Tree.observe, Tree.snapshot, Value.read, same]
           contradiction
 
+/-- Even a temporary hole cannot invalidate a disjoint loan. -/
+theorem step_stable {op : Op} (safe : avoids view op.targets = true)
+    (ran : step op st = some final) : final.root.observe view = st.root.observe view := by
+  cases op with
+  | atPath => exact access_stable safe ran
+  | consume =>
+    obtain ⟨root, held, spent⟩ := st
+    cases held <;> simp [step] at ran
+    rw [← ran.2]
+
 variable {flow : Flow}
 
 /-- A complete execution is one of the prefixes covered by the view theorem. -/
@@ -119,13 +129,7 @@ theorem Prefix.stable (ran : Prefix flow st final) (safe : avoids view flow.targ
   | stop => rfl
   | @next op rest before mid after step _ ih =>
     simp only [Flow.targets, avoids, List.all_append, Bool.and_eq_true] at safe
-    refine (ih safe.2).trans ?_
-    cases op with
-    | atPath => exact access_stable safe.1 step
-    | consume =>
-      obtain ⟨root, held, spent⟩ := before
-      cases held <;> simp [Moves.step] at step
-      rw [← step.2]
+    exact (ih safe.2).trans (step_stable safe.1 step)
   | left _ ih =>
     simp only [Flow.targets, avoids, List.all_append, Bool.and_eq_true] at safe
     exact ih safe.1

@@ -1,5 +1,6 @@
 import Blood
 import Tests.Cycles
+import Tests.LiveGraph
 
 namespace Blood.Tests
 

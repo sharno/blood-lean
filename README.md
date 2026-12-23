@@ -120,6 +120,14 @@ uses a work budget that limits search only. It returns no proof on exhaustion.
 See [the loop tests](Tests/Cycles.lean) for a missing back edge, a join with
 two incoming layouts and a read before a field has been replaced.
 
+[LiveGraph](Blood/LiveGraph.lean) checks liveness over the same graph. Each
+incoming holder has its own uses and alternative lender paths. Uses happen
+before the instruction at a label. A write must preserve any loan needed by
+a successor. `returned_in_loop` proves that each use of a helper's result sees
+the original value. A read that looks like the last one in the source can
+happen again on the next iteration. [Tests](Tests/LiveGraph.lean) cover this
+case and a write on a disjoint branch.
+
 ## Comparison with Blood
 
 The Lean checker accepts a temporary move of `p.a` while a helper's returned
@@ -145,7 +153,7 @@ schedule tracks one returned view, with scope exits given explicitly.
 The theorem assumes a successful initial borrow and covers writes to existing
 paths. It doesn't prove termination or that every path exists.
 
-The move fragment uses explicit consumption. The combined view theorem
-protects one returned view for a finite move block. The cyclic graph theorem
-currently handles moves alone. The model excludes destructors, indexed moves,
-views held in containers and concurrency.
+The move fragment uses explicit consumption. The graph accepts multiple
+pre-existing holders and a fixed assignment of lender paths to each one.
+The model excludes destructors, indexed moves, views held in containers
+and concurrency.
