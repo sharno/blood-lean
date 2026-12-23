@@ -1,0 +1,4 @@
+Package {
+    name: "scopeproof"
+    version: "0.1.0"
+}

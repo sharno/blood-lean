@@ -444,6 +444,30 @@ transfers the second to the caller on success. The proof covers the
 compiler's mask markers, leaving the runtime interrupt implementation
 and fallible destructors outside its scope.
 
+## Scoped workers
+
+In [Blood's ownership probe](https://github.com/anomalyco/blood/blob/05c5a1ce22e43727360824d182130f9f1e2b1394/compiler/own/probes_tests.blood#L363-L369),
+cancelling a task consumes its handle. The worker can still read the
+parent's locals until the matching scope exits.
+[The decoder](Blood/Compiler/Scope/Decode.lean) resolves the frame and task
+types, call slots, closure inputs and worker bodies in six such parent graphs.
+
+[`Verified.cut`](Blood/Compiler/Scope/Safety.lean) proves that at every
+parent action boundary, every outstanding worker's shared words are still
+initialized with their original values. `Verified.after_cancel` retains
+the worker and consumes its handle. Joining an inner frame leaves the
+outer loans in place. [`Safe.resume_worker`](Blood/Compiler/Scope/Worker.lean)
+allows any finite number of worker steps at any such cut and proves the
+same result as an uninterrupted execution on the original inputs.
+`Verified.closed` requires all frames and jobs to have gone at return.
+
+[Tests](Tests/Scope.lean) cover eight worker bodies, shared captures,
+separate frames, disjoint writes and rejected changes to the protocol.
+The model covers straight-line parents and read-only scalar workers. It
+assumes a join waits for that frame's workers. The scheduler, fairness and
+termination remain open. [Runtime tests](bridge/scope) exercise real
+`scope` syntax in the deterministic VM and native task pool.
+
 ## Scope
 
 The standalone models use Lean terms. The original summary checker validates
@@ -471,4 +495,5 @@ paths. It doesn't prove termination or that every path exists.
 
 The move fragment uses explicit consumption. The graph accepts multiple
 pre-existing holders and a fixed assignment of lender paths to each one.
-The model excludes destructors, indexed moves and concurrency.
+The move fragment excludes destructors, indexed moves and concurrency.
+The cleanup and task checkers above use separate semantics.

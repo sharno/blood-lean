@@ -1,0 +1,5 @@
+namespace scopeproof;
+
+test "shared captures and nested scopes with vm" {
+    provide { std.tasks.Tasks.Deterministic } { assert exercise() == 24u64 }
+}

@@ -33,6 +33,7 @@ func render(transcript string) ([]byte, error) {
 		{"CALLBACK", "callbacks", "Procedure", "Callback declaration", "Linked callers and callbacks with their literal graphs"},
 		{"VIEWCALL", "readers", "Procedure", "View callback", "Linked callers and callbacks returning views"},
 		{"CLEAN", "cleanups", "ResourceProc", "Linear cleanup", "Cleanup functions and the common linear record"},
+		{"TASK", "scopes", "ScopedProc", "Scoped parent", "Task scope probes with checked worker graphs"},
 	}
 	names := make(map[string][]string)
 	for line := range strings.Lines(transcript) {

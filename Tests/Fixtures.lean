@@ -946,6 +946,159 @@ def cutByLen : Procedure :=
     .ret 9⟩], [[⟨0, []⟩], [⟨1, []⟩]], [[], []], [[⟨[], .view, [.held 0 [], .held 1 []]⟩]],
     []⟩⟩]⟩
 
+/-- Scoped parent for cancelThenExit. -/
+def cancelThenExit : ScopedProc :=
+  ⟨[.other, .other, .other, .other, .other, .other, .other, .other, .other, .other, .other,
+    .other, .other, .other, .frame, .task, .fork, .cancel, .join], ⟨⟨19, [14, 15, 16, 17, 18, 0,
+    1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], ⟨[.unit, .int false 64, .named [0] false [],
+    .closure [] 0 false, .named [1] false []], [], [], [1, 2, 1, 4], [1, 2, 3, 2, 4, 4, 0, 2, 0,
+    1, 0, 3], 0, 0, [⟨[.pure 0 (.bits 1) [] .checked, .fill ⟨.local 0, []⟩ 0,
+    .make 1 (.record 2 []) [], .fill ⟨.local 1, []⟩ 1, .read 3 ⟨⟨.local 1, []⟩, .view, .read⟩,
+    .closure 2 0 [⟨⟨.local 0, []⟩, .view, .read⟩], .call 4 ⟨2, [.site ⟨⟨.local 1, []⟩, .view,
+    .read⟩, .temp 2], [.view, .view], ⟨[[], []], [[], []], [[]]⟩⟩, .fill ⟨.local 3, []⟩ 4,
+    .read 5 ⟨⟨.local 3, []⟩, .value, .take⟩, .call 6 ⟨3, [.temp 5], [.move], ⟨[[⟨0, []⟩]], [[]],
+    [[]]⟩⟩, .read 7 ⟨⟨.local 1, []⟩, .view, .read⟩, .call 8 ⟨4, [.site ⟨⟨.local 1, []⟩, .view,
+    .read⟩], [.view], ⟨[[]], [[]], [[]]⟩⟩, .pure 9 (.bits 2) [] .checked, .fill ⟨.local 0, []⟩ 9,
+    .pure 10 (.bits 0) [] .checked, .scopeEnd [3], .scopeEnd [1], .scopeEnd [0]], .ret 10⟩], [],
+    [], [[]], []⟩⟩, [⟨[0], [], [.view], [0, 1, 2, 3], ⟨[.unit, .int false 64,
+    .named [0] false [], .closure [] 0 false, .named [1] false []], [], [.view], [1, 2, 1, 4],
+    [1, 1, 1, 0], 0, 0, [⟨[.pure 0 (.bits 1) [] .checked, .read 1 ⟨⟨.local 0, []⟩, .value,
+    .copy⟩, .pure 2 (.binary .add) [.temp 1, .temp 0] .checked, .fill ⟨.local 2, []⟩ 2],
+    .jump 1⟩, ⟨[.pure 3 (.bits 0) [] .checked, .scopeEnd [2]], .ret 3⟩], [[⟨0, []⟩]], [[]], [[]],
+    []⟩⟩]⟩⟩
+
+/-- Scoped parent for readBeforeExit. -/
+def readBeforeExit : ScopedProc :=
+  ⟨[.other, .other, .other, .other, .other, .other, .other, .other, .other, .other, .other,
+    .other, .other, .other, .frame, .task, .fork, .cancel, .join, .other], ⟨⟨20, [14, 15, 16, 17,
+    18, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 19], ⟨[.unit, .int false 64,
+    .named [0] false [], .closure [] 0 false, .named [1] false []], [], [], [1, 2, 1, 4, 1], [1,
+    2, 3, 2, 4, 4, 0, 1, 2, 0, 1, 3], 1, 0, [⟨[.pure 0 (.bits 1) [] .checked, .fill ⟨.local 0,
+    []⟩ 0, .make 1 (.record 2 []) [], .fill ⟨.local 1, []⟩ 1, .read 3 ⟨⟨.local 1, []⟩, .view,
+    .read⟩, .closure 2 0 [⟨⟨.local 0, []⟩, .view, .read⟩], .call 4 ⟨2, [.site ⟨⟨.local 1, []⟩,
+    .view, .read⟩, .temp 2], [.view, .view], ⟨[[], []], [[], []], [[]]⟩⟩, .fill ⟨.local 3, []⟩ 4,
+    .read 5 ⟨⟨.local 3, []⟩, .value, .take⟩, .call 6 ⟨3, [.temp 5], [.move], ⟨[[⟨0, []⟩]], [[]],
+    [[]]⟩⟩, .read 7 ⟨⟨.local 0, []⟩, .value, .copy⟩, .fill ⟨.local 4, []⟩ 7, .read 8 ⟨⟨.local 1,
+    []⟩, .view, .read⟩, .call 9 ⟨4, [.site ⟨⟨.local 1, []⟩, .view, .read⟩], [.view], ⟨[[]], [[]],
+    [[]]⟩⟩, .read 10 ⟨⟨.local 4, []⟩, .value, .copy⟩, .scopeEnd [4], .scopeEnd [3],
+    .scopeEnd [1], .scopeEnd [0]], .ret 10⟩], [], [], [[]], []⟩⟩, [⟨[0], [], [.view], [0, 1, 2,
+    3, 4], ⟨[.unit, .int false 64, .named [0] false [], .closure [] 0 false,
+    .named [1] false []], [], [.view], [1, 2, 1, 4, 1], [1, 1, 1, 0], 0, 0,
+    [⟨[.pure 0 (.bits 1) [] .checked, .read 1 ⟨⟨.local 0, []⟩, .value, .copy⟩,
+    .pure 2 (.binary .add) [.temp 1, .temp 0] .checked, .fill ⟨.local 2, []⟩ 2], .jump 1⟩,
+    ⟨[.pure 3 (.bits 0) [] .checked, .scopeEnd [2]], .ret 3⟩], [[⟨0, []⟩]], [[]], [[]], []⟩⟩]⟩⟩
+
+/-- Scoped parent for shareOne. -/
+def shareOne : ScopedProc :=
+  ⟨[.other, .other, .other, .other, .other, .other, .other, .other, .other, .other, .other,
+    .other, .other, .other, .frame, .task, .fork, .cancel, .join, .other, .other], ⟨⟨21, [14, 15,
+    16, 17, 18, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 19, 20], ⟨[.unit, .int false 64,
+    .named [0] false [], .closure [] 0 false, .named [1] false []], [], [], [1, 2, 1, 4, 1, 4],
+    [1, 2, 3, 2, 4, 3, 2, 4, 4, 0, 4, 0, 2, 0, 1, 0, 3, 3], 0, 0,
+    [⟨[.pure 0 (.bits 1) [] .checked, .fill ⟨.local 0, []⟩ 0, .make 1 (.record 2 []) [],
+    .fill ⟨.local 1, []⟩ 1, .read 3 ⟨⟨.local 1, []⟩, .view, .read⟩, .closure 2 1 [⟨⟨.local 0,
+    []⟩, .view, .read⟩], .call 4 ⟨2, [.site ⟨⟨.local 1, []⟩, .view, .read⟩, .temp 2], [.view,
+    .view], ⟨[[], []], [[], []], [[]]⟩⟩, .fill ⟨.local 3, []⟩ 4, .read 6 ⟨⟨.local 1, []⟩, .view,
+    .read⟩, .closure 5 0 [⟨⟨.local 0, []⟩, .view, .read⟩], .call 7 ⟨2, [.site ⟨⟨.local 1, []⟩,
+    .view, .read⟩, .temp 5], [.view, .view], ⟨[[], []], [[], []], [[]]⟩⟩, .fill ⟨.local 5, []⟩ 7,
+    .read 8 ⟨⟨.local 3, []⟩, .value, .take⟩, .call 9 ⟨3, [.temp 8], [.move], ⟨[[⟨0, []⟩]], [[]],
+    [[]]⟩⟩, .read 10 ⟨⟨.local 5, []⟩, .value, .take⟩, .call 11 ⟨3, [.temp 10], [.move], ⟨[[⟨0,
+    []⟩]], [[]], [[]]⟩⟩, .read 12 ⟨⟨.local 1, []⟩, .view, .read⟩, .call 13 ⟨4, [.site ⟨⟨.local 1,
+    []⟩, .view, .read⟩], [.view], ⟨[[]], [[]], [[]]⟩⟩, .pure 14 (.bits 2) [] .checked,
+    .fill ⟨.local 0, []⟩ 14, .pure 15 (.bits 0) [] .checked, .scopeEnd [5], .scopeEnd [3],
+    .scopeEnd [1], .scopeEnd [0]], .ret 15⟩], [], [], [[]], []⟩⟩, [⟨[0], [], [.view], [0, 1, 2,
+    3, 4, 5], ⟨[.unit, .int false 64, .named [0] false [], .closure [] 0 false,
+    .named [1] false []], [], [.view], [1, 2, 1, 4, 1, 4], [1, 1, 1, 0], 0, 0,
+    [⟨[.pure 0 (.bits 2) [] .checked, .read 1 ⟨⟨.local 0, []⟩, .value, .copy⟩,
+    .pure 2 (.binary .add) [.temp 1, .temp 0] .checked, .fill ⟨.local 4, []⟩ 2], .jump 1⟩,
+    ⟨[.pure 3 (.bits 0) [] .checked, .scopeEnd [4]], .ret 3⟩], [[⟨0, []⟩]], [[]], [[]], []⟩⟩,
+    ⟨[0], [], [.view], [0, 1, 2, 3, 4, 5], ⟨[.unit, .int false 64, .named [0] false [],
+    .closure [] 0 false, .named [1] false []], [], [.view], [1, 2, 1, 4, 1, 4], [1, 1, 1, 0], 0,
+    0, [⟨[.pure 0 (.bits 1) [] .checked, .read 1 ⟨⟨.local 0, []⟩, .value, .copy⟩,
+    .pure 2 (.binary .add) [.temp 1, .temp 0] .checked, .fill ⟨.local 2, []⟩ 2], .jump 1⟩,
+    ⟨[.pure 3 (.bits 0) [] .checked, .scopeEnd [2]], .ret 3⟩], [[⟨0, []⟩]], [[]], [[]], []⟩⟩]⟩⟩
+
+/-- Scoped parent for changeOther. -/
+def changeOther : ScopedProc :=
+  ⟨[.other, .other, .other, .other, .other, .other, .other, .other, .other, .other, .other,
+    .other, .other, .other, .frame, .task, .fork, .cancel, .join, .other, .other, .other], ⟨⟨22,
+    [14, 15, 16, 17, 18, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 19, 20, 21], ⟨[.unit,
+    .int false 64, .named [0] false [], .closure [] 0 false, .named [1] false []], [], [], [1, 1,
+    2, 1, 4], [1, 1, 2, 3, 2, 4, 4, 0, 1, 0, 2, 0, 1, 3], 1, 0, [⟨[.pure 0 (.bits 1) [] .checked,
+    .fill ⟨.local 0, []⟩ 0, .pure 1 (.bits 7) [] .checked, .fill ⟨.local 1, []⟩ 1,
+    .make 2 (.record 2 []) [], .fill ⟨.local 2, []⟩ 2, .read 4 ⟨⟨.local 2, []⟩, .view, .read⟩,
+    .closure 3 0 [⟨⟨.local 0, []⟩, .view, .read⟩], .call 5 ⟨2, [.site ⟨⟨.local 2, []⟩, .view,
+    .read⟩, .temp 3], [.view, .view], ⟨[[], []], [[], []], [[]]⟩⟩, .fill ⟨.local 4, []⟩ 5,
+    .read 6 ⟨⟨.local 4, []⟩, .value, .take⟩, .call 7 ⟨3, [.temp 6], [.move], ⟨[[⟨0, []⟩]], [[]],
+    [[]]⟩⟩, .pure 8 (.bits 2) [] .checked, .fill ⟨.local 1, []⟩ 8, .pure 9 (.bits 0) [] .checked,
+    .read 10 ⟨⟨.local 2, []⟩, .view, .read⟩, .call 11 ⟨4, [.site ⟨⟨.local 2, []⟩, .view, .read⟩],
+    [.view], ⟨[[]], [[]], [[]]⟩⟩, .read 12 ⟨⟨.local 1, []⟩, .value, .copy⟩, .scopeEnd [4],
+    .scopeEnd [2], .scopeEnd [1], .scopeEnd [0]], .ret 12⟩], [], [], [[]], []⟩⟩, [⟨[0], [],
+    [.view], [0, 1, 2, 3, 4], ⟨[.unit, .int false 64, .named [0] false [], .closure [] 0 false,
+    .named [1] false []], [], [.view], [1, 1, 2, 1, 4], [1, 1, 1, 0], 0, 0,
+    [⟨[.pure 0 (.bits 1) [] .checked, .read 1 ⟨⟨.local 0, []⟩, .value, .copy⟩,
+    .pure 2 (.binary .add) [.temp 1, .temp 0] .checked, .fill ⟨.local 3, []⟩ 2], .jump 1⟩,
+    ⟨[.pure 3 (.bits 0) [] .checked, .scopeEnd [3]], .ret 3⟩], [[⟨0, []⟩]], [[]], [[]], []⟩⟩]⟩⟩
+
+/-- Scoped parent for framePair. -/
+def framePair : ScopedProc :=
+  ⟨[.other, .other, .other, .other, .other, .other, .other, .other, .other, .other, .other,
+    .other, .other, .other, .frame, .task, .fork, .cancel, .join, .other, .other, .other,
+    .other], ⟨⟨23, [14, 15, 16, 17, 18, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 19, 20, 21,
+    22], ⟨[.unit, .int false 64, .named [0] false [], .closure [] 0 false, .named [1] false []],
+    [], [], [1, 1, 2, 1, 4, 2, 1, 4], [1, 1, 2, 3, 2, 4, 2, 3, 2, 4, 4, 0, 2, 0, 1, 0, 4, 0, 2,
+    0, 1, 0, 3, 3], 0, 0, [⟨[.pure 0 (.bits 1) [] .checked, .fill ⟨.local 0, []⟩ 0,
+    .pure 1 (.bits 2) [] .checked, .fill ⟨.local 1, []⟩ 1, .make 2 (.record 2 []) [],
+    .fill ⟨.local 2, []⟩ 2, .read 4 ⟨⟨.local 2, []⟩, .view, .read⟩, .closure 3 1 [⟨⟨.local 0,
+    []⟩, .view, .read⟩], .call 5 ⟨2, [.site ⟨⟨.local 2, []⟩, .view, .read⟩, .temp 3], [.view,
+    .view], ⟨[[], []], [[], []], [[]]⟩⟩, .fill ⟨.local 4, []⟩ 5, .make 6 (.record 2 []) [],
+    .fill ⟨.local 5, []⟩ 6, .read 8 ⟨⟨.local 5, []⟩, .view, .read⟩, .closure 7 0 [⟨⟨.local 1,
+    []⟩, .view, .read⟩], .call 9 ⟨2, [.site ⟨⟨.local 5, []⟩, .view, .read⟩, .temp 7], [.view,
+    .view], ⟨[[], []], [[], []], [[]]⟩⟩, .fill ⟨.local 7, []⟩ 9, .read 10 ⟨⟨.local 7, []⟩,
+    .value, .take⟩, .call 11 ⟨3, [.temp 10], [.move], ⟨[[⟨0, []⟩]], [[]], [[]]⟩⟩,
+    .read 12 ⟨⟨.local 5, []⟩, .view, .read⟩, .call 13 ⟨4, [.site ⟨⟨.local 5, []⟩, .view, .read⟩],
+    [.view], ⟨[[]], [[]], [[]]⟩⟩, .pure 14 (.bits 5) [] .checked, .fill ⟨.local 1, []⟩ 14,
+    .pure 15 (.bits 0) [] .checked, .read 16 ⟨⟨.local 4, []⟩, .value, .take⟩, .call 17 ⟨3,
+    [.temp 16], [.move], ⟨[[⟨0, []⟩]], [[]], [[]]⟩⟩, .read 18 ⟨⟨.local 2, []⟩, .view, .read⟩,
+    .call 19 ⟨4, [.site ⟨⟨.local 2, []⟩, .view, .read⟩], [.view], ⟨[[]], [[]], [[]]⟩⟩,
+    .pure 20 (.bits 7) [] .checked, .fill ⟨.local 0, []⟩ 20, .pure 21 (.bits 0) [] .checked,
+    .scopeEnd [7], .scopeEnd [5], .scopeEnd [4], .scopeEnd [2], .scopeEnd [1], .scopeEnd [0]],
+    .ret 21⟩], [], [], [[]], []⟩⟩, [⟨[1], [], [.view], [1, 0, 2, 3, 4, 5, 6, 7], ⟨[.unit,
+    .int false 64, .named [0] false [], .closure [] 0 false, .named [1] false []], [], [.view],
+    [1, 1, 2, 1, 4, 2, 1, 4], [1, 1, 1, 0], 0, 0, [⟨[.pure 0 (.bits 2) [] .checked,
+    .read 1 ⟨⟨.local 0, []⟩, .value, .copy⟩, .pure 2 (.binary .add) [.temp 1, .temp 0] .checked,
+    .fill ⟨.local 6, []⟩ 2], .jump 1⟩, ⟨[.pure 3 (.bits 0) [] .checked, .scopeEnd [6]], .ret 3⟩],
+    [[⟨0, []⟩]], [[]], [[]], []⟩⟩, ⟨[0], [], [.view], [0, 1, 2, 3, 4, 5, 6, 7], ⟨[.unit,
+    .int false 64, .named [0] false [], .closure [] 0 false, .named [1] false []], [], [.view],
+    [1, 1, 2, 1, 4, 2, 1, 4], [1, 1, 1, 0], 0, 0, [⟨[.pure 0 (.bits 1) [] .checked,
+    .read 1 ⟨⟨.local 0, []⟩, .value, .copy⟩, .pure 2 (.binary .add) [.temp 1, .temp 0] .checked,
+    .fill ⟨.local 3, []⟩ 2], .jump 1⟩, ⟨[.pure 3 (.bits 0) [] .checked, .scopeEnd [3]], .ret 3⟩],
+    [[⟨0, []⟩]], [[]], [[]], []⟩⟩]⟩⟩
+
+/-- Scoped parent for capturePair. -/
+def capturePair : ScopedProc :=
+  ⟨[.other, .other, .other, .other, .other, .other, .other, .other, .other, .other, .other,
+    .other, .other, .other, .frame, .task, .fork, .cancel, .join, .other, .other, .other, .other,
+    .other], ⟨⟨24, [14, 15, 16, 17, 18, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 19, 20, 21,
+    22, 23], ⟨[.unit, .int false 64, .named [0] false [], .closure [] 0 false,
+    .named [1] false []], [], [], [1, 1, 2, 1, 4], [1, 1, 2, 3, 2, 4, 4, 0, 2, 0, 1, 0, 1, 3], 1,
+    0, [⟨[.pure 0 (.bits 1) [] .checked, .fill ⟨.local 0, []⟩ 0, .pure 1 (.bits 2) [] .checked,
+    .fill ⟨.local 1, []⟩ 1, .make 2 (.record 2 []) [], .fill ⟨.local 2, []⟩ 2,
+    .read 4 ⟨⟨.local 2, []⟩, .view, .read⟩, .closure 3 0 [⟨⟨.local 1, []⟩, .view, .read⟩,
+    ⟨⟨.local 0, []⟩, .view, .read⟩], .call 5 ⟨2, [.site ⟨⟨.local 2, []⟩, .view, .read⟩, .temp 3],
+    [.view, .view], ⟨[[], []], [[], []], [[]]⟩⟩, .fill ⟨.local 4, []⟩ 5, .read 6 ⟨⟨.local 4, []⟩,
+    .value, .take⟩, .call 7 ⟨3, [.temp 6], [.move], ⟨[[⟨0, []⟩]], [[]], [[]]⟩⟩,
+    .read 8 ⟨⟨.local 2, []⟩, .view, .read⟩, .call 9 ⟨4, [.site ⟨⟨.local 2, []⟩, .view, .read⟩],
+    [.view], ⟨[[]], [[]], [[]]⟩⟩, .pure 10 (.bits 3) [] .checked, .fill ⟨.local 1, []⟩ 10,
+    .pure 11 (.bits 0) [] .checked, .read 12 ⟨⟨.local 1, []⟩, .value, .copy⟩, .scopeEnd [4],
+    .scopeEnd [2], .scopeEnd [1], .scopeEnd [0]], .ret 12⟩], [], [], [[]], []⟩⟩, [⟨[1, 0], [],
+    [.view, .view], [1, 0, 2, 3, 4], ⟨[.unit, .int false 64, .named [0] false [],
+    .closure [] 0 false, .named [1] false []], [], [.view, .view], [1, 1, 2, 1, 4], [1, 1, 1, 0],
+    0, 0, [⟨[.read 0 ⟨⟨.local 0, []⟩, .value, .copy⟩, .read 1 ⟨⟨.local 1, []⟩, .value, .copy⟩,
+    .pure 2 (.binary .add) [.temp 0, .temp 1] .checked, .fill ⟨.local 3, []⟩ 2], .jump 1⟩,
+    ⟨[.pure 3 (.bits 0) [] .checked, .scopeEnd [3]], .ret 3⟩], [[⟨0, []⟩], [⟨1, []⟩]], [[], []],
+    [[]], []⟩⟩]⟩⟩
+
 /-- Standalone checked bodies. -/
 def bodies : List Body :=
   [pick, choose, score, write, identity, swap,
@@ -983,5 +1136,9 @@ def readers : List Procedure :=
 def cleanups : List ResourceProc :=
   [finish, cleanup, both, early, guarded, handoff,
    mixed, immediate]
+
+/-- Task scope probes with checked worker graphs. -/
+def scopes : List ScopedProc :=
+  [cancelThenExit, readBeforeExit, shareOne, changeOther, framePair, capturePair]
 
 end Blood.Compiler.Fixtures

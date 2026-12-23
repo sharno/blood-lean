@@ -43,6 +43,18 @@ exporter resolves the first argument's nominal declaration, requires a
 non-generic linear record and emits every field type. The verifier checks
 the destructor's projections and matches each call to that declaration.
 
+`TASK` reuses the compiler's named ownership probe environment. It
+records the resolved roles of the frame, handle and three task operations.
+The probe supplies stub declarations. Lean gives the operations their
+protocol semantics. To exercise the actual library separately, run
+
+```sh
+cd bridge/scope
+blood check && blood lint
+blood test vm_tests.blood --engine vm
+blood test pool_tests.blood --engine native
+```
+
 From the Lean repository root, use a local clone of
 [Blood](https://github.com/anomalyco/blood) containing revision
 `05c5a1ce22e43727360824d182130f9f1e2b1394`. The generator uses `git archive`
@@ -119,7 +131,8 @@ against the original definition bytes. Repeating this on
 [dev at e7dca729](https://github.com/anomalyco/blood/commit/e7dca729e184ff7cf081346f13fbd16dc12f0967)
 produced the same LLVM bytes, 50 standalone bodies, four scoped arena
 bodies, 21 linked declarations, 18 callback declarations with 14
-inner graphs and eight cleanup declarations.
+inner graphs, eight cleanup declarations and six scope graphs with
+eight worker bodies.
 
 ## Trust boundary
 

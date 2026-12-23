@@ -1,0 +1,5 @@
+namespace scopeproof;
+
+test "shared captures and nested scopes with pool" {
+    provide { std.tasks.PoolTasks } { assert exercise() == 24u64 }
+}

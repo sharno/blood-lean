@@ -14,6 +14,7 @@ import Tests.Region
 import Tests.Callback
 import Tests.CallbackView
 import Tests.Cleanup
+import Tests.Scope
 import Tests.Translation
 import Tests.MoreGraphs
 

@@ -1,0 +1,32 @@
+namespace scopeproof;
+
+/// Exercise real task syntax separately from the compiler's small ownership
+/// harness. No assertion depends on a child starting before cancellation.
+pub fn exercise() -> u64 needs { std.tasks.Tasks } {
+    let x = 1u64
+    let y = 7u64
+    scope {
+        let first = fork { let _ = x + 1u64; () }
+        let second = fork { let _ = x + 2u64; () }
+        std.tasks.Task.cancel(move first)
+        y = 2u64
+        std.tasks.Task.cancel(move second)
+        assert x == 1u64
+    }
+    x = 3u64
+    assert x + y == 5u64
+
+    scope {
+        let seen = 0u64
+        let outer = fork { x + 1u64 }
+        scope {
+            let inner = fork { y + 2u64 }
+            seen = std.tasks.Task.join_ok(move inner)
+        }
+        y = 11u64
+        let from_outer = std.tasks.Task.join_ok(move outer)
+        assert from_outer == 4u64 && seen == 4u64
+        x = 13u64
+    }
+    x + y
+}

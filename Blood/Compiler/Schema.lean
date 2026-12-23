@@ -393,4 +393,28 @@ structure ResourceProc where
   decl : Decl
 deriving DecidableEq
 
+/-- A resolved role in the scoped-task probe's definition table. -/
+inductive TaskRole where
+  /-- Scope frame type. -/
+  | frame
+  /-- Linear task handle type. -/
+  | task
+  /-- Submit the worker to this frame. -/
+  | fork
+  /-- Consume its handle and request cancellation. -/
+  | cancel
+  /-- Wait for all workers of a frame at scope exit. -/
+  | join
+  /-- A declaration with no role in this protocol. -/
+  | other
+deriving DecidableEq
+
+/-- A parent graph with worker literals and named task dependencies. -/
+structure ScopedProc where
+  /-- Table indexed by resolved row, independent of call order. -/
+  roles : List TaskRole
+  /-- Parent and all worker bodies. -/
+  proc : Procedure
+deriving DecidableEq
+
 end Blood.Compiler
