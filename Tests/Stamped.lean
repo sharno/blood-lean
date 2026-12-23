@@ -1,4 +1,4 @@
-import Blood.Prove.Stamped.Shift
+import Blood.Prove.Stamped.Validity
 
 namespace Blood.Prove.Stamped.Tests
 
@@ -20,5 +20,27 @@ example : shiftExact (.signed 0 0 0) 0 = some (.signed 0 0 0) := by decide
 
 example : shiftExact (.float32 0 0 true) 0 = some (.float32 0 0 true) := by decide
 example : shiftExact (.float64 0 0 false) 1 = none := by decide
+
+private def byte := Span.unsigned 8 1 85
+
+example : scaleExact byte 3 = some (some (.unsigned 8 3 255)) := by decide
+example : scaleExact byte 4 = some none := by decide
+example : scaleExact byte 0 = some none := by decide
+example : reflectSpan 255 byte = some (some (.unsigned 8 170 254)) := by decide
+example : reflectSpan 256 byte = some none := by decide
+example : scaleExact (.signed 8 (-64) 63) 2 = some (some (.signed 8 (-128) 126)) := by decide
+example : scaleExact (.signed 8 (-64) 63) 3 = some none := by decide
+example : reflectSpan (-1) (.signed 8 (-64) 63) = some (some (.signed 8 (-64) 63)) := by decide
+example : reflectSpan 0 (.signed 8 (-128) (-128)) = some none := by decide
+example : joinSpan (.signed 8 (-100) 0) (.signed 16 20 200) =
+    some (.signed 16 (-100) 200) := by decide
+example : joinSpan byte (.signed 8 1 85) = none := by decide
+example : point (.unsigned 64 9223372036854775808 9223372036854775808) = none := by decide
+example : point (.unsigned 64 9223372036854775807 9223372036854775807) =
+    some Int64.maxValue := by decide
+
+-- The validity hypothesis cannot simply be dropped. Inverted endpoints
+-- can violate the bound on a product formed after checking only the high end.
+example : scaleExact (.unsigned 64 9223372036854775808 1) 2 = none := by decide
 
 end Blood.Prove.Stamped.Tests

@@ -20,3 +20,34 @@ test "non-wrapping translation at both ends of the signed offset range" {
     assert shift_span_exact(zero, 1) is .None
     assert shift_span_exact(zero, 0) is .Some(out) && out == zero
 }
+
+test "width-preserving positive scales and reflection" {
+    let byte = Span.Unsigned { bits: 8u8, lo: 1u64, hi: 85u64 }
+    let exact = Span.Unsigned { bits: 8u8, lo: 3u64, hi: 255u64 }
+    assert scale_span_exact(byte, 3) is .Some(out) && out == exact
+    assert scale_span_exact(byte, 4) is .None
+    assert scale_span_exact(byte, 0) is .None
+    let reversed = Span.Unsigned { bits: 8u8, lo: 170u64, hi: 254u64 }
+    assert reflect_span(255, byte) is .Some(out) && out == reversed
+    assert reflect_span(256, byte) is .None
+    let neg = Span.Signed { bits: 8u8, lo: -64, hi: 63 }
+    let doubled = Span.Signed { bits: 8u8, lo: -128, hi: 126 }
+    assert scale_span_exact(neg, 2) is .Some(out) && out == doubled
+    assert scale_span_exact(neg, 3) is .None
+    assert reflect_span(-1, neg) is .Some(out) && out == neg
+    let left = Span.Signed { bits: 8u8, lo: -128, hi: -128 }
+    assert reflect_span(0, left) is .None
+}
+
+test "different widths and exact signed constants" {
+    let narrow = Span.Signed { bits: 8u8, lo: -100, hi: 0 }
+    let wide = Span.Signed { bits: 16u8, lo: 20, hi: 200 }
+    let cover = Span.Signed { bits: 16u8, lo: -100, hi: 200 }
+    assert join_span(narrow, wide) is .Some(out) && out == cover
+    let point = Span.Unsigned { bits: 64u8, lo: 9223372036854775808u64, hi: 9223372036854775808u64 }
+    assert join_span(narrow, point) is .None
+    assert span_point(point) is .None
+    assert span_point(wide) is .None
+    let last = Span.Unsigned { bits: 64u8, lo: 9223372036854775807u64, hi: 9223372036854775807u64 }
+    assert span_point(last) is .Some(n) && n == std.i64.MAX
+}

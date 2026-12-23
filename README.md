@@ -323,6 +323,18 @@ procedures proved total for all typed inputs. The endpoint claims
 specifically require a valid integer span. No ordering assumption is
 needed to execute the guard arithmetic without a primitive failure.
 
+[`Transfers.sound`](Tests/Kernel/Transfers.lean) adds four more definitions.
+It covers all 30 entry points under the [span invariant](Blood/Prove/Numeric/Contract.lean).
+If the inputs contain valid integer spans, execution produces a result
+and every integer span in the result is valid. The endpoint order matters
+for the high-product check in [positive scaling](Blood/Prove/Stamped/Scale.lean).
+The proof also characterizes [reflection](Blood/Prove/Stamped/Reflect.lean)
+by a constant, including the additional requirement that the constant fit
+an unsigned input's width. [Join](Blood/Prove/Stamped/Join.lean) preserves
+the wider width within a sign family and gives the least enclosing range.
+[Point extraction](Blood/Prove/Stamped/Point.lean) succeeds precisely on
+singletons representable as signed 64-bit constants.
+
 ## Checking compiler output
 
 The [bridge](bridge/README.md) exports checked graphs from a pinned Blood

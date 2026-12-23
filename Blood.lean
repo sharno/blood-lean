@@ -13,5 +13,4 @@ import Blood.Prove.Signed.Divide
 import Blood.Prove.Signed.Multiply
 import Blood.Prove.Witness.Offsets
 import Blood.Scalar.Batch
-import Blood.Prove.Numeric.Execute
-import Blood.Prove.Stamped.Shift
+import Blood.Prove.Numeric.Contract
