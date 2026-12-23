@@ -43,7 +43,7 @@ def Decl.resolve (d : Decl) : Nat → Nat → Option Interface
     | .view elem => return .view (← d.resolve fuel elem)
     | .slice elem => return .slice (← d.resolve fuel elem)
     | .array n elem => return .array n (← d.resolve fuel elem)
-    | .never | .mut _ | .named .. | .int .. => none
+    | .never | .mut _ | .named .. | .int .. | .closure .. => none
 
 /-- The public type of a local type index. -/
 def Decl.interface (d : Decl) (id : Nat) : Option Interface :=
@@ -149,7 +149,7 @@ private def wireOf : Op → Option Wire
       | .move | .copy => none
     return ⟨i, fields, reg, passing⟩
   | .read .. | .call .. | .fill .. | .make .. | .bind .. | .scopeEnd _ |
-    .pure .. | .intrinsic .. | .enter _ | .leave _ => none
+    .pure .. | .intrinsic .. | .enter _ | .leave _ | .closure .. | .invoke .. => none
 
 /-- Propose a plan from the raw caller. -/
 def Decl.forward (d : Decl) : Option Forward := do

@@ -25,6 +25,7 @@ func TestRejectIncompleteOutput(t *testing.T) {
 		"LEAN accepted ⟨[], 1⟩\nLEAN unknown ⟨[.unsupported], 0⟩",
 		"LEAN accepted ⟨[], 1⟩\nLINK unknown ⟨[.unsupported], 0⟩",
 		"LEAN accepted ⟨[], 1⟩\nREGION unknown ⟨[.unsupported], 0⟩",
+		"LEAN accepted ⟨[], 1⟩\nCALLBACK unknown ⟨[.unsupported], 0⟩",
 		"LEAN wrong ⟨[\"raw source\"], 1⟩\n",
 	} {
 		if data, err := render(transcript); err == nil || len(data) != 0 {
@@ -34,11 +35,13 @@ func TestRejectIncompleteOutput(t *testing.T) {
 }
 
 func TestSeparateEnvironments(t *testing.T) {
-	got, err := render("LEAN leaf ⟨[], 0⟩\nLINK outer ⟨4, [1], ⟨[], 0⟩⟩\nREGION scratch ⟨[], 4⟩\n")
+	got, err := render("LEAN leaf ⟨[], 0⟩\nLINK outer ⟨4, [1], ⟨[], 0⟩⟩\n" +
+		"REGION scratch ⟨[], 4⟩\nCALLBACK repeat ⟨⟨[], 4⟩, []⟩\n")
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, expected := range []string{"def outer : Decl", "List Body :=\n  [leaf]", "List Decl :=\n  [outer]", "List Body :=\n  [scratch]"} {
+	for _, expected := range []string{"def outer : Decl", "List Body :=\n  [leaf]", "List Decl :=\n  [outer]",
+		"List Body :=\n  [scratch]", "List Procedure :=\n  [repeat]"} {
 		if !strings.Contains(string(got), expected) {
 			t.Errorf("missing %q in\n%s", expected, got)
 		}

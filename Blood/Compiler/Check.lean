@@ -50,7 +50,7 @@ def Body.initialCell {α : Type} (b : Body) (labels : Place → α) (p : Place) 
   | some (.view _) | some (.slice _) => .loan (.held p)
   | some (.named ..) | some (.array ..) | some .text => .owner (labels p)
   | some .unit | some .bool | some (.int ..) => .bits
-  | none | some .never | some (.mut _) => .hole
+  | none | some .never | some (.mut _) | some (.closure ..) => .hole
 
 /-- Formals start full and all other slots start empty. -/
 def Body.start {α : Type} (b : Body) (labels : Place → α) : Store α :=

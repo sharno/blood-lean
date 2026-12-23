@@ -31,6 +31,12 @@ environment's definition count for the current ordinal. Direct calls
 carry the operation's summary from `oracle.summaries[op_sig_idx[oi]]`.
 The call fragment excludes type arguments and evidence arguments.
 
+`CALLBACK` records use another shared program. They carry the closure
+signature, the ordered capture sites, local invocations, and the table of
+literal bodies. The probe calls Blood's `check_closure_input_ordered` and
+checks each resulting graph. Both the original local ordinals and the
+remapping are kept so Lean can check their agreement.
+
 From the Lean repository root, use a local clone of
 [Blood](https://github.com/anomalyco/blood) containing revision
 `05c5a1ce22e43727360824d182130f9f1e2b1394`. The generator uses `git archive`
@@ -106,7 +112,8 @@ syntax. The [kernel checks](../Tests/LLVMText.lean) the printed form
 against the original definition bytes. Repeating this on
 [dev at e7dca729](https://github.com/anomalyco/blood/commit/e7dca729e184ff7cf081346f13fbd16dc12f0967)
 produced the same LLVM bytes, 50 standalone bodies, four scoped arena
-bodies and 21 linked declarations.
+bodies, 21 linked declarations and eight callback declarations with six
+inner graphs.
 
 ## Trust boundary
 

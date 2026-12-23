@@ -16,12 +16,13 @@ def slot (id : Nat) : Place := ⟨.local id, []⟩
 /-- Only the scalar types modelled by this checker have implicit bit copies. -/
 def Ty.bits : Ty → Bool
   | .unit | .bool | .int false 64 => true
-  | .int .. | .view _ | .mut _ | .slice _ | .array .. | .text | .named .. | .never => false
+  | .int .. | .view _ | .mut _ | .slice _ | .array .. | .text | .named .. | .never |
+    .closure .. => false
 
 /-- Owned values in this fragment require explicit transfers. -/
 def Ty.resource : Ty → Bool
   | .text | .named .. | .array .. => true
-  | .unit | .bool | .never | .int .. | .slice _ | .view _ | .mut _ => false
+  | .unit | .bool | .never | .int .. | .slice _ | .view _ | .mut _ | .closure .. => false
 
 /-- Restrict type nodes to the supported arities and direct references.
 A view's element must already have a concrete definition. -/
@@ -30,6 +31,9 @@ def Body.supports (b : Body) : Ty → Bool
   | .view elem => b.types[elem]?.any fun t => t.bits || t.resource
   | .array _ elem | .slice elem => b.types[elem]?.isSome
   | .named (_ :: _) false [] => true
+  | .closure params result forwards =>
+    !forwards && b.types[result]?.any Ty.bits &&
+      params.all fun (mode, i) => mode == .view && b.types[i]?.any Ty.bits
   | .int .. | .named .. | .mut _ => false
 
 /-- Resolve a direct field or a slice index. The index must be an unsigned
@@ -53,7 +57,7 @@ def Body.projectionOK (b : Body) (p : Projection) : Bool :=
     | .slice _ => match p.step with
       | .index _ => true
       | .field _ | .deref | .payload .. | .unionField _ => false
-    | .unit | .never | .bool | .int .. | .text | .array .. | .view _ | .mut _ => false) &&
+    | .unit | .never | .bool | .int .. | .text | .array .. | .view _ | .mut _ | .closure .. => false) &&
   b.types[p.child]?.isSome && b.project p.parent p.step == some p.child
 
 /-- Look up the base type before projecting any fields. -/
@@ -82,7 +86,8 @@ def Site.permits (s : Site) (ty : Ty) : Bool :=
   match s.how, s.release with
   | .value, .copy | .copy, .copy => ty.bits || (match ty with
     | .view _ => true
-    | .unit | .never | .bool | .int .. | .text | .array .. | .slice _ | .named .. | .mut _ => false)
+    | .unit | .never | .bool | .int .. | .text | .array .. | .slice _ | .named .. | .mut _ |
+      .closure .. => false)
   | .value, .take | .move, .take => !s.place.indexed
   | .view, .read | .value, .read => !s.place.indexed
   | .mut, _ | .move, _ | .copy, _ | .view, _ | .value, .dropAfter => false
@@ -100,7 +105,8 @@ def Body.scalarOK (b : Body) (out : Ty) (op : Scalar) (args : List Arg) : Bool :
     | .unit => n == 0
     | .bool => decide (n ≤ 1)
     | .int false 64 => decide (n < 2^64)
-    | .never | .int .. | .text | .named .. | .array .. | .slice _ | .view _ | .mut _ => false
+    | .never | .int .. | .text | .named .. | .array .. | .slice _ | .view _ | .mut _ |
+      .closure .. => false
   | .binary kind, [.temp a, .temp c] =>
     out == kind.output && b.typeOf (temp a) == some (.int false 64) &&
       b.typeOf (temp c) == some (.int false 64)
@@ -128,7 +134,7 @@ def Body.packOK (b : Body) (shape : Shape) (dst : Nat) (parts : List Nat) : Bool
   let views := parts.all fun i => match b.typeOf (temp i) with
     | some (.view _) => true
     | none | some .unit | some .never | some .bool | some (.int ..) | some .text |
-      some (.named ..) | some (.array ..) | some (.slice _) | some (.mut _) => false
+      some (.named ..) | some (.array ..) | some (.slice _) | some (.mut _) | some (.closure ..) => false
   match shape, b.typeOf (temp dst) with
   | .record id fields, some (.named ..) =>
     views && b.temps[dst]? == some id && parts.mapM (b.temps[·]?) == some fields
@@ -147,7 +153,7 @@ def Body.opOK (b : Body) : Op → Bool
   | .pure dst op args _ => (b.typeOf (temp dst)).any fun out => b.scalarOK out op args
   | .intrinsic dst kind args => (b.typeOf (temp dst)).any fun out => b.intrinsicOK out kind args
   | .enter _ | .leave _ => true
-  | .call .. | .bind .. => false
+  | .call .. | .bind .. | .closure .. | .invoke .. => false
 
 /-- Failure row zero is reserved for a successful result. -/
 def Body.errorType (b : Body) : Nat → Option Ty

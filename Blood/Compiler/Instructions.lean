@@ -24,7 +24,7 @@ def Op.action : Op → Option Action
   | .pure dst (.bits n) [] _ => some (.literal dst n)
   | .pure dst (.binary kind) [.temp x, .temp y] mode => some (.binary dst kind mode x y)
   | .scopeEnd _ => some .endScope
-  | .pure .. | .call .. | .bind .. | .make .. | .intrinsic .. | .enter _ | .leave _ => none
+  | .pure .. | .call .. | .bind .. | .closure .. | .invoke .. | .make .. | .intrinsic .. | .enter _ | .leave _ => none
 
 /-- The dynamic semantics uses the old register values for both addresses.
 A failing bounds check or arithmetic operation cannot commit a write. -/
@@ -63,7 +63,7 @@ def Body.scalarOp (b : Body) : Op → Bool
   | .read _ site => (b.typeOf site.place).any Ty.bits
   | .fill dst _ => (b.typeOf dst).any Ty.bits
   | .pure .. | .scopeEnd _ => true
-  | .call .. | .bind .. | .make .. | .intrinsic .. | .enter _ | .leave _ => false
+  | .call .. | .bind .. | .closure .. | .invoke .. | .make .. | .intrinsic .. | .enter _ | .leave _ => false
 
 /-- Closed fragment for concrete execution. All used payloads and the
 normal result are scalars. Aggregates may supply scalar fields or elements. -/
@@ -103,7 +103,7 @@ theorem decode_action (typed : b.opOK op = true) (scalar : b.scalarOp op = true)
       obtain ⟨⟨rfl, x⟩, y⟩ := checked
       exact ⟨_, rfl, .binary x y dest⟩
     all_goals contradiction
-  | call | make | intrinsic | bind | enter | leave => contradiction
+  | call | make | intrinsic | bind | enter | leave | closure | invoke => contradiction
 
 /-- A normal step preserves the entire payload typing invariant, even
 for aliases of a destination through other index registers. -/

@@ -39,7 +39,7 @@ def decode : Op → Option Action
   | .read dst ⟨⟨r, []⟩, _, .take⟩ => some (.move r (.temp dst))
   | .fill ⟨r, []⟩ src => some (.move (.temp src) r)
   | .scopeEnd ids => some (.clear ids)
-  | .call .. | .bind .. | .make .. | .intrinsic .. | .pure .. | .read .. | .fill .. => none
+  | .call .. | .bind .. | .closure .. | .invoke .. | .make .. | .intrinsic .. | .pure .. | .read .. | .fill .. => none
 
 variable {α : Type} [DecidableEq α]
 

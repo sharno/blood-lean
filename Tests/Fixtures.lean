@@ -629,6 +629,98 @@ def viaArray : Decl :=
     .held 0 [.field 1]]⟩]]⟩⟩], .ret 1⟩], [[⟨0, []⟩]], [[]], [[⟨[.element], .view,
     [.storage 0 []]⟩]], []⟩⟩
 
+/-- Callback declaration for callOnce. -/
+def callOnce : Procedure :=
+  ⟨⟨16, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], ⟨[.unit, .int false 64,
+    .closure [(.view, 1)] 1 false], [], [.view, .view], [1, 2], [1, 1], 1, 0,
+    [⟨[.read 0 ⟨⟨.local 0, []⟩, .value, .copy⟩, .invoke 1 1 [.temp 0] [.view]], .ret 1⟩], [[⟨0,
+    []⟩], []], [[], []], [[]], []⟩⟩, []⟩
+
+/-- Callback declaration for callTwice. -/
+def callTwice : Procedure :=
+  ⟨⟨17, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], ⟨[.unit, .int false 64,
+    .closure [(.view, 1)] 1 false], [], [.view, .view], [1, 2], [1, 1, 1], 1, 0,
+    [⟨[.read 0 ⟨⟨.local 0, []⟩, .value, .copy⟩, .invoke 1 1 [.temp 0] [.view],
+    .invoke 2 1 [.temp 1] [.view]], .ret 2⟩], [[⟨0, []⟩], []], [[], []], [[]], []⟩⟩, []⟩
+
+/-- Callback declaration for applyCaptured. -/
+def applyCaptured : Procedure :=
+  ⟨⟨18, [16, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17], ⟨[.unit, .int false 64,
+    .closure [(.view, 1)] 1 false], [], [.view, .view], [1, 1, 1], [2, 1, 1, 2], 1, 0,
+    [⟨[.read 1 ⟨⟨.local 1, []⟩, .value, .copy⟩, .closure 0 0 [⟨⟨.local 0, []⟩, .view, .read⟩],
+    .call 2 ⟨0, [.temp 1, .temp 0], [.view, .view], ⟨[[⟨0, []⟩], []], [[], []], [[]]⟩⟩],
+    .ret 2⟩], [[⟨0, []⟩], [⟨1, []⟩]], [[], []], [[]], []⟩⟩, [⟨[0], [2], [.view], [0, 2, 1],
+    ⟨[.unit, .int false 64, .closure [(.view, 1)] 1 false], [], [.view, .view], [1, 1, 1], [1, 1,
+    1], 1, 0, [⟨[.read 0 ⟨⟨.local 0, []⟩, .value, .copy⟩, .read 1 ⟨⟨.local 1, []⟩, .value,
+    .copy⟩, .pure 2 (.binary .add) [.temp 0, .temp 1] .checked], .ret 2⟩], [[⟨0, []⟩], [⟨1,
+    []⟩]], [[], []], [[]], []⟩⟩]⟩
+
+/-- Callback declaration for applyPlain. -/
+def applyPlain : Procedure :=
+  ⟨⟨19, [16, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 18], ⟨[.unit,
+    .int false 64, .closure [(.view, 1)] 1 false], [], [.view], [1, 1], [2, 1, 1, 2], 1, 0,
+    [⟨[.read 1 ⟨⟨.local 0, []⟩, .value, .copy⟩, .closure 0 0 [], .call 2 ⟨0, [.temp 1, .temp 0],
+    [.view, .view], ⟨[[⟨0, []⟩], []], [[], []], [[]]⟩⟩], .ret 2⟩], [[⟨0, []⟩]], [[]], [[]], []⟩⟩,
+    [⟨[], [1], [], [1, 0], ⟨[.unit, .int false 64, .closure [(.view, 1)] 1 false], [], [.view],
+    [1, 1], [1, 1, 1], 1, 0, [⟨[.pure 0 (.bits 1) [] .checked, .read 1 ⟨⟨.local 0, []⟩, .value,
+    .copy⟩, .pure 2 (.binary .add) [.temp 0, .temp 1] .checked], .ret 2⟩], [[⟨0, []⟩]], [[]],
+    [[]], []⟩⟩]⟩
+
+/-- Callback declaration for applyPair. -/
+def applyPair : Procedure :=
+  ⟨⟨20, [16, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 18, 19], ⟨[.unit,
+    .int false 64, .closure [(.view, 1)] 1 false], [], [.view, .view, .view], [1, 1, 1, 1], [2,
+    1, 1, 2], 1, 0, [⟨[.read 1 ⟨⟨.local 2, []⟩, .value, .copy⟩, .closure 0 0 [⟨⟨.local 1, []⟩,
+    .view, .read⟩, ⟨⟨.local 0, []⟩, .view, .read⟩], .call 2 ⟨0, [.temp 1, .temp 0], [.view,
+    .view], ⟨[[⟨0, []⟩], []], [[], []], [[]]⟩⟩], .ret 2⟩], [[⟨0, []⟩], [⟨1, []⟩], [⟨2, []⟩]],
+    [[], [], []], [[]], []⟩⟩, [⟨[1, 0], [3], [.view, .view], [1, 0, 3, 2], ⟨[.unit,
+    .int false 64, .closure [(.view, 1)] 1 false], [], [.view, .view, .view], [1, 1, 1, 1], [1,
+    1, 1, 1, 1], 1, 0, [⟨[.read 0 ⟨⟨.local 0, []⟩, .value, .copy⟩, .read 1 ⟨⟨.local 1, []⟩,
+    .value, .copy⟩, .pure 2 (.binary .sub) [.temp 0, .temp 1] .checked, .read 3 ⟨⟨.local 2, []⟩,
+    .value, .copy⟩, .pure 4 (.binary .add) [.temp 2, .temp 3] .checked], .ret 4⟩], [[⟨0, []⟩],
+    [⟨1, []⟩], [⟨2, []⟩]], [[], [], []], [[]], []⟩⟩]⟩
+
+/-- Callback declaration for applyChoice. -/
+def applyChoice : Procedure :=
+  ⟨⟨21, [16, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 18, 19, 20], ⟨[.unit,
+    .int false 64, .bool, .closure [(.view, 1)] 1 false], [], [.view, .view, .view], [1, 1, 2,
+    1], [3, 1, 1, 3], 1, 0, [⟨[.read 1 ⟨⟨.local 1, []⟩, .value, .copy⟩, .closure 0 0 [⟨⟨.local 2,
+    []⟩, .view, .read⟩, ⟨⟨.local 0, []⟩, .view, .read⟩], .call 2 ⟨0, [.temp 1, .temp 0], [.view,
+    .view], ⟨[[⟨0, []⟩], []], [[], []], [[]]⟩⟩], .ret 2⟩], [[⟨0, []⟩], [⟨1, []⟩], [⟨2, []⟩]],
+    [[], [], []], [[]], []⟩⟩, [⟨[2, 0], [3], [.view, .view], [2, 0, 3, 1], ⟨[.unit,
+    .int false 64, .bool, .closure [(.view, 1)] 1 false], [], [.view, .view, .view], [2, 1, 1,
+    1], [2, 1, 1, 1, 1], 1, 0, [⟨[.read 0 ⟨⟨.local 0, []⟩, .value, .copy⟩], .branch 0 2 3⟩,
+    ⟨[.read 3 ⟨⟨.local 1, []⟩, .value, .copy⟩, .fill ⟨.temp 4, []⟩ 3], .jump 4⟩,
+    ⟨[.read 1 ⟨⟨.local 2, []⟩, .value, .copy⟩, .fill ⟨.temp 4, []⟩ 1], .jump 4⟩, ⟨[], .jump 1⟩,
+    ⟨[.read 2 ⟨⟨.temp 4, []⟩, .move, .take⟩], .ret 2⟩], [[⟨0, []⟩], [⟨1, []⟩], [⟨2, []⟩]], [[],
+    [], []], [[]], []⟩⟩]⟩
+
+/-- Callback declaration for repeatCapture. -/
+def repeatCapture : Procedure :=
+  ⟨⟨22, [17, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19, 20, 21], ⟨[.unit,
+    .int false 64, .closure [(.view, 1)] 1 false], [], [.view, .view], [1, 1, 1], [2, 1, 1, 2],
+    1, 0, [⟨[.read 1 ⟨⟨.local 1, []⟩, .value, .copy⟩, .closure 0 0 [⟨⟨.local 0, []⟩, .view,
+    .read⟩], .call 2 ⟨0, [.temp 1, .temp 0], [.view, .view], ⟨[[⟨0, []⟩], []], [[], []], [[]]⟩⟩],
+    .ret 2⟩], [[⟨0, []⟩], [⟨1, []⟩]], [[], []], [[]], []⟩⟩, [⟨[0], [2], [.view], [0, 2, 1],
+    ⟨[.unit, .int false 64, .closure [(.view, 1)] 1 false], [], [.view, .view], [1, 1, 1], [1, 1,
+    1], 1, 0, [⟨[.read 0 ⟨⟨.local 1, []⟩, .value, .copy⟩, .read 1 ⟨⟨.local 0, []⟩, .value,
+    .copy⟩, .pure 2 (.binary .mul) [.temp 0, .temp 1] .checked], .ret 2⟩], [[⟨0, []⟩], [⟨1,
+    []⟩]], [[], []], [[]], []⟩⟩]⟩
+
+/-- Callback declaration for repeatPair. -/
+def repeatPair : Procedure :=
+  ⟨⟨23, [17, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19, 20, 21, 22],
+    ⟨[.unit, .int false 64, .closure [(.view, 1)] 1 false], [], [.view, .view, .view], [1, 1, 1,
+    1], [2, 1, 1, 2], 1, 0, [⟨[.read 1 ⟨⟨.local 2, []⟩, .value, .copy⟩, .closure 0 0 [⟨⟨.local 0,
+    []⟩, .view, .read⟩, ⟨⟨.local 1, []⟩, .view, .read⟩], .call 2 ⟨0, [.temp 1, .temp 0], [.view,
+    .view], ⟨[[⟨0, []⟩], []], [[], []], [[]]⟩⟩], .ret 2⟩], [[⟨0, []⟩], [⟨1, []⟩], [⟨2, []⟩]],
+    [[], [], []], [[]], []⟩⟩, [⟨[0, 1], [3], [.view, .view], [0, 1, 3, 2], ⟨[.unit,
+    .int false 64, .closure [(.view, 1)] 1 false], [], [.view, .view, .view], [1, 1, 1, 1], [1,
+    1, 1, 1, 1], 1, 0, [⟨[.read 0 ⟨⟨.local 0, []⟩, .value, .copy⟩, .read 1 ⟨⟨.local 2, []⟩,
+    .value, .copy⟩, .pure 2 (.binary .mul) [.temp 0, .temp 1] .checked, .read 3 ⟨⟨.local 1, []⟩,
+    .value, .copy⟩, .pure 4 (.binary .add) [.temp 2, .temp 3] .checked], .ret 4⟩], [[⟨0, []⟩],
+    [⟨1, []⟩], [⟨2, []⟩]], [[], [], []], [[]], []⟩⟩]⟩
+
 /-- Standalone checked bodies. -/
 def bodies : List Body :=
   [pick, choose, score, write, identity, swap,
@@ -651,5 +743,10 @@ def linked : List Decl :=
    leafHeld, relayHeld, leafChoice, relayChoice, readField, readVia,
    writeField, writeVia, writeNested, increment, incrementVia, pairViews,
    reversedViews, arrayViews, viaArray]
+
+/-- Linked callers and callbacks with their literal graphs. -/
+def callbacks : List Procedure :=
+  [callOnce, callTwice, applyCaptured, applyPlain, applyPair, applyChoice,
+   repeatCapture, repeatPair]
 
 end Blood.Compiler.Fixtures

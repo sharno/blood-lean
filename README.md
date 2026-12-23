@@ -390,6 +390,25 @@ element values, allocation failure and arithmetic traps. [Tests](Tests/Region.le
 check four exported functions, a cyclic graph and deliberately crossed,
 unbalanced and stale provider uses.
 
+## Synchronous callbacks
+
+[Callback](Blood/Compiler/Callback/Link.lean) connects a closure literal
+to a call through a dependency slot and to the body that invokes it.
+`linked` reconstructs the instructions in both outer graphs. The driver
+can invoke its callback any positive number of times, each time passing
+the previous result. Every use is a synchronous call. Neither outer
+graph can store the closure or return it.
+
+[The frame proof](Blood/Compiler/Callback/Env.lean) shows that each
+capture receives the exact value from the corresponding enclosing local,
+including when the compiler permutes captures with identical types.
+`Verified.sound` in [Safety](Blood/Compiler/Callback/Safety.lean) proves
+progress and preservation for every finite execution. The literal uses
+the scalar machine, including branches, checked arithmetic and traps.
+The current calling convention passes shared scalars to a non-failing
+`|u64| -> u64` callback. [Tests](Tests/Callback.lean) exercise six clients
+and two drivers, including overflow during the second invocation.
+
 ## Scope
 
 The standalone models use Lean terms. The original summary checker validates

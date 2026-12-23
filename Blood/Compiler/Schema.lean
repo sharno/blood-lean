@@ -4,6 +4,16 @@ A projection includes the field types the checker interned for the body.
 The verifier must check references before treating them as typed IDs. -/
 namespace Blood.Compiler
 
+/-- Argument convention. -/
+inductive Binder where
+  /-- Borrow for reading. -/
+  | view
+  /-- Borrow for writing. -/
+  | mut
+  /-- Transfer the argument. -/
+  | move
+deriving DecidableEq
+
 /-- Nodes in the per-function type table. -/
 inductive Ty where
   /-- The unique empty value. -/
@@ -26,6 +36,8 @@ inductive Ty where
   | view (elem : Nat)
   /-- An exclusive borrow. -/
   | mut (elem : Nat)
+  /-- Callback signature, with parameter conventions and failure forwarding. -/
+  | closure (params : List (Binder × Nat)) (result : Nat) (forwards : Bool)
 deriving DecidableEq
 
 /-- Scope of a place in a single function. -/
@@ -72,16 +84,6 @@ structure Place where
   root : Root
   /-- Outermost step first. -/
   steps : List (Step Nat)
-deriving DecidableEq
-
-/-- Argument convention. -/
-inductive Binder where
-  /-- Borrow for reading. -/
-  | view
-  /-- Borrow for writing. -/
-  | mut
-  /-- Transfer the argument. -/
-  | move
 deriving DecidableEq
 
 /-- The source-level form of an access. -/
@@ -264,6 +266,10 @@ deriving DecidableEq
 
 /-- An operation in the checked CFG. -/
 inductive Op where
+  /-- Construct a closure at its literal index, with ordered capture operands. -/
+  | closure (dst literal : Nat) (captures : List Site)
+  /-- Invoke a closure-valued local. -/
+  | invoke (dst localId : Nat) (args : List Arg) (modes : List Binder)
   /-- Read into a temporary using a resolved release. -/
   | read (dst : Nat) (site : Site)
   /-- Apply the resolved callee. -/
@@ -347,6 +353,28 @@ structure Decl where
   slots : List Nat
   /-- The original graph and facts. -/
   body : Body
+deriving DecidableEq
+
+/-- One literal in the outer graph's closure table. -/
+structure Literal where
+  /-- Enclosing locals captured by the literal. -/
+  captures : List Nat
+  /-- Parameter numbers before the inner graph is renumbered. -/
+  params : List Nat
+  /-- Borrow or transfer for each capture. -/
+  modes : List Binder
+  /-- Inner local index to original local number. -/
+  order : List Nat
+  /-- Checked graph with captures preceding explicit parameters. -/
+  body : Body
+deriving DecidableEq
+
+/-- A linked declaration and its table of one-level closure literals. -/
+structure Procedure where
+  /-- Enclosing declaration. -/
+  outer : Decl
+  /-- Literals indexed by the enclosing instructions. -/
+  literals : List Literal
 deriving DecidableEq
 
 end Blood.Compiler

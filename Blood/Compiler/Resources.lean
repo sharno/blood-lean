@@ -181,7 +181,7 @@ theorem execute_conserves {op : Op} (ok : execute op s = some out) : Conserves s
   | intrinsic =>
     obtain ⟨_, made, put⟩ := Option.bind_eq_some_iff.mp ok
     exact put_free (primitive_free made) put
-  | call | bind | enter | leave => contradiction
+  | call | bind | enter | leave | closure | invoke => contradiction
 
 /-- Conservation also holds at every intra-block prefix. -/
 theorem sequence_conserves {ops : List Op} (ok : sequence ops s = some out) : Conserves s out := by

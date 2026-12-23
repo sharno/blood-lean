@@ -170,7 +170,7 @@ def transfer (op : Op) (s : Store α) : Option (Store α) :=
     if Store.compute s scalar args then Store.put (temp dst) .bits s else none
   | .intrinsic dst kind args =>
     (Store.primitive s kind args).bind fun v => Store.put (temp dst) v s
-  | .call .. | .bind .. | .enter _ | .leave _ => none
+  | .call .. | .bind .. | .closure .. | .invoke .. | .enter _ | .leave _ => none
 
 /-- Index registers are implicit operands in the projected places. -/
 def Op.indices (op : Op) : List Nat :=

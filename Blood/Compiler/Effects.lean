@@ -36,6 +36,8 @@ temporaries do not repeat their effects at the point of consumption. -/
 def Op.touches : Op → List Touch
   | .read _ site => site.touches
   | .call _ invocation => invocation.args.flatMap argTouches
+  | .closure _ _ captures => captures.flatMap Site.touches
+  | .invoke _ _ args _ => args.flatMap argTouches
   | .bind dst site => ⟨.change, ⟨.local dst, []⟩⟩ :: site.touches
   | .fill place _ => [⟨.change, place⟩]
   | .pure _ _ args _ | .intrinsic _ _ args => args.flatMap argTouches

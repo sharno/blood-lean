@@ -134,14 +134,15 @@ priv fn lean_op(c: CheckedBody, env: blood.Sigs, id: blood.cfg.OpId) -> str {
             ".pure ${blood.Ordinal.index(dst)} $kind ${lean_list([lean_arg(c, a) for a in args])} $mode"
         }
         .Call { dst, callee, args, type_args, evidence, conventions } => {
-            let .Slot { slot } = callee else { return ".unsupported" }
             if type_args.len() != 0 || evidence.len() != 0 { return ".unsupported" }
+            let inputs = lean_list([lean_arg(c, a) for a in args])
+            let modes = lean_list([lean_binder(b) for b in conventions])
+            if callee is .Local { local } { return ".invoke ${blood.Ordinal.index(dst)} $local $inputs $modes" }
+            let .Slot { slot } = callee else { return ".unsupported" }
             if oi >= c.oracle.op_sig_idx.len() { return ".unsupported" }
             let index = c.oracle.op_sig_idx[oi].to_u64()
             if index >= c.oracle.summaries.len() { return ".unsupported" }
             let sig = c.oracle.summaries[index]
-            let modes = lean_list([lean_binder(b) for b in conventions])
-            let inputs = lean_list([lean_arg(c, a) for a in args])
             ".call ${blood.Ordinal.index(dst)} ⟨$slot, $inputs, $modes, ⟨${lean_summary(sig)}⟩⟩"
         }
         .Enter { arena } => ".enter ${blood.Ordinal.index(arena)}"
@@ -155,7 +156,8 @@ priv fn lean_op(c: CheckedBody, env: blood.Sigs, id: blood.cfg.OpId) -> str {
                 else { ".unsupported" }
             ".intrinsic ${blood.Ordinal.index(dst)} $kind ${lean_list([lean_arg(c, a) for a in args])}"
         }
-        .Closure { .. } | .Assert { .. } | .SpliceMut { .. } => ".unsupported"
+        .Closure { dst, closure, captures } => ".closure ${blood.Ordinal.index(dst)} ${blood.Ordinal.index(closure)} ${lean_list([lean_use(c, a) for a in captures])}"
+        .Assert { .. } | .SpliceMut { .. } => ".unsupported"
     }
 }
 
@@ -214,8 +216,12 @@ priv fn lean_type(t: blood.TyNode) -> str {
         .View { elem } => ".view ${blood.Ordinal.index(elem)}"
         .Mut { elem } => ".mut ${blood.Ordinal.index(elem)}"
         .Array { len, elem } => ".array $len ${blood.Ordinal.index(elem)}"
+        .Closure { params, ret, forwards_fails } => {
+            let formals = lean_list(["(${lean_binder(p.binder)}, ${blood.Ordinal.index(p.ty)})" for p in params])
+            ".closure $formals ${blood.Ordinal.index(ret)} $forwards_fails"
+        }
         .Float { .. } | .Param { .. } | .Tuple { .. } | .Simd { .. } |
-        .Buf { .. } | .Fn { .. } | .Closure { .. } | .Variant { .. } | .Infer { .. } => ".unsupported"
+        .Buf { .. } | .Fn { .. } | .Variant { .. } | .Infer { .. } => ".unsupported"
     }
 }
 
@@ -362,6 +368,40 @@ test "export checked graphs to Lean" {
                 let slots = lean_list(["$i" for i in p.env.slot])
                 std.sys.Stdio.eprintln("LINK $name ⟨${p.env.defs.len()}, $slots, ${lean_graph(c, p.env)}⟩")
             } else { std.sys.Stdio.eprintln("Rejected $name ${p.verdict}") }
+        }
+    }
+
+    // The callbacks and their clients share a definition order. Keep both
+    // the enclosing local numbers and the order used to check the literal.
+    let callbacks = [
+        ("callOnce", "fn callOnce(y: u64, f: |u64| -> u64) -> u64 { f(y) }"),
+        ("callTwice", "fn callTwice(y: u64, f: |u64| -> u64) -> u64 { f(f(y)) }"),
+        ("applyCaptured", "fn applyCaptured(x: u64, y: u64) -> u64 { callOnce(y, |v: u64| -> u64 { x + v }) }"),
+        ("applyPlain", "fn applyPlain(y: u64) -> u64 { callOnce(y, |v: u64| -> u64 { 1u64 + v }) }"),
+        ("applyPair", "fn applyPair(x: u64, z: u64, y: u64) -> u64 { callOnce(y, |v: u64| -> u64 { (z - x) + v }) }"),
+        ("applyChoice", "fn applyChoice(x: u64, y: u64, flag: bool) -> u64 { callOnce(y, |v: u64| -> u64 { if flag { v } else { x } }) }"),
+        ("repeatCapture", "fn repeatCapture(x: u64, y: u64) -> u64 { callTwice(y, |v: u64| -> u64 { v * x }) }"),
+        ("repeatPair", "fn repeatPair(a: u64, b: u64, y: u64) -> u64 { callTwice(y, |v: u64| -> u64 { (a * v) + b }) }"),
+    ]
+    let callback_src = std.text.join([src.clone() for (_, src) in callbacks], "\n")
+    let program = "$pre$callback_src"
+    for (name, _) in callbacks {
+        let p = compile_probe_closed(program, ".$name")?
+        assert p.verdict == "accepted"
+        let c = check_body_full(p.cfg.clone(), p.env, p.callees, .None)?
+        let slots = lean_list(["$i" for i in p.env.slot])
+        let literals: Vec<str> = []
+        for cl in c.cfg.closures.rows {
+            let (inner, order) = check_closure_input_ordered(c.cfg, cl)?
+            let lit = check_body_full(move inner, p.env, p.callees, .None)?
+            let captures = lean_list(["${blood.Ordinal.index(i)}" for i in cl.captures])
+            let args = lean_list(["${blood.Ordinal.index(i)}" for i in cl.params])
+            let modes = lean_list([lean_binder(b) for b in cl.capture_modes])
+            let mapping = lean_list(["${blood.Ordinal.index(i)}" for i in order])
+            literals.push("⟨$captures, $args, $modes, $mapping, ${lean_graph(lit, p.env)}⟩")
+        }
+        provide { std.sys.SystemStdio } {
+            std.sys.Stdio.eprintln("CALLBACK $name ⟨⟨${p.env.defs.len()}, $slots, ${lean_graph(c, p.env)}⟩, ${lean_list(literals)}⟩")
         }
     }
 }
