@@ -1,3 +1,4 @@
+import Blood.Surface.Calls
 import Blood.Prove.Numeric.Dispatch
 
 /-! Bidirectional elaboration for numeric functions. Expected types guide
@@ -148,11 +149,14 @@ def infer (lib : Library) : Nat → Infer
   | n+1 => step (infer lib n) lib
 
 /-- Resolve the function and check the entire body at its result type. -/
-def elaborate (lib : Library) (decl : Surface.Function) : Option Procedure := do
+def elaborateAt (fuel : Nat) (lib : Library) (decl : Surface.Function) : Option Procedure := do
   let h ← header decl
   guard (!lib.any (·.header.name == h.name))
-  let body ← check (infer lib 64) h.params .tail h.result decl.body
+  let body ← check (infer lib fuel) h.params .tail h.result decl.body
   return ⟨h, body⟩
+
+/-- The standard expression depth limit of the numeric reader. -/
+def elaborate := elaborateAt 64
 
 /-- Parse and link a declaration, returning its independently typed code
 only when the user-supplied signature agrees exactly. -/
@@ -184,4 +188,173 @@ theorem link_eq {lib : Library} {h : Header} {text : String} {body : h.Body}
 /-- A closed group of definitions in dependency order. -/
 def build (sources : List String) : Option Library := sources.foldlM link []
 
+/-! Locality of name resolution. Each recursive call only needs the
+callee lookups made by that subtree. The actual elaborator continues
+to receive the whole library. -/
+section Locality
+variable {l r : Library} {f g : Infer}
+
+/-- An agreement about direct calls, including failure of lookup. -/
+def Agree (l r : Library) (names : List String) : Prop :=
+  ∀ n ∈ names, l.find? (·.header.name == n) = r.find? (·.header.name == n)
+
+theorem agree_append {xs ys : List String} :
+    Agree l r (xs ++ ys) ↔ Agree l r xs ∧ Agree l r ys := by
+  simp only [Agree, List.forall_mem_append]
+
+theorem agree_cons {n : String} {xs : List String} :
+    Agree l r (n :: xs) ↔
+      l.find? (·.header.name == n) = r.find? (·.header.name == n) ∧ Agree l r xs := by
+  simp only [Agree, List.forall_mem_cons]
+
+private def Respects (l r : Library) (f g : Infer) : Prop :=
+  ∀ e : Expr, Agree l r e.calls → ∀ env pos k, f env pos k e = g env pos k e
+
+private theorem arguments_eq (rec : Respects l r f g) (env params : Context) (args : Args)
+    (h : Agree l r args.calls) : arguments f env params args = arguments g env params args := by
+  induction params generalizing args with
+  | nil => cases args <;> rfl
+  | cons decl more ih =>
+    rcases decl with ⟨name, k⟩
+    cases args with
+    | nil => rfl
+    | cons e tail =>
+      rw [Args.calls, agree_append] at h
+      simp only [arguments, check, rec e h.1, ih tail h.2]
+
+private theorem cases_eq (rec : Respects l r f g) (env : Context) (pos : Position) (k : Kind)
+    (arms : Arms) (h : Agree l r arms.calls) : cases f env pos k arms = cases g env pos k arms := by
+  induction arms using cases.induct with
+  | case1 => rfl
+  | case2 key body tail ih =>
+    rw [Arms.calls, agree_append] at h
+    simp only [cases, check, rec body h.1, ih h.2]
+
+private theorem record_eq (rec : Respects l r f g) (env : Context) (head : Expr) (fields : Fields)
+    (h : Agree l r (head.calls ++ fields.calls)) :
+    record f env head fields = record g env head fields := by
+  fun_cases record f env head fields with
+  | case1 x y =>
+    simp only [Fields.calls, agree_append] at h
+    simp only [record, check, rec x h.2.1, rec y h.2.2.1]
+  | case2 => simp_all only [record]
+
+private theorem call_eq (rec : Respects l r f g) (env : Context) (head : Expr) (args : Args)
+    (h : Agree l r (Expr.call head args).calls) :
+    call f l env head args = call g r env head args := by
+  fun_cases call f l env head args with
+  | case1 name args =>
+    simp only [Expr.calls, agree_cons] at h
+    simp only [call, invoke, h.1, arguments_eq rec env _ args h.2]
+  | case2 type value =>
+    simp only [Expr.calls, Args.calls, agree_append] at h
+    simp only [call, check, rec value h.2.1]
+  | case3 recv method =>
+    simp only [Expr.calls, agree_append] at h
+    simp only [call, rec recv h.1]
+  | case4 recv method value _ =>
+    simp only [Expr.calls, Args.calls, agree_append] at h
+    simp only [call, rec recv h.1, rec value h.2.1]
+  | case5 => simp_all only [call]
+
+private theorem step_eq (rec : Respects l r f g) : Respects l r (step f l) (step g r) := by
+  intro e h env pos k
+  fun_cases step f l env pos k e with
+  | case1 | case2 | case3 | case4 | case5 | case6 | case7 | case15 | case17 | case21 | case22 =>
+    simp_all only [step]
+  | case8 pos recv name =>
+    rw [Expr.calls] at h
+    simp only [step, rec recv h]
+  | case9 pos op x =>
+    rw [Expr.calls] at h
+    simp only [step, rec x h]
+  | case10 pos op a b | case11 pos a b =>
+    rw [Expr.calls, agree_append] at h
+    simp only [step, rec a h.1, rec b h.2]
+  | case12 pos head fields =>
+    rw [Expr.calls] at h
+    exact record_eq rec env head fields h
+  | case13 pos x y z =>
+    simp only [Expr.calls, agree_append] at h
+    simp only [step, conditional, check, rec x h.1.1, rec y h.1.2, rec z h.2]
+  | case14 x y z =>
+    simp only [Expr.calls, agree_append] at h
+    simp only [step, check, rec x h.1.1, rec y h.1.2, rec z h.2]
+  | case16 name x y z =>
+    simp only [Expr.calls, agree_append] at h
+    simp only [step, letSome, check, rec x h.1.1, rec y h.1.2, rec z h.2]
+  | case18 pos name type x y =>
+    rw [Expr.calls, agree_append] at h
+    simp only [step, letValue, check, rec x h.1, rec y h.2]
+  | case19 pos fn args => exact call_eq rec env fn args h
+  | case20 pos subject choices =>
+    rw [Expr.calls, agree_append] at h
+    simp only [step, rec subject h.1, cases_eq rec env pos _ choices h.2]
+
+/-- Adding unrelated definitions cannot change an expression's typed
+code, even if expressions in one of its nested branches are rejected. -/
+theorem infer_eq (fuel : Nat) (e : Expr) (same : Agree l r e.calls)
+    (env : Context) (pos : Position) (k : Option Kind) :
+    infer l fuel env pos k e = infer r fuel env pos k e := by
+  induction fuel generalizing e env pos k with
+  | zero => rfl
+  | succ n ih => exact step_eq ih e same env pos k
+
+/-- Everything the linker needs to know about the surrounding library.
+A failed lookup in a branch is significant even if that branch is never run. -/
+def imports (lib : Library) (decl : Surface.Function) :=
+  ((header decl).map fun h => lib.any (·.header.name == h.name),
+   decl.body.calls.map fun name => lib.find? (·.header.name == name))
+
+private theorem check_eq (n : Nat) {e : Expr} (same : Agree l r e.calls)
+    (env : Context) (pos : Position) (k : Kind) :
+    check (infer l n) env pos k e = check (infer r n) env pos k e := by
+  unfold check
+  rw [infer_eq n e same]
+
+theorem elaborate_eq (fuel : Nat) {decl : Surface.Function} (same : imports l decl = imports r decl) :
+    elaborateAt fuel l decl = elaborateAt fuel r decl := by
+  unfold imports at same
+  obtain ⟨fresh, calls⟩ := Prod.mk.inj same
+  have agree : Agree l r decl.body.calls := List.map_inj_left.mp calls
+  unfold elaborateAt
+  cases h : header decl with
+  | none => rfl
+  | some hd =>
+    rw [h, Option.map_some, Option.map_some] at fresh
+    simp only [Option.bind_eq_bind, Option.bind_some, Option.some.inj fresh,
+      check_eq fuel agree]
+
+/-- Relinking preserves both success and failure on an optional parsed tree. -/
+theorem compile_eq (fuel : Nat) {tree : Option Surface.Function}
+    (same : tree.map (imports l) = tree.map (imports r)) :
+    tree.bind (elaborateAt fuel l) = tree.bind (elaborateAt fuel r) := by
+  cases tree with
+  | none => rfl
+  | some decl => exact elaborate_eq fuel (decl := decl) (Option.some.inj same)
+
+/-- A verified definition can be reused after another prefix if exactly
+the same helpers are available under its direct call names. -/
+theorem relink {lib other : Library} {text : String} {p : Procedure}
+    (ok : link lib text = some (p :: lib))
+    {tree : Option Surface.Function} (parsed : Surface.parse text = tree)
+    (same : tree.map (imports other) = tree.map (imports lib)) :
+    link other text = some (p :: other) := by
+  have shape (env : Library) :
+      link env text = (tree.bind (elaborate env)).map (· :: env) := by
+    unfold link
+    rw [parsed]
+    cases tree with
+    | none => rfl
+    | some t =>
+      simp only [Option.bind_eq_bind, Option.bind_some]
+      cases elaborate env t <;> rfl
+  rw [shape] at ok
+  obtain ⟨q, eq, sameList⟩ := Option.map_eq_some_iff.mp ok
+  cases sameList
+  rw [shape, show tree.bind (elaborate other) = tree.bind (elaborate lib)
+    from compile_eq 64 same, eq]
+  rfl
+
+end Locality
 end Blood.Prove.Numeric

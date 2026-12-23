@@ -1,0 +1,73 @@
+import Tests.Kernel.Shift
+import Tests.Kernel.Intervals
+import Tests.Kernel.Checked
+import Tests.Numeric
+
+namespace Blood.Prove.Numeric.Kernel
+open Blood.Surface.Tests Signed Unsigned Widths
+
+private theorem next {current final : Library} {p : Procedure} {text : String}
+    {tail : List String}
+    (installed : link current text = some (p :: current))
+    (more : tail.foldlM link (p :: current) = some final) :
+    (text :: tail).foldlM link current = some final := by
+  rw [List.foldlM_cons, installed]
+  exact more
+
+-- Resolve each source position and compare the relevant bindings in
+-- the two libraries. All steps invoke the same checked relinking lemma.
+local macro "reuse " fact:ident : tactic =>
+  `(tactic| refine next (relink $fact (read_range _ _ (by decide)) rfl) ?_)
+
+set_option maxRecDepth 65536
+set_option maxHeartbeats 2500000
+
+/-- The mathematical procedures in the order returned by the linker. -/
+def verified : Library :=
+  [edge, signedShift, unsignedShift, power, ceil, floor,
+   mul, sub, add, wraps, sat, division,
+   arithmetic, comparison, hull, intersection, satSub, satAdd,
+   unsigned, minimum, maximum, Unsigned.flip]
+
+/-- All source calls execute in the shared environment, in original
+declaration order, starting without any supplied procedures. -/
+theorem exact_library : build Tests.sources = some verified := by
+  unfold build
+  reuse flip_link
+  reuse maximum_link
+  reuse minimum_link
+  reuse unsigned_link
+  reuse satAdd_link
+  reuse satSub_link
+  reuse intersection_link
+  reuse hull_link
+  reuse comparison_link
+  reuse arithmetic_link
+  reuse division_link
+  reuse sat_link
+  reuse wraps_link
+  reuse add_link
+  reuse sub_link
+  reuse mul_link
+  reuse floor_link
+  reuse ceil_link
+  reuse power_link
+  reuse unsignedShift_link
+  reuse signedShift_link
+  reuse edge_link
+  rfl
+
+/-- The mathematical implementations return an outer result in every case.
+Their types can still express a checked failure inside that result. -/
+theorem total : Total verified := by
+  simp only [Total, verified, List.forall_mem_cons, List.not_mem_nil, false_implies,
+    implies_true, and_true]
+  repeat' first | constructor | intro args; rfl
+
+/-- A single statement for every supported entry point. It covers all
+input frames, including ones outside the interval invariants. -/
+theorem returns {h : Header} (known : h ∈ verified.map Procedure.header)
+    (args : Frame h.params) : ∃ value, execute Tests.sources h args = some value :=
+  execute_total exact_library total known args
+
+end Blood.Prove.Numeric.Kernel

@@ -1,0 +1,36 @@
+import Blood.Surface.Syntax
+
+namespace Blood.Surface
+
+mutual
+/-- Functions named in an expression. Method calls have primitive
+semantics here, but their receiver and arguments can still call helpers. -/
+def Expr.calls : Expr → List String
+  | .var .. | .number .. | .specialize .. => []
+  | .field e _ | .unary _ e => e.calls
+  | .index a b | .pair a b | .binary _ a b | .bind _ _ a b => a.calls ++ b.calls
+  | .call f args => match f with
+    | .var name => name :: args.calls
+    | _ => f.calls ++ args.calls
+  | .record head fields => head.calls ++ fields.calls
+  | .branch test yes no | .early test yes no | .unpack _ test yes no =>
+    test.calls ++ yes.calls ++ no.calls
+  | .casesOf subject arms => subject.calls ++ arms.calls
+
+/-- Direct callees in the argument expressions. -/
+def Args.calls : Args → List String
+  | .nil => []
+  | .cons x xs => x.calls ++ xs.calls
+
+/-- Direct callees in a record literal. -/
+def Fields.calls : Fields → List String
+  | .nil => []
+  | .cons _ x xs => x.calls ++ xs.calls
+
+/-- Patterns are static keys. Only the bodies of arms can call functions. -/
+def Arms.calls : Arms → List String
+  | .nil => []
+  | .cons _ x xs => x.calls ++ xs.calls
+end
+
+end Blood.Surface

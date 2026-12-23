@@ -197,10 +197,16 @@ of a conditional must type-check. Only the selected arm executes.
 [`covered`](Blood/Prove/Numeric/Dispatch.lean) proves that accepted enum
 dispatch tables, including pairs of enums, have a branch for every key.
 
-[`linked`](Tests/Numeric.lean) checks all 22 declarations together in
-source order, starting with an empty function environment. This proves
-successful elaboration for the listed source slices. It does not by
-itself establish that every primitive succeeds at runtime.
+[`Kernel.exact_library`](Tests/Kernel/All.lean) proves that linking
+the 22 selected declarations in file order, starting with an empty
+environment, yields their mathematical implementations. `Kernel.returns`
+proves every call to any of those signatures returns a typed value on
+all input frames. The [loader](Blood/Prove/Numeric/Execute.lean) proves
+name uniqueness for any successfully built library. A general
+[locality theorem](Blood/Prove/Numeric/Elab.lean) lets us combine the
+proofs by checking the direct callees of each definition. These results
+cover the selected source semantics. Other functions in the file,
+compiler optimizations and the emitted machine code require separate proofs.
 
 For eight signed declarations, [`exact_library`](Tests/Kernel/Edge.lean)
 proves equality between the linked code read from the file and the
@@ -221,6 +227,13 @@ An inner `none` represents an explicit rejection by the source. The
 proofs rule out a failure of the evaluator, including overflow while
 testing a bound. They also check that converting the result back to
 machine words preserves both endpoints.
+
+The [width theorems](Tests/Kernel/Limits.lean) cover the other six
+declarations. The signed and unsigned bounds include all 256 width
+codes. The power-of-two test accepts two and larger powers of two.
+The two shift functions add a signed offset and clamp to the stamped
+width. The proof includes translating an unsigned endpoint by the
+most negative signed word, whose magnitude cannot fit in an `i64`.
 
 ### Checking the verifier's source
 

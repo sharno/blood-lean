@@ -30,3 +30,19 @@ test "directed rounding and positive divisor checks" {
     assert floor_div_pos(3, 0) is Option.None
     assert ceil_div_pos(std.i64.MIN, -1) is Option.None
 }
+
+test "width bounds and translation of signed offsets" {
+    assert signed_min(0u8) == 0 && unsigned_max(0u8) == 0
+    assert signed_max(1u8) == 0 && signed_min(1u8) == -1
+    assert signed_min(255u8) == std.i64.MIN
+    assert unsigned_max(65u8) == std.u64.MAX
+    assert !is_pow2_i64(1) && is_pow2_i64(2) && !is_pow2_i64(3)
+    assert is_pow2_i64(4611686018427387904)
+    assert !is_pow2_i64(std.i64.MIN)
+    assert shift_u(std.u64.MAX, std.i64.MIN, 64u8) == 9223372036854775807u64
+    assert shift_u(std.u64.MAX, 1, 8u8) == 255u64
+    assert shift_u(2, -3, 64u8) == 0
+    assert shift_i(std.i64.MAX, 1, 8u8) == 127
+    assert shift_i(std.i64.MIN, -1, 8u8) == -128
+    assert shift_i(std.i64.MIN, std.i64.MAX, 1u8) == -1
+}
