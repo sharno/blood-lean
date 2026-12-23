@@ -1,0 +1,107 @@
+// Emit the exact internal definitions checked by Tests.LLVMText.
+// Build from the repository root with go run bridge/ir/extract.go [blood].
+package main
+
+import (
+	"bytes"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+)
+
+var header = regexp.MustCompile(`^define [^@]*@blood\$probe_probe\.([A-Za-z0-9_]+)\$`)
+
+func definitions(modules []string, names []string) (string, error) {
+	selected := make(map[string]string, len(names))
+	for _, module := range modules {
+		lines := strings.SplitAfter(module, "\n")
+		for i, line := range lines {
+			match := header.FindStringSubmatch(line)
+			if match == nil || !slices.Contains(names, match[1]) {
+				continue
+			}
+			name := match[1]
+			if _, exists := selected[name]; exists {
+				return "", fmt.Errorf("ambiguous definition of %s", name)
+			}
+			end := slices.Index(lines[i:], "}\n")
+			if end < 0 || slices.ContainsFunc(lines[i+1:i+end], func(s string) bool {
+				return strings.HasPrefix(s, "define ")
+			}) {
+				return "", fmt.Errorf("incomplete definition of %s", name)
+			}
+			selected[name] = strings.Join(lines[i:i+end+1], "")
+		}
+	}
+	var out strings.Builder
+	for _, name := range names {
+		body, ok := selected[name]
+		if !ok {
+			return "", fmt.Errorf("missing definition of %s", name)
+		}
+		out.WriteString(body)
+	}
+	return out.String(), nil
+}
+
+func extract(compiler string) (string, error) {
+	dir, err := os.MkdirTemp("", "blood-ir-")
+	if err != nil {
+		return "", err
+	}
+	defer os.RemoveAll(dir)
+	for _, name := range []string{"functions.blood", "package.blood"} {
+		code, err := os.ReadFile(filepath.Join("bridge", "ir", "input", name))
+		if err != nil {
+			return "", err
+		}
+		if err := os.WriteFile(filepath.Join(dir, name), code, 0600); err != nil {
+			return "", err
+		}
+	}
+	cmd := exec.Command(compiler, "build", "probe.main", "--emit", "ir", "-o", "output", "--no-color")
+	cmd.Dir = dir
+	if log, err := cmd.CombinedOutput(); err != nil {
+		return "", fmt.Errorf("emit IR: %w\n%s", err, log)
+	}
+	paths, err := filepath.Glob(filepath.Join(dir, "output", "*.ll"))
+	if err != nil {
+		return "", err
+	}
+	var modules []string
+	for _, file := range paths {
+		data, err := os.ReadFile(file)
+		if err != nil {
+			return "", err
+		}
+		if bytes.Contains(data, []byte("@blood$probe_probe.")) {
+			modules = append(modules, string(data))
+		}
+	}
+	return definitions(modules, []string{"checkedAdd", "maximum", "quotient", "shifted", "sliceRead", "wrapped"})
+}
+
+func main() {
+	compiler := "blood"
+	switch len(os.Args) {
+	case 1:
+	case 2:
+		compiler = os.Args[1]
+	default:
+		fmt.Fprintln(os.Stderr, "usage: go run bridge/ir/extract.go [absolute-path-to-blood]")
+		os.Exit(2)
+	}
+	text, err := extract(compiler)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	if _, err := fmt.Print(text); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}

@@ -1,0 +1,17 @@
+namespace probe;
+@export("sliceRead") pub fn sliceRead(xs: [u64], i: u64) -> u64 { xs[i] }
+@overflow(wrap)
+@export("wrapped") pub fn wrapped(x: u64) -> u64 { x + 1u64 }
+@export("checkedAdd") pub fn checkedAdd(x: u64) -> u64 { x + 1u64 }
+@export("quotient") pub fn quotient(x: u64, y: u64) -> u64 { x / y }
+@export("maximum") pub fn maximum(x: u64, y: u64) -> u64 { if x > y { x } else { y } }
+@export("shifted") pub fn shifted(x: u64, y: u64) -> u64 { (x << y) ^ x }
+pub fn main() {
+    let _ = checkedAdd(1u64)
+    let _ = wrapped(5u64)
+    let _ = quotient(4u64, 2u64)
+    let _ = shifted(1u64, 0u64)
+    let _ = maximum(42u64, 7u64)
+    let _ = sliceRead([7u64, 8u64], 0u64)
+    ()
+}

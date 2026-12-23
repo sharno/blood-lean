@@ -239,6 +239,36 @@ arms of a comparison, checked and wrapping arithmetic, and indexed reads
 and writes. This concrete layer covers unit, Bool and u64 payloads. The
 ownership pass also handles the resource and loan graphs described above.
 
+## Emitted LLVM
+
+[Six internal definitions](bridge/ir/functions.ll) come from compiling
+[this package](bridge/ir/input/functions.blood) at the pinned Blood revision.
+[The text theorem](Tests/LLVMText.lean) checks every byte of these definitions
+against the printer for the LLVM terms. [Execution proofs](Tests/LLVMProof.lean)
+cover every unsigned input, including overflow, division by zero, out-of-range
+shift counts, and all indices into a live aligned slice with byte extent
+below 2⁶³. A sufficient block budget continues to give the same result
+with any additional fuel.
+
+The [target interpreter](Blood/LLVM/Eval.lean) models the used subset of
+the [LLVM language reference](https://llvm.org/docs/LangRef.html).
+It rejects undefined division, invalid shifts, failed assumptions and
+invalid memory accesses. Only a call to the corresponding runtime handler
+can produce a trap. Changing the division guard tests that distinction.
+These statements assume the specified behavior of the handlers and
+the validity of the argument allocations. They cover the internal
+definitions before LLVM optimization. They do not cover the C wrappers,
+metadata definitions, backend optimization, the runtime or machine code.
+
+With the pinned compiler and its standard store, reproduce the projection
+from the repository root using
+
+```sh
+go test bridge/ir/*.go
+go run bridge/ir/extract.go "$BLOOD_DEV" > /tmp/blood-functions.ll
+cmp bridge/ir/functions.ll /tmp/blood-functions.ll
+```
+
 ## Linking calls
 
 The bridge also exports 21 declarations from one shared program, including
@@ -306,8 +336,9 @@ the proof.
 The exported ownership semantics explores both outcomes of a branch and
 abstracts scalar data, arithmetic traps and text contents. It requires a
 fixed set of disjoint direct slots. The checker accepts only a subset of the
-schema. It currently rejects general calls, explicit failures, indirect
-storage, region operations and owned return values. The emitter and
+schema. It handles declared failures with owned payloads and owned
+returns, but rejects general calls, indirect storage and region operations.
+The emitter and
 extractor remain in the [trust boundary](bridge/README.md#trust-boundary).
 
 View functions share an arity, only borrow and forward, and return one view.
