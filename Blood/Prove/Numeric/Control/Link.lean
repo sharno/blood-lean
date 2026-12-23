@@ -125,4 +125,16 @@ theorem sound {h : Header} (linked : m.load = some lib) (preserves : Preserves l
   rw [execute_member linked member]
   exact preserves q member _ valid
 
+/-- Add a declaration without evaluating the source of its dependencies
+again. The earlier module remains callable in the same order. -/
+def Module.append (m : Module) (src : String) : Module :=
+  ⟨m.values, m.blocks ++ [src]⟩
+
+theorem Module.load_append {after : Library} (ready : m.load = some lib)
+    (new : link lib src = some after) : (m.append src).load = some after := by
+  obtain ⟨earlier, built, first⟩ := Option.bind_eq_some_iff.mp ready
+  simp only [append, load, built, Option.bind_some, List.foldlM_append, first,
+    Option.bind_eq_bind, List.foldlM_cons, new, List.foldlM_nil]
+  rfl
+
 end Blood.Prove.Numeric.Control

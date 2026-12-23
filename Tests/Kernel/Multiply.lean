@@ -89,17 +89,13 @@ theorem multiplication_link : Control.link (product :: Verdicts.library) (excerp
   rfl
 
 /-- Both block definitions complete the three arithmetic verdicts. -/
-def module : Control.Module :=
-  ⟨Verdicts.declarations, [productSource, excerpt kernel 726 748]⟩
+def module := source.append (excerpt kernel 726 748)
 
 /-- All 35 implementations in the extended library. -/
 def library := multiplication :: product :: Verdicts.library
 
-theorem complete : module.load = some library := by
-  rw [module, Control.Module.load, Verdicts.exact_library, Option.bind_some,
-    List.foldlM_cons, product_link]
-  simp only [Option.bind_eq_bind, Option.bind_some, List.foldlM_cons, multiplication_link]
-  rfl
+theorem complete : module.load = some library :=
+  Control.Module.load_append exact_library multiplication_link
 
 theorem preserves : Preserves library :=
   preserves_cons.mpr ⟨fun _ _ => ⟨_, rfl, True.intro⟩,

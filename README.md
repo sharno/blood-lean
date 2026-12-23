@@ -380,6 +380,18 @@ give the tightest possible interval, including for ranges crossing zero.
 verdict, including the short-circuit division paths for unsigned and
 nonnegative signed values.
 
+[`Clamps.solves`](Tests/Kernel/OffsetFacts.lean) checks `tighten_spans`
+and extends the library to 36 functions. For a valid comparison of
+integer ranges with signed offsets, the solver preserves every feasible
+pair. [Every changed interval](Blood/Prove/Stamped/Cut.lean) is nonempty,
+strictly smaller and has the original width and sign. A reported conflict
+rules out all pairs. The [exact conflict theorem](Tests/Kernel/OffsetFacts.lean)
+also characterizes a loss of precision. If both checked weight computations
+fail, the solver skips both sides. For singleton zero inputs and offsets
+`i64.MAX` and `-1`, the inclusive test detects a conflict while the strict
+test returns `Same`. [Lean](Tests/Constraints.lean) and [Blood](bridge/constraints_tests.blood)
+check this case.
+
 ## Checking compiler output
 
 The [bridge](bridge/README.md) exports checked graphs from a pinned Blood

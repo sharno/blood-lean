@@ -22,7 +22,8 @@ import Tests.Signed
 import Tests.Surface
 import Tests.Numeric
 import Tests.Kernel.Limits
-import Tests.Kernel.Multiply
+import Tests.Kernel.OffsetFacts
+import Tests.Constraints
 import Tests.Stamped
 import Tests.LLVMProof
 import Tests.LLVMArithmetic

@@ -1,0 +1,37 @@
+/// Run inside compiler/prove of an unpacked Blood checkout.
+namespace blood.prove;
+
+test "tighten both sides of a strict comparison between different widths" {
+    let a = Span.Unsigned { bits: 8u8, lo: 3, hi: 200 }
+    let b = Span.Unsigned { bits: 16u8, lo: 1, hi: 100 }
+    let l = Span.Unsigned { bits: 8u8, lo: 3, hi: 94 }
+    let r = Span.Unsigned { bits: 16u8, lo: 9, hi: 100 }
+    let out = tighten_spans(a, 3, b, -2, .Strict)
+    assert out is .Narrowed { a: .Some(x), b: .Some(y) } && x == l && y == r
+    let s = Span.Signed { bits: 64u8, lo: std.i64.MIN, hi: std.i64.MAX }
+    let t = Span.Signed { bits: 8u8, lo: -20, hi: 100 }
+    let target = Span.Signed { bits: 64u8, lo: std.i64.MIN, hi: 105 }
+    let out_s = tighten_spans(s, -3, t, 2, .Inclusive)
+    assert out_s is .Narrowed { a: .Some(x), b: .None } && x == target
+}
+
+test "conflicts for extreme reachable endpoints" {
+    let high = Span.Unsigned { bits: 64u8, lo: std.u64.MAX, hi: std.u64.MAX }
+    let low = Span.Unsigned { bits: 64u8, lo: 0, hi: 0 }
+    assert tighten_spans(low, 0, low, 0, .Strict) is .Conflict
+    assert tighten_spans(high, 0, high, 0, .Strict) is .Conflict
+    assert tighten_spans(low, 0, high, std.i64.MIN, .Inclusive) is .Same
+    let min = Span.Signed { bits: 64u8, lo: std.i64.MIN, hi: std.i64.MIN }
+    let max = Span.Signed { bits: 64u8, lo: std.i64.MAX, hi: std.i64.MAX }
+    assert tighten_spans(min, 0, min, 0, .Strict) is .Conflict
+    assert tighten_spans(max, 0, max, 0, .Strict) is .Conflict
+}
+
+test "observe strict and inclusive checks" {
+    let zero = Span.Signed { bits: 64u8, lo: 0, hi: 0 }
+    let hi = std.i64.MAX
+    assert tighten_spans(zero, hi, zero, -1, .Inclusive) is .Conflict
+    assert tighten_spans(zero, hi, zero, -1, .Strict) is .Same
+    assert tighten_spans(zero, hi, zero, 0, .Strict) is .Conflict
+    assert tighten_spans(zero, hi, zero, -2, .Inclusive) is .Same
+}
