@@ -1,9 +1,9 @@
 # Blood in Lean
 
-This project formalizes a fragment of [Blood's ownership rules 3–5, 11 and 16](https://github.com/anomalyco/blood/blob/219b0f1d17639cf29c63f3d0978e445af740d291/docs/features/ownership-spec.md).
-**Every use of a checked returned view reads the value originally borrowed.**
-The checker derives which caller paths to protect from validated return
-summaries and keeps them protected through the last use.
+This project formalizes parts of [Blood's ownership rules 2–5, 8–9, 11 and 16](https://github.com/anomalyco/blood/blob/9e9d4492b38314a0e63a6871cb946dc82d0cc267/docs/features/ownership-spec.md).
+The view checker protects the original borrowed value through its last use.
+The move checker requires a whole mutable input and no abandoned linear
+temporaries on every structured exit.
 
 ## Try it
 
@@ -76,6 +76,20 @@ to a helper that returns only another argument is fine.
    value. `lifetime_safe` proves every observation from a checked call and
    schedule is instead `some v`, where `v` is the original borrowed value.
 
+## Moves and temporary holes
+
+[Moves](Blood/Moves.lean) models a mutable input as a tree of named pairs
+and linear leaves. Taking a subtree transfers it to a stack of owned values
+and leaves a hole with the original shape. The checker permits a read of
+an unaffected sibling. It rejects a read of the parent, another take from
+the hole or a fill of an occupied field. After moving the whole parent,
+only the parent itself can be filled.
+
+[MoveSafety](Blood/MoveSafety.lean) proves that erasing resource identities
+commutes with each step. The checker explores both sides of a branch with
+identities erased. The theorem `moves_safe` shows that every concrete branch
+sequence runs without getting stuck and reaches a clean return or typed failure.
+
 ## Scope
 
 Inputs are Lean terms. The checker validates supplied summaries for all
@@ -88,5 +102,9 @@ The caller has one record with distinct top-level bindings and no aliasing
 between sibling fields. Arguments can refer to the same path. A finite caller
 schedule tracks one returned view, with scope exits given explicitly.
 The theorem assumes a successful initial borrow and covers writes to existing
-paths. It doesn't prove termination or that every path exists. Moves, linear
-resources, views held in containers and concurrency remain outside the model.
+paths. It doesn't prove termination or that every path exists.
+
+The move fragment uses finite control flow and explicit consumption. It
+doesn't model trap exits, destructors or moves from indexed collections.
+Moves and views are separate models. Views held in containers and
+concurrency remain outside the model.

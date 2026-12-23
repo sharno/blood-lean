@@ -170,3 +170,54 @@ example : ∃ addr, Returns escape memory 0 (incoming fun _ => [game]) (escape 0
   ⟨⟨.frame 0, [name]⟩, .call (.borrow rfl), .here⟩
 
 end Blood.Tests
+
+namespace Blood.Moves.Tests
+
+private def a : Field := ⟨"a"⟩
+private def b : Field := ⟨"b"⟩
+private def keys : Fields := ⟨a, b, by decide⟩
+private def pair : Tree Nat := .pair keys (.atom 1) (.atom 2)
+private def start : Frame Nat := ⟨pair, [], []⟩
+private def success : Flow := .exit .success
+private def failure : Flow := .exit .failure
+
+private def read (p : Path) := Flow.next (.atPath .read p)
+private def take (p : Path) := Flow.next (.atPath .take p)
+private def fill (p : Path) := Flow.next (.atPath .fill p)
+
+-- Moving one field leaves the sibling usable but prevents a whole-record read.
+example : check (take [a] (read [b] (fill [a] success))) start.erase = true := by decide
+example : check (take [a] (read [a] (fill [a] success))) start.erase = false := by decide
+example : check (take [a] (read [] (fill [a] success))) start.erase = false := by decide
+example : check (take [a] (take [a] (fill [a] (fill [a] success)))) start.erase = false := by
+  decide
+example : check (take [a] (fill [a] (read [] success))) start.erase = true := by decide
+example : check (take [a] (.next .consume success)) start.erase = false := by decide
+
+-- Rule 9. Even with a spare atom, a moved parent has no addressable children.
+example : check (take [] (fill [] success)) start.erase = true := by decide
+example : check (take [] (.next .consume (fill [a] success)))
+    (Frame.mk pair [.atom 3] []).erase = false := by decide
+
+-- The same obligation applies on a failure edge as on a normal return.
+example : check (take [a] (.branch (fill [a] success) (fill [a] failure))) start.erase =
+    true := by decide
+example : check (take [a] (.branch (fill [a] success) (.next .consume failure))) start.erase =
+    false := by decide
+example : check (take [a] (take [b] (fill [a] (fill [b] success)))) start.erase =
+    true := by decide
+
+-- Move the old field out to a sink and transfer an owned argument into the hole.
+private def replaceA := take [a] (.next .consume (fill [a] success))
+private def withSpare : Frame Nat := ⟨pair, [.atom 3], []⟩
+example : check replaceA withSpare.erase = true := by decide
+example : check replaceA (Frame.mk pair [pair] []).erase = false := by decide
+example : check (fill [a] success) withSpare.erase = false := by decide
+example : check success withSpare.erase = false := by decide
+example : check (.next .consume failure) withSpare.erase = true := by decide
+example : check (.next .consume (.next .consume success)) withSpare.erase = false := by decide
+example : check (.branch (.next .consume success) failure) withSpare.erase = false := by decide
+example : run replaceA (fun _ => true) withSpare =
+    some (.success, ⟨.pair keys (.atom 3) (.atom 2), [], [1]⟩) := rfl
+
+end Blood.Moves.Tests
