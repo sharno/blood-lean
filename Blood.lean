@@ -9,4 +9,7 @@ import Blood.Compiler.Scope.Safety
 import Blood.Prove.Source.Correct
 import Blood.Prove.Source.Print
 import Blood.Prove.Interval.Guards
+import Blood.Prove.Signed.Divide
+import Blood.Prove.Signed.Multiply
+import Blood.Prove.Witness.Offsets
 import Blood.Scalar.Batch

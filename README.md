@@ -148,6 +148,26 @@ Each witness entry picks one active constraint by index.
   the active constraints. `cycle_unsatisfiable` proves there is no such
   assignment when a negative cycle passes replay.
 
+### Signed guards
+
+The [signed model](Blood/Prove/Signed/Basic.lean) checks subtraction
+and saturating addition, alongside the original checked addition.
+[`checkedMul_exact`](Blood/Prove/Signed/Multiply.lean) proves that the
+wrapped product and division test returns the exact mathematical product
+if and only if it fits in i64. The proof handles both orders of multiplying
+the minimum by negative one. [Directed division](Blood/Prove/Signed/Divide.lean)
+computes floor and ceiling for all positive divisors. Neither final
+correction can overflow.
+
+[Offsets](Blood/Prove/Witness/Offsets.lean) connects a comparison such
+as `x + 1 < y + 3` to its inclusive edge `x - y ≤ 1`. It checks the
+intermediate subtraction before subtracting one. A successful witness
+between representable goals and premises implies the original comparison.
+A negative cycle proves inconsistency even if some unrepresentable guards
+were dropped. These are statements about a model of the arithmetic routines.
+[Lean](Tests/Signed.lean) and [Blood](bridge/signed_tests.blood) tests cover
+boundary values and the order of rejection.
+
 ### Checking the verifier's source
 
 [`exact_file`](Tests/WitnessSource.lean) checks all 5,921 bytes of the
