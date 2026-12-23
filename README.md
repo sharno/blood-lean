@@ -90,6 +90,13 @@ commutes with each step. The checker explores both sides of a branch with
 identities erased. The theorem `moves_safe` shows that every concrete branch
 sequence runs without getting stuck and reaches a clean return or typed failure.
 
+[Linearity](Blood/Linearity.lean) tracks identities through moves. The theorem
+`step_preserves` proves that each operation preserves the input layout, keeps
+the same multiset of resources and can only extend the consumption log.
+`linear_exit` proves that, starting with distinct identities, each appears
+exactly once in the restored input or the log. Consumption includes giving
+a resource to another owner, such as returning it from the function.
+
 ## Scope
 
 Inputs are Lean terms. The checker validates supplied summaries for all

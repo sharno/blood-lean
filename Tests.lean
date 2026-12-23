@@ -220,4 +220,29 @@ example : check (.branch (.next .consume success) failure) withSpare.erase = fal
 example : run replaceA (fun _ => true) withSpare =
     some (.success, ⟨.pair keys (.atom 3) (.atom 2), [], [1]⟩) := rfl
 
+-- Swapping equal-shaped leaves is invisible to the checker, but preserves
+-- both distinct runtime identities in their new positions.
+private def swapAB := take [a] (take [b] (fill [a] (fill [b] success)))
+
+example : run swapAB (fun _ => false) start =
+    some (.success, ⟨.pair keys (.atom 2) (.atom 1), [], []⟩) := rfl
+
+private def either := Flow.branch replaceA (.next .consume failure)
+
+example (choices : Nat → Bool) :
+    ∃ tag final, run either choices withSpare = some (tag, final) ∧
+      (final.root.ids ++ final.spent).count 3 = 1 ∧
+      (final.root.ids ++ final.spent).count 4 = 0 := by
+  have ok : check either withSpare.erase = true := by decide
+  obtain ⟨tag, final, ran, _, _, _, count⟩ := linear_exit ok (by decide) choices
+  exact ⟨tag, final, ran, count 3, count 4⟩
+
+-- A nested transfer into a sink spends every leaf exactly once.
+private def nestedStart : Frame Nat :=
+  ⟨.pair keys pair (.atom 3), [.pair keys (.atom 4) (.atom 5)], []⟩
+
+example : check replaceA nestedStart.erase = true := by decide
+example : run replaceA (fun _ => true) nestedStart =
+    some (.success, ⟨.pair keys (.pair keys (.atom 4) (.atom 5)) (.atom 3), [], [1, 2]⟩) := rfl
+
 end Blood.Moves.Tests
