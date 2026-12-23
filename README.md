@@ -532,6 +532,30 @@ one containing parameter is changed. This assumes the root comparison
 and projections are preserved by lowering. It does not verify the pass
 that chooses BIR registers or the machine layout of arbitrary objects.
 
+[Ownership path numbering](Blood/Compiler/Own/Machine.lean) models
+`own_path_finish_euler` with a top-root iterator, a stack of paired
+id/index cursors and two mutable time columns. For a [validated
+table](Blood/Compiler/Own/Table.lean), the pass completes in exactly
+two writes per path. It never reads outside the table or overflows
+the 32-bit clock. [The output](Blood/Compiler/Own/Intervals.lean)
+satisfies interval containment exactly when the stored roots agree and
+one projection chain is a prefix of the other. Stale time values do
+not affect the result. Separate branches can still alias through a
+union field or an opaque projection.
+
+[Two parsed Blood queries](Tests/Own/Queries.lean) use those times and
+the checked `steps_alias` routine. [The bridge](Blood/Compiler/Own/Export.lean)
+checks the child lists, root order, dense coverage, recorded times,
+CFG path translation and erasure of index registers for each place.
+[The certificate](Tests/Own/Checked.lean) covers 129 compiler tables,
+706 ownership paths, 358 CFG paths and 359 places. The query theorem
+applies to all 5,728 ordered pairs within these tables. The graph
+theorem assumes the stored address corresponds to the place. The
+certificate discharges that premise for each exported binding.
+The iterative traversal itself is modeled separately from the parser.
+The interning implementation and the choice of which paths to demand
+are outside this result.
+
 [Control](Blood/Compiler/Control.lean) translates each raw block to an
 instruction phase and a transfer phase. `Routed.simulate` replays each
 execution of the original block table in that graph. `Routed.progress` and

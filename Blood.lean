@@ -27,3 +27,5 @@ import Blood.Surface.Locations
 import Blood.Compiler.Overlap.Typed
 import Blood.Compiler.Overlap.Projection
 import Blood.Compiler.Overlap.Source.Bridge
+import Blood.Compiler.Own.Export
+import Blood.Compiler.Own.Source.Read

@@ -1,0 +1,118 @@
+/// `OwnPathTree` interning and `O(1)` Euler intervals, pruned holder `ViewPaths`
+/// collection, and demanded tracked-leaf collection for `types.blood`.
+namespace blood.own;
+
+priv fn own_path_tree_new() -> OwnPathTree {
+    OwnPathTree { paths: [], cfg_to_own: [], local_roots: [], temp_roots: [], arena_root: std.u32.MAX, children: Map.new<OwnStepKey, OwnPathId>(), child_lists: [], top_roots: [] }
+}
+
+@inline
+priv fn own_path_root_opt(tree: OwnPathTree, root: blood.cfg.Root) -> Option<OwnPathId> {
+    let raw = match root {
+        blood.cfg.Root.Local { local } => { let i = blood.Ordinal.index(local); if i < tree.local_roots.len() { tree.local_roots[i] } else { std.u32.MAX } }
+        blood.cfg.Root.Temp { temp } => { let i = blood.Ordinal.index(temp); if i < tree.temp_roots.len() { tree.temp_roots[i] } else { std.u32.MAX } }
+        blood.cfg.Root.Arena => tree.arena_root
+    }
+    if raw == std.u32.MAX { Option.None } else { Option.Some(blood.Ordinal.of(raw.to_u64())) }
+}
+
+priv fn own_path_root(mut tree: OwnPathTree, root: blood.cfg.Root) -> OwnPathId {
+    if own_path_root_opt(tree, root) is Option.Some(value) { return value }
+    let raw = tree.paths.len().to_u32()
+    let id: OwnPathId = blood.Ordinal.of(raw.to_u64())
+    tree.paths.push(OwnPath { root, steps: [], up: Option<OwnPathId>.None, has_element: false, has_deref: false, linear_ancestor: false, tin: 0, tout: 0 })
+    tree.child_lists.push([])
+    match root {
+        blood.cfg.Root.Local { local } => { let i = blood.Ordinal.index(local); compiler.grow_to(mut tree.local_roots, i + 1u64, std.u32.MAX); tree.local_roots[i] = raw }
+        blood.cfg.Root.Temp { temp } => { let i = blood.Ordinal.index(temp); compiler.grow_to(mut tree.temp_roots, i + 1u64, std.u32.MAX); tree.temp_roots[i] = raw }
+        blood.cfg.Root.Arena => { tree.arena_root = raw }
+    }
+    tree.top_roots.push(id)
+    id
+}
+
+priv fn own_path_child(mut tree: OwnPathTree, up: OwnPathId, step: blood.PathStep) -> OwnPathId {
+    let key = OwnStepKey { up, step: step }
+    if tree.children.get_cloned(key) is Option.Some(value) { return value }
+    let ui = blood.Ordinal.index(up)
+    // Parent fields read in place (`own_path_covers`); its steps are copied once, sized for one more.
+    let steps: Vec<blood.PathStep> = Vec.with_capacity(tree.paths[ui].steps.len() + 1)
+    steps.append_copy(tree.paths[ui].steps)
+    steps.push(step)
+    let root = tree.paths[ui].root
+    let has_element = tree.paths[ui].has_element || (step is blood.PathStep.Element)
+    let has_deref = tree.paths[ui].has_deref || (step is blood.PathStep.Deref)
+    let linear_ancestor = tree.paths[ui].linear_ancestor
+    let linear_enum_ancestor = tree.paths[ui].linear_enum_ancestor
+    let id: OwnPathId = blood.Ordinal.of(tree.paths.len())
+    tree.paths.push(OwnPath { root, steps, up: Option<OwnPathId>.Some(up), has_element, has_deref, linear_ancestor, linear_enum_ancestor, tin: 0, tout: 0 })
+    tree.child_lists.push([])
+    tree.children.insert(OwnStepKey { up, step: step }, id)
+    tree.child_lists[ui].push(id)
+    id
+}
+
+priv fn own_path_intern(mut tree: OwnPathTree, root: blood.cfg.Root, steps: [blood.PathStep]) -> OwnPathId {
+    let cur = own_path_root(mut tree, root)
+    for step in steps { cur = own_path_child(mut tree, cur, step) }
+    cur
+}
+
+priv fn own_path_extend(mut tree: OwnPathTree, base: OwnPathId, extra: [blood.PathStep]) -> OwnPathId {
+    let cur = base
+    for step in extra { cur = own_path_child(mut tree, cur, step) }
+    cur
+}
+
+/// One iterative `O(|paths|)` DFS assigning Euler intervals `tin..tout`.
+priv fn own_path_finish_euler(mut tree: OwnPathTree) {
+    let clock: u32 = 1
+    let stack_id: Vec<OwnPathId> = []
+    let stack_next: Vec<u64> = []
+    for r in tree.top_roots {
+        let ri = blood.Ordinal.index(r)
+        tree.paths[ri].tin = clock
+        clock = clock + 1
+        stack_id.push(r)
+        stack_next.push(0)
+        while stack_id.len() > 0 {
+            let top = stack_id.len() - 1
+            let cur = stack_id[top]
+            let ci = blood.Ordinal.index(cur)
+            let idx = stack_next[top]
+            if idx < tree.child_lists[ci].len() {
+                let child = tree.child_lists[ci][idx]
+                stack_next[top] = idx + 1
+                let chi = blood.Ordinal.index(child)
+                tree.paths[chi].tin = clock
+                clock = clock + 1
+                stack_id.push(child)
+                stack_next.push(0)
+            } else {
+                tree.paths[ci].tout = clock
+                clock = clock + 1
+                let _ = stack_id.pop() ?? break; let _ = stack_next.pop() ?? break
+            }
+        }
+    }
+}
+
+/// `O(1)`: whether `a` is `b` or an ancestor prefix of `b`.
+@inline
+priv fn own_path_covers(tree: OwnPathTree, a: OwnPathId, b: OwnPathId) -> bool {
+    // Fields read in place: binding `tree.paths[i]` copies the path, its steps included.
+    let ia = blood.Ordinal.index(a)
+    let ib = blood.Ordinal.index(b)
+    tree.paths[ia].tin <= tree.paths[ib].tin && tree.paths[ib].tout <= tree.paths[ia].tout
+}
+
+/// Whether `a` and `b` alias/overlap: one contains the other (an `O(1)` interval test on their
+/// roots), or they diverge on a step the shared [[blood.place.steps_alias]] table cannot split.
+priv fn own_path_overlaps(tree: OwnPathTree, a: OwnPathId, b: OwnPathId) -> bool {
+    let ia = blood.Ordinal.index(a)
+    let ib = blood.Ordinal.index(b)
+    if tree.paths[ia].root != tree.paths[ib].root { return false }
+    if tree.paths[ia].tin <= tree.paths[ib].tin && tree.paths[ib].tout <= tree.paths[ia].tout { return true }
+    if tree.paths[ib].tin <= tree.paths[ia].tin && tree.paths[ia].tout <= tree.paths[ib].tout { return true }
+    blood.place.steps_alias(tree.paths[ia].steps, tree.paths[ib].steps)
+}

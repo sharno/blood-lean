@@ -67,8 +67,17 @@ go test bridge/export.go bridge/export_test.go
 go vet bridge/export.go bridge/export_test.go
 go run bridge/export.go "$HOME/src-sharno/blood" > /tmp/blood-fixtures.lean
 diff -u Tests/Fixtures.lean /tmp/blood-fixtures.lean
+go run bridge/export.go "$HOME/src-sharno/blood" --paths > /tmp/blood-paths.lean
+diff -u Tests/Own/Fixtures.lean /tmp/blood-paths.lean
 lake test
 ```
+
+The same harness emits a `PATH` record for every checked graph,
+including inner closure graphs. The `--paths` output contains the
+top-level and child ids, stored address columns, final Euler timestamps,
+CFG path rows, CFG-to-ownership map and concrete place bindings.
+[Lean](../Tests/Own/Checked.lean) checks the timestamps by replaying
+the traversal from blank marks. It separately checks the mappings.
 
 ## Native comparison
 
@@ -189,13 +198,14 @@ cmp bridge/upstream/LICENSE "$work/LICENSE"
 cmp bridge/upstream/witness.blood "$work/compiler/prove/witness.blood"
 cmp bridge/upstream/kernel.blood "$work/compiler/prove/kernel.blood"
 cmp bridge/upstream/place_overlap.blood "$work/compiler/ir/place_overlap.blood"
+sed -n '1,118p' "$work/compiler/own/types/paths.blood" | cmp bridge/upstream/own_paths.blood -
 sed -n '1,21p' "$work/compiler/ir/facts.blood" | cmp bridge/upstream/path_step.blood -
 sed -n '382,400p' "$work/compiler/prove/kernel/propagate.blood" | cmp bridge/upstream/signed_mul_span.blood -
 cmp bridge/upstream/grammar.blood "$work/compiler/syntax/parse/expr/grammar.blood"
 (cd "$work" && blood test compiler/prove/witness_tests.blood --engine native)
 (cd "$work" && blood test compiler/own/place_overlap_tests.blood --engine vm)
 (cd "$work" && blood test compiler/own/place_overlap_tests.blood --engine native)
-lake build Tests.WitnessSource Tests.Kernel.Coverage Tests.Overlap.Bridge
+lake build Tests.WitnessSource Tests.Kernel.Coverage Tests.Overlap.Bridge Tests.Own.Checked
 ```
 
 The [source theorem](../Tests/WitnessSource.lean) checks the complete file

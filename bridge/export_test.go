@@ -86,3 +86,19 @@ func TestScalarBatch(t *testing.T) {
 		}
 	}
 }
+
+func TestPathTables(t *testing.T) {
+	got, err := renderPaths("LEAN x ⟨[], 1⟩\nPATH x ⟨[], [], [], [], [], []⟩\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if text := string(got); !strings.Contains(text, "def x : Export") ||
+		!strings.Contains(text, "def tables : List Export :=\n  [x]") || strings.Contains(text, ": Body") {
+		t.Fatalf("unexpected path table module:\n%s", text)
+	}
+	for _, bad := range []string{"LEAN x ⟨[], 1⟩\n", "PATH x ⟨.unsupported⟩\n", "PATH x ⟨[raw+]⟩\n"} {
+		if data, err := renderPaths(bad); err == nil || len(data) != 0 {
+			t.Fatalf("accepted bad table %q", bad)
+		}
+	}
+}
