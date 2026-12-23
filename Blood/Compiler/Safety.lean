@@ -59,7 +59,7 @@ def ReportsAt (b : Body) (path : List (Step Unit)) (l : Lender) : Prop :=
 /-- Origin of a view that is itself the entire result. -/
 abbrev Reports (b : Body) := ReportsAt b []
 
-private theorem reports_of_check {l : Lender} {path : List (Step Unit)}
+theorem reports_of_check {l : Lender} {path : List (Step Unit)}
     (h : b.listedAt path l = true) : ReportsAt b path l := by
   simp only [Body.listedAt, Option.any_eq_true, List.any_eq_true, Bool.and_eq_true,
     beq_iff_eq] at h
@@ -109,16 +109,23 @@ theorem clean (v : Verified b)
     b.restored out = true :=
   Routed.clean (p := v.graph) (erasure b) (v.validated labels) ran found step (.inl ⟨t, returned⟩)
 
-private theorem checked_output (v : Verified b)
+theorem post_mem (v : Verified b)
     (ran : Arrives b runBlock (b.start labels) i st)
     (found : b.blocks[i]? = some block) (step : runBlock block st = some out) :
-    b.outputOK block.term (Store.erase out) = true := by
+    ∃ ix : Fin v.graph.size, b.blocks.get ix = block ∧
+      Store.erase out ∈ v.cert (v.graph.last ix) := by
   obtain ⟨ix, rfl, prev⟩ := Routed.simulate (p := v.graph) ran
   have h : b.blocks.get ix = block :=
     Option.some.inj ((List.getElem?_eq_getElem ix.isLt).symm.trans found)
   subst block
   have last := Graph.Reach.more prev (.act (v.graph.code_first ix) step)
-  have member := Graph.preservation (erasure b) (v.validated labels) last
+  exact ⟨ix, rfl, Graph.preservation (erasure b) (v.validated labels) last⟩
+
+private theorem checked_output (v : Verified b)
+    (ran : Arrives b runBlock (b.start labels) i st)
+    (found : b.blocks[i]? = some block) (step : runBlock block st = some out) :
+    b.outputOK block.term (Store.erase out) = true := by
+  obtain ⟨ix, rfl, member⟩ := v.post_mem ran found step
   have checked := v.outputs
   simp only [Routed.checkOutputs, List.all_eq_true] at checked
   exact checked ix (List.mem_finRange ix) _ member

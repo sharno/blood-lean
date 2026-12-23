@@ -88,7 +88,9 @@ priv fn lean_record(g: blood.cfg.Cfg, env: blood.Sigs, dst: blood.cfg.TempId) ->
     "(.record $id $ids)"
 }
 
-priv fn lean_op(c: CheckedBody, env: blood.Sigs, op: blood.cfg.Op) -> str {
+priv fn lean_op(c: CheckedBody, env: blood.Sigs, id: blood.cfg.OpId) -> str {
+    let oi = blood.Ordinal.index(id)
+    let op = c.cfg.ops.rows[oi]
     match op {
         .Read { dst, site } => ".read ${blood.Ordinal.index(dst)} ${lean_use(c, site)}"
         .Fill { dst, src } => ".fill ${lean_place(c.cfg, dst)} ${blood.Ordinal.index(src)}"
@@ -131,7 +133,17 @@ priv fn lean_op(c: CheckedBody, env: blood.Sigs, op: blood.cfg.Op) -> str {
             let mode = if !traps && c.cfg.header.overflow is std.meta.OverflowMode.Wrap { ".wrap" } else { ".checked" }
             ".pure ${blood.Ordinal.index(dst)} $kind ${lean_list([lean_arg(c, a) for a in args])} $mode"
         }
-        .Call { .. } => ".unsupported"
+        .Call { dst, callee, args, type_args, evidence, conventions } => {
+            let .Slot { slot } = callee else { return ".unsupported" }
+            if type_args.len() != 0 || evidence.len() != 0 { return ".unsupported" }
+            if oi >= c.oracle.op_sig_idx.len() { return ".unsupported" }
+            let index = c.oracle.op_sig_idx[oi].to_u64()
+            if index >= c.oracle.summaries.len() { return ".unsupported" }
+            let sig = c.oracle.summaries[index]
+            let modes = lean_list([lean_binder(b) for b in conventions])
+            let inputs = lean_list([lean_arg(c, a) for a in args])
+            ".call ${blood.Ordinal.index(dst)} ⟨$slot, $inputs, $modes, ⟨${lean_summary(sig)}⟩⟩"
+        }
         .Enter { arena } => ".enter ${blood.Ordinal.index(arena)}"
         .Leave { arena } => ".leave ${blood.Ordinal.index(arena)}"
         .Intrinsic { dst, row, args, .. } => {
@@ -160,7 +172,7 @@ priv fn lean_term(term: blood.cfg.Term) -> str {
 
 priv fn lean_block(c: CheckedBody, env: blood.Sigs, b: blood.cfg.Block) -> str {
     if b.params.len() != 0 || b.edge_args.len() != 0 { return ".unsupported" }
-    let ops = [lean_op(c, env, c.cfg.ops.rows[blood.Ordinal.index(id)]) for id in b.ops]
+    let ops = [lean_op(c, env, id) for id in b.ops]
     "⟨${lean_list(ops)}, ${lean_term(b.term)}⟩"
 }
 
@@ -213,19 +225,22 @@ priv fn lean_projection(g: blood.cfg.Cfg, p: blood.cfg.Place) -> str {
     } else { ".unsupported" }
 }
 
-priv fn lean_graph(c: CheckedBody, env: blood.Sigs) -> str {
-    let g = c.cfg
-    let sig = c.facts.sig
-    let binders = lean_list([lean_binder(g.locals.rows[i].binder) for i in 0..g.header.param_count.to_u64()])
-    let blocks = lean_list([lean_block(c, env, b) for b in g.blocks.rows])
+priv fn lean_summary(sig: blood.FactsSig) -> str {
     let reads = lean_list([lean_list([lean_access(a) for a in row]) for row in sig.reads])
     let changes = lean_list([lean_list([lean_access(a) for a in row]) for row in sig.changes])
     let origins = lean_list([lean_list([lean_origin(r) for r in row]) for row in sig.result_origins])
+    "$reads, $changes, $origins"
+}
+
+priv fn lean_graph(c: CheckedBody, env: blood.Sigs) -> str {
+    let g = c.cfg
+    let binders = lean_list([lean_binder(g.locals.rows[i].binder) for i in 0..g.header.param_count.to_u64()])
+    let blocks = lean_list([lean_block(c, env, b) for b in g.blocks.rows])
     let types = lean_list([lean_type(t) for t in g.types.nodes])
     let locals = lean_list(["${blood.Ordinal.index(l.ty)}" for l in g.locals.rows])
     let temps = lean_list(["${blood.Ordinal.index(t)}" for t in g.temps.rows])
     let projections = lean_list([lean_projection(g, p) for p in g.places.rows if p.up is .Some])
-    "⟨$types, $projections, $binders, $locals, $temps, ${blood.Ordinal.index(g.header.ret)}, ${blood.Ordinal.index(g.entry)}, $blocks, $reads, $changes, $origins⟩"
+    "⟨$types, $projections, $binders, $locals, $temps, ${blood.Ordinal.index(g.header.ret)}, ${blood.Ordinal.index(g.entry)}, $blocks, ${lean_summary(c.facts.sig)}⟩"
 }
 
 test "export checked graphs to Lean" {
@@ -267,6 +282,41 @@ test "export checked graphs to Lean" {
             if p.verdict == "accepted" {
                 let c = check_body_full(p.cfg.clone(), p.env, p.callees, .None)?
                 std.sys.Stdio.eprintln("LEAN $name ${lean_graph(c, p.env)}")
+            } else { std.sys.Stdio.eprintln("Rejected $name ${p.verdict}") }
+        }
+    }
+
+    // Compile all linked rows in one definition universe. The probe visits
+    // declarations in order and appends the current definition after checking.
+    let linked = [
+        ("leafB", "fn leafB(p: Pair) -> view str { p.b }"),
+        ("relay", "fn relay(p: Pair) -> view str { leafB(p) }"),
+        ("relayAgain", "fn relayAgain(p: Pair) -> view str { relay(p) }"),
+        ("nestedField", "struct Outer { p: Pair }\nfn nestedField(o: Outer) -> view str { leafB(o.p) }"),
+        ("pickOne", "fn pickOne(p: Pair, q: Pair) -> view str { q.b }"),
+        ("pickSwap", "fn pickSwap(a: Pair, b: Pair) -> view str { pickOne(b, a) }"),
+        ("leafHeld", "fn leafHeld(s: view str) -> view str { s }"),
+        ("relayHeld", "fn relayHeld(s: view str) -> view str { leafHeld(s) }"),
+        ("leafChoice", "fn leafChoice(p: Pair, first: bool) -> view str { if first { p.a } else { p.b } }"),
+        ("relayChoice", "fn relayChoice(p: Pair, first: bool) -> view str { leafChoice(p, first) }"),
+        ("readField", "fn readField(g: Game) -> u64 { g.score }"),
+        ("readVia", "fn readVia(g: Game) -> u64 { readField(g) }"),
+        ("writeField", "fn writeField(mut g: Game) { g.score = 42u64 }"),
+        ("writeVia", "fn writeVia(mut g: Game) { writeField(mut g) }"),
+        ("writeNested", "struct Bundle { g: Game }\nfn writeNested(mut b: Bundle) { writeField(mut b.g) }"),
+        ("increment", "fn increment(x: u64) -> u64 { x + 1u64 }"),
+        ("incrementVia", "fn incrementVia(x: u64) -> u64 { increment(x) }"),
+    ]
+    let defs = std.text.join([src.clone() for (_, src) in linked], "\n")
+    let together = "$pre$defs"
+    for (name, _) in linked {
+        let p = compile_probe_closed(together, ".$name")?
+        assert p.verdict == "accepted"
+        provide { std.sys.SystemStdio } {
+            if p.verdict == "accepted" {
+                let c = check_body_full(p.cfg.clone(), p.env, p.callees, .None)?
+                let slots = lean_list(["$i" for i in p.env.slot])
+                std.sys.Stdio.eprintln("LINK $name ⟨${p.env.defs.len()}, $slots, ${lean_graph(c, p.env)}⟩")
             } else { std.sys.Stdio.eprintln("Rejected $name ${p.verdict}") }
         }
     }

@@ -230,6 +230,21 @@ arms of a comparison, checked and wrapping arithmetic, and indexed reads
 and writes. This concrete layer covers unit, Bool and u64 payloads. The
 ownership pass also handles the resource and loan graphs described above.
 
+## Linking calls
+
+The bridge also exports 17 declarations from one shared program, including
+ten direct tail calls. [Link](Blood/Compiler/Link.lean) resolves nominal
+types through each function's own dependency table. It checks the whole
+wrapper against its proposed argument acquisitions, target, conventions,
+callee summary and return. A mutable argument must originate in a mutable
+formal. Borrowed arguments cannot overlap an exclusive argument.
+
+[Candidates](Blood/Compiler/Candidates.lean) extracts the actual alternatives
+admitted by a leaf certificate at its return sites. The proofs cover both
+root and component loans. [Link tests](Tests/CompilerLink.lean) distinguish
+two local slot numbers for the same record, alter a callee signature and
+exercise exclusive access to sibling fields.
+
 ## Comparison with Blood
 
 The Lean checker accepts a temporary move of `p.a` while a helper's returned

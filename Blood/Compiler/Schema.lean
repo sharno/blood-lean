@@ -203,10 +203,69 @@ inductive Shape where
   | array
 deriving DecidableEq
 
+/-- A signature path, relative to an argument. -/
+structure ParamPath where
+  /-- Formal argument number. -/
+  input : Nat
+  /-- Path with element indices erased. -/
+  steps : List (Step Unit)
+deriving DecidableEq
+
+/-- Borrowing storage and forwarding the references held in it have different
+substitution rules at a call. -/
+inductive Source where
+  /-- The argument is a lender. -/
+  | storage (input : Nat) (path : List (Step Unit))
+  /-- The argument forwards a lender. -/
+  | held (input : Nat) (path : List (Step Unit))
+deriving DecidableEq
+
+/-- Access permitted through the result. -/
+inductive LoanKind where
+  /-- Observe only. -/
+  | view
+  /-- Exclusive access. -/
+  | mut
+deriving DecidableEq
+
+/-- One potentially borrowing slot in a result. -/
+structure ResultOrigin where
+  /-- Which slot. -/
+  output : List (Step Unit)
+  /-- How the slot borrows. -/
+  kind : LoanKind
+  /-- Possible lenders. -/
+  sources : List Source
+deriving DecidableEq
+
+/-- Facts consumed at a direct call, read from the operation's summary row. -/
+structure Contract where
+  /-- May-read paths by formal. -/
+  reads : List (List ParamPath)
+  /-- May-change paths by formal. -/
+  changes : List (List ParamPath)
+  /-- Result lenders per exit and per component. -/
+  origins : List (List ResultOrigin)
+deriving DecidableEq
+
+/-- A direct non-generic call without evidence arguments. -/
+structure Call where
+  /-- A slot in the caller's dependency table. -/
+  target : Nat
+  /-- Evaluated arguments or activated sites. -/
+  args : List Arg
+  /-- The conventions attached to the instruction. -/
+  modes : List Binder
+  /-- The contract consumed while checking the caller. -/
+  contract : Contract
+deriving DecidableEq
+
 /-- An operation in the checked CFG. -/
 inductive Op where
   /-- Read into a temporary using a resolved release. -/
   | read (dst : Nat) (site : Site)
+  /-- Apply the resolved callee. -/
+  | call (dst : Nat) (invocation : Call)
   /-- Write from a temporary. -/
   | fill (dst : Place) (src : Nat)
   /-- Construct a record or array from temporary operands in field order. -/
@@ -249,41 +308,6 @@ structure Block where
   term : Term
 deriving DecidableEq
 
-/-- A signature path, relative to an argument. -/
-structure ParamPath where
-  /-- Formal argument number. -/
-  input : Nat
-  /-- Path with element indices erased. -/
-  steps : List (Step Unit)
-deriving DecidableEq
-
-/-- Borrowing storage and forwarding the references held in it have different
-substitution rules at a call. -/
-inductive Source where
-  /-- The argument is a lender. -/
-  | storage (input : Nat) (path : List (Step Unit))
-  /-- The argument forwards a lender. -/
-  | held (input : Nat) (path : List (Step Unit))
-deriving DecidableEq
-
-/-- Access permitted through the result. -/
-inductive LoanKind where
-  /-- Observe only. -/
-  | view
-  /-- Exclusive access. -/
-  | mut
-deriving DecidableEq
-
-/-- One potentially borrowing slot in a result. -/
-structure ResultOrigin where
-  /-- Which slot. -/
-  output : List (Step Unit)
-  /-- How the slot borrows. -/
-  kind : LoanKind
-  /-- Possible lenders. -/
-  sources : List Source
-deriving DecidableEq
-
 /-- The fragment of a CheckedBody consumed by Lean. -/
 structure Body where
   /-- Type table. -/
@@ -308,6 +332,17 @@ structure Body where
   changes : List (List ParamPath)
   /-- Loan sources by exit then output path. -/
   origins : List (List ResultOrigin)
+deriving DecidableEq
+
+/-- A function and its resolver environment within one compilation unit.
+Definition ordinals only have meaning in that unit. -/
+structure Decl where
+  /-- Definition table ordinal. -/
+  row : Nat
+  /-- Resolve local slots to definition rows. -/
+  slots : List Nat
+  /-- The original graph and facts. -/
+  body : Body
 deriving DecidableEq
 
 end Blood.Compiler

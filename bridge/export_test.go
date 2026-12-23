@@ -23,10 +23,23 @@ func TestRejectIncompleteOutput(t *testing.T) {
 		"ok\n",
 		"LEAN bad ⟨[]\n",
 		"LEAN accepted ⟨[], 1⟩\nLEAN unknown ⟨[.unsupported], 0⟩",
+		"LEAN accepted ⟨[], 1⟩\nLINK unknown ⟨[.unsupported], 0⟩",
 		"LEAN wrong ⟨[\"raw source\"], 1⟩\n",
 	} {
 		if data, err := render(transcript); err == nil || len(data) != 0 {
 			t.Errorf("expected no generated declarations for %q", transcript)
+		}
+	}
+}
+
+func TestSeparateEnvironments(t *testing.T) {
+	got, err := render("LEAN leaf ⟨[], 0⟩\nLINK outer ⟨4, [1], ⟨[], 0⟩⟩\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, expected := range []string{"def outer : Decl", "List Body :=\n  [leaf]", "List Decl :=\n  [outer]"} {
+		if !strings.Contains(string(got), expected) {
+			t.Errorf("missing %q in\n%s", expected, got)
 		}
 	}
 }

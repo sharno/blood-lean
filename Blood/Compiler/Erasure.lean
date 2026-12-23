@@ -202,7 +202,7 @@ private theorem transfer_erase (op : Op) (s : Store α) :
     cases Store.primitive s kind args with
     | none => rfl
     | some v => exact put_erase _ v _
-  | bind | enter | leave => rfl
+  | call | bind | enter | leave => rfl
 
 /-- A raw operation is stuck exactly when its erased execution is stuck. -/
 theorem execute_erase (op : Op) (s : Store α) :

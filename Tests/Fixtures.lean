@@ -223,12 +223,164 @@ def shifted : Body :=
     .pure 4 (.binary .bitXor) [.temp 2, .temp 3] .checked], .ret 4⟩], [[⟨0, []⟩], [⟨1, []⟩]],
     [[], []], [[]]⟩
 
-/-- All bodies produced by the compiler test. -/
+/-- Linked declaration for leafB. -/
+def leafB : Decl :=
+  ⟨16, [14, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15], ⟨[.unit, .named [0] false [],
+    .text, .view 2, .int false 64], [⟨1, .field 1, 2⟩, ⟨1, .field 0, 2⟩], [.view], [1], [4, 2, 4,
+    2, 3], 3, 0, [⟨[.pure 0 (.bits 0) [] .checked, .read 1 ⟨⟨.local 0, [.field 1]⟩, .value,
+    .read⟩, .intrinsic 2 .len [.temp 1], .read 3 ⟨⟨.local 0, [.field 1]⟩, .value, .read⟩,
+    .intrinsic 4 .slice [.temp 3, .temp 0, .temp 2]], .ret 4⟩], [[⟨0, [.field 1]⟩]], [[]], [[⟨[],
+    .view, [.storage 0 [], .held 0 [.field 1]]⟩]]⟩⟩
+
+/-- Linked declaration for relay. -/
+def relay : Decl :=
+  ⟨17, [14, 16, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15], ⟨[.unit, .named [0] false [],
+    .text, .view 2], [], [.view], [1], [1, 3], 3, 0, [⟨[.read 0 ⟨⟨.local 0, []⟩, .view, .read⟩,
+    .call 1 ⟨1, [.site ⟨⟨.local 0, []⟩, .view, .read⟩], [.view], ⟨[[⟨0, [.field 1]⟩]], [[]],
+    [[⟨[], .view, [.storage 0 [], .held 0 [.field 1]]⟩]]⟩⟩], .ret 1⟩], [[⟨0, []⟩]], [[]], [[⟨[],
+    .view, [.storage 0 []]⟩]]⟩⟩
+
+/-- Linked declaration for relayAgain. -/
+def relayAgain : Decl :=
+  ⟨18, [14, 17, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16], ⟨[.unit,
+    .named [0] false [], .text, .view 2], [], [.view], [1], [1, 3], 3, 0, [⟨[.read 0 ⟨⟨.local 0,
+    []⟩, .view, .read⟩, .call 1 ⟨1, [.site ⟨⟨.local 0, []⟩, .view, .read⟩], [.view], ⟨[[⟨0,
+    []⟩]], [[]], [[⟨[], .view, [.storage 0 []]⟩]]⟩⟩], .ret 1⟩], [[⟨0, []⟩]], [[]], [[⟨[], .view,
+    [.storage 0 []]⟩]]⟩⟩
+
+/-- Linked declaration for nestedField. -/
+def nestedField : Decl :=
+  ⟨20, [19, 16, 14, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 17, 18], ⟨[.unit,
+    .named [0] false [], .text, .view 2, .named [2] false []], [⟨1, .field 0, 4⟩], [.view], [1],
+    [4, 3], 3, 0, [⟨[.read 0 ⟨⟨.local 0, [.field 0]⟩, .view, .read⟩, .call 1 ⟨1,
+    [.site ⟨⟨.local 0, [.field 0]⟩, .view, .read⟩], [.view], ⟨[[⟨0, [.field 1]⟩]], [[]], [[⟨[],
+    .view, [.storage 0 [], .held 0 [.field 1]]⟩]]⟩⟩], .ret 1⟩], [[⟨0, [.field 0]⟩]], [[]], [[⟨[],
+    .view, [.storage 0 [], .held 0 [.field 0]]⟩]]⟩⟩
+
+/-- Linked declaration for pickOne. -/
+def pickOne : Decl :=
+  ⟨21, [14, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17, 18, 19, 20], ⟨[.unit,
+    .named [0] false [], .text, .view 2, .int false 64], [⟨1, .field 1, 2⟩, ⟨1, .field 0, 2⟩],
+    [.view, .view], [1, 1], [4, 2, 4, 2, 3], 3, 0, [⟨[.pure 0 (.bits 0) [] .checked,
+    .read 1 ⟨⟨.local 1, [.field 1]⟩, .value, .read⟩, .intrinsic 2 .len [.temp 1],
+    .read 3 ⟨⟨.local 1, [.field 1]⟩, .value, .read⟩, .intrinsic 4 .slice [.temp 3, .temp 0,
+    .temp 2]], .ret 4⟩], [[], [⟨1, [.field 1]⟩]], [[], []], [[⟨[], .view, [.storage 1 [],
+    .held 1 [.field 1]]⟩]]⟩⟩
+
+/-- Linked declaration for pickSwap. -/
+def pickSwap : Decl :=
+  ⟨22, [14, 21, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17, 18, 19, 20], ⟨[.unit,
+    .named [0] false [], .text, .view 2], [], [.view, .view], [1, 1], [1, 1, 3], 3, 0,
+    [⟨[.read 0 ⟨⟨.local 1, []⟩, .view, .read⟩, .read 1 ⟨⟨.local 0, []⟩, .view, .read⟩,
+    .call 2 ⟨1, [.site ⟨⟨.local 1, []⟩, .view, .read⟩, .site ⟨⟨.local 0, []⟩, .view, .read⟩],
+    [.view, .view], ⟨[[], [⟨1, [.field 1]⟩]], [[], []], [[⟨[], .view, [.storage 1 [],
+    .held 1 [.field 1]]⟩]]⟩⟩], .ret 2⟩], [[⟨0, []⟩], [⟨1, []⟩]], [[], []], [[⟨[], .view,
+    [.storage 0 []]⟩]]⟩⟩
+
+/-- Linked declaration for leafHeld. -/
+def leafHeld : Decl :=
+  ⟨23, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22],
+    ⟨[.unit, .text, .view 1], [], [.view], [2], [2], 2, 0, [⟨[.read 0 ⟨⟨.local 0, []⟩, .value,
+    .copy⟩], .ret 0⟩], [[⟨0, []⟩]], [[]], [[⟨[], .view, [.held 0 []]⟩]]⟩⟩
+
+/-- Linked declaration for relayHeld. -/
+def relayHeld : Decl :=
+  ⟨24, [23, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22],
+    ⟨[.unit, .text, .view 1], [], [.view], [2], [2, 2], 2, 0, [⟨[.read 0 ⟨⟨.local 0, []⟩, .view,
+    .read⟩, .call 1 ⟨0, [.site ⟨⟨.local 0, []⟩, .view, .read⟩], [.view], ⟨[[⟨0, []⟩]], [[]],
+    [[⟨[], .view, [.held 0 []]⟩]]⟩⟩], .ret 1⟩], [[⟨0, []⟩]], [[]], [[⟨[], .view,
+    [.held 0 []]⟩]]⟩⟩
+
+/-- Linked declaration for leafChoice. -/
+def leafChoice : Decl :=
+  ⟨25, [14, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+    24], ⟨[.unit, .named [0] false [], .bool, .text, .view 3, .int false 64], [⟨1, .field 0, 3⟩,
+    ⟨1, .field 1, 3⟩], [.view, .view], [1, 2], [2, 5, 3, 5, 3, 4, 5, 3, 5, 3, 4, 4, 4], 4, 0,
+    [⟨[.read 0 ⟨⟨.local 1, []⟩, .value, .copy⟩], .branch 0 2 3⟩, ⟨[.pure 6 (.bits 0) [] .checked,
+    .read 7 ⟨⟨.local 0, [.field 1]⟩, .value, .read⟩, .intrinsic 8 .len [.temp 7],
+    .read 9 ⟨⟨.local 0, [.field 1]⟩, .value, .read⟩, .intrinsic 10 .slice [.temp 9, .temp 6,
+    .temp 8], .fill ⟨.temp 12, []⟩ 10], .jump 4⟩, ⟨[.pure 1 (.bits 0) [] .checked,
+    .read 2 ⟨⟨.local 0, [.field 0]⟩, .value, .read⟩, .intrinsic 3 .len [.temp 2],
+    .read 4 ⟨⟨.local 0, [.field 0]⟩, .value, .read⟩, .intrinsic 5 .slice [.temp 4, .temp 1,
+    .temp 3], .fill ⟨.temp 12, []⟩ 5], .jump 4⟩, ⟨[], .jump 1⟩, ⟨[.read 11 ⟨⟨.temp 12, []⟩,
+    .move, .take⟩], .ret 11⟩], [[⟨0, [.field 0]⟩, ⟨0, [.field 1]⟩], [⟨1, []⟩]], [[], []], [[⟨[],
+    .view, [.storage 0 [], .held 0 [.field 0], .held 0 [.field 1]]⟩]]⟩⟩
+
+/-- Linked declaration for relayChoice. -/
+def relayChoice : Decl :=
+  ⟨26, [14, 25, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+    24], ⟨[.unit, .named [0] false [], .bool, .text, .view 3], [], [.view, .view], [1, 2], [1, 2,
+    4], 4, 0, [⟨[.read 0 ⟨⟨.local 0, []⟩, .view, .read⟩, .read 1 ⟨⟨.local 1, []⟩, .value, .copy⟩,
+    .call 2 ⟨1, [.site ⟨⟨.local 0, []⟩, .view, .read⟩, .temp 1], [.view, .view], ⟨[[⟨0,
+    [.field 0]⟩, ⟨0, [.field 1]⟩], [⟨1, []⟩]], [[], []], [[⟨[], .view, [.storage 0 [],
+    .held 0 [.field 0], .held 0 [.field 1]]⟩]]⟩⟩], .ret 2⟩], [[⟨0, []⟩], [⟨1, []⟩]], [[], []],
+    [[⟨[], .view, [.storage 0 []]⟩]]⟩⟩
+
+/-- Linked declaration for readField. -/
+def readField : Decl :=
+  ⟨27, [15, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 22, 23, 24,
+    25, 26], ⟨[.unit, .named [0] false [], .int false 64, .text], [⟨1, .field 1, 2⟩, ⟨1,
+    .field 0, 3⟩], [.view], [1], [2], 2, 0, [⟨[.read 0 ⟨⟨.local 0, [.field 1]⟩, .value, .copy⟩],
+    .ret 0⟩], [[⟨0, [.field 1]⟩]], [[]], [[]]⟩⟩
+
+/-- Linked declaration for readVia. -/
+def readVia : Decl :=
+  ⟨28, [15, 27, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 22, 23,
+    24, 25, 26], ⟨[.unit, .named [0] false [], .int false 64], [], [.view], [1], [1, 2], 2, 0,
+    [⟨[.read 0 ⟨⟨.local 0, []⟩, .view, .read⟩, .call 1 ⟨1, [.site ⟨⟨.local 0, []⟩, .view,
+    .read⟩], [.view], ⟨[[⟨0, [.field 1]⟩]], [[]], [[]]⟩⟩], .ret 1⟩], [[⟨0, []⟩]], [[]], [[]]⟩⟩
+
+/-- Linked declaration for writeField. -/
+def writeField : Decl :=
+  ⟨29, [15, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 22, 23, 24,
+    25, 26, 27, 28], ⟨[.unit, .named [0] false [], .int false 64, .text], [⟨1, .field 1, 2⟩, ⟨1,
+    .field 0, 3⟩], [.mut], [1], [2, 0], 0, 0, [⟨[.pure 0 (.bits 42) [] .checked, .fill ⟨.local 0,
+    [.field 1]⟩ 0, .pure 1 (.bits 0) [] .checked], .ret 1⟩], [[⟨0, [.field 1]⟩]], [[⟨0,
+    [.field 1]⟩]], [[]]⟩⟩
+
+/-- Linked declaration for writeVia. -/
+def writeVia : Decl :=
+  ⟨30, [15, 29, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 22, 23,
+    24, 25, 26, 27, 28], ⟨[.unit, .named [0] false []], [], [.mut], [1], [1, 0], 0, 0,
+    [⟨[.read 0 ⟨⟨.local 0, []⟩, .mut, .read⟩, .call 1 ⟨1, [.site ⟨⟨.local 0, []⟩, .mut, .read⟩],
+    [.mut], ⟨[[⟨0, [.field 1]⟩]], [[⟨0, [.field 1]⟩]], [[]]⟩⟩], .ret 1⟩], [[⟨0, []⟩]], [[⟨0,
+    [.field 1]⟩]], [[]]⟩⟩
+
+/-- Linked declaration for writeNested. -/
+def writeNested : Decl :=
+  ⟨32, [31, 29, 15, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 22,
+    23, 24, 25, 26, 27, 28, 30], ⟨[.unit, .named [0] false [], .named [2] false []], [⟨1,
+    .field 0, 2⟩], [.mut], [1], [2, 0], 0, 0, [⟨[.read 0 ⟨⟨.local 0, [.field 0]⟩, .mut, .read⟩,
+    .call 1 ⟨1, [.site ⟨⟨.local 0, [.field 0]⟩, .mut, .read⟩], [.mut], ⟨[[⟨0, [.field 1]⟩]],
+    [[⟨0, [.field 1]⟩]], [[]]⟩⟩], .ret 1⟩], [[⟨0, [.field 0]⟩]], [[⟨0, [.field 0, .field 1]⟩]],
+    [[]]⟩⟩
+
+/-- Linked declaration for increment. -/
+def increment : Decl :=
+  ⟨33, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
+    25, 26, 27, 28, 29, 30, 31, 32], ⟨[.unit, .int false 64], [], [.view], [1], [1, 1, 1], 1, 0,
+    [⟨[.pure 0 (.bits 1) [] .checked, .read 1 ⟨⟨.local 0, []⟩, .value, .copy⟩,
+    .pure 2 (.binary .add) [.temp 1, .temp 0] .checked], .ret 2⟩], [[⟨0, []⟩]], [[]], [[]]⟩⟩
+
+/-- Linked declaration for incrementVia. -/
+def incrementVia : Decl :=
+  ⟨34, [33, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+    24, 25, 26, 27, 28, 29, 30, 31, 32], ⟨[.unit, .int false 64], [], [.view], [1], [1, 1], 1, 0,
+    [⟨[.read 0 ⟨⟨.local 0, []⟩, .value, .copy⟩, .call 1 ⟨0, [.temp 0], [.view], ⟨[[⟨0, []⟩]],
+    [[]], [[]]⟩⟩], .ret 1⟩], [[⟨0, []⟩]], [[]], [[]]⟩⟩
+
+/-- Standalone checked bodies. -/
 def bodies : List Body :=
   [pick, choose, score, write, identity, swap,
    reader, getToken, getPlain, flip, selectToken, countdown,
    heldText, heldToken, wrapText, twoViews, aliasViews, wrapToken,
    packed, sliceLoan, sliceRead, sliceWrite, wrapped, checkedAdd,
    quotient, maximum, drain, shifted]
+
+/-- Functions from one shared resolver environment. -/
+def linked : List Decl :=
+  [leafB, relay, relayAgain, nestedField, pickOne, pickSwap,
+   leafHeld, relayHeld, leafChoice, relayChoice, readField, readVia,
+   writeField, writeVia, writeNested, increment, incrementVia]
 
 end Blood.Compiler.Fixtures

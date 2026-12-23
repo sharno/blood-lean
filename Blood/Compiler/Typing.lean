@@ -143,7 +143,7 @@ def Body.opOK (b : Body) : Op → Bool
   | .scopeEnd ids => ids.all fun i => decide (b.binders.length ≤ i ∧ i < b.locals.length)
   | .pure dst op args _ => (b.typeOf (temp dst)).any fun out => b.scalarOK out op args
   | .intrinsic dst kind args => (b.typeOf (temp dst)).any fun out => b.intrinsicOK out kind args
-  | .bind .. | .enter _ | .leave _ => false
+  | .call .. | .bind .. | .enter _ | .leave _ => false
 
 /-- Branch conditions must be booleans. A return must match its declaration. -/
 def Body.termOK (b : Body) : Term → Bool

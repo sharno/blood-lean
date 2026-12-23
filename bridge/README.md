@@ -17,6 +17,14 @@ fields in the signature table and translates their types to body ordinals.
 This projection currently supports non-generic views of text and nominal
 types in ordinary records. Unresolved field types reject the export.
 
+The second group shares a single Blood source and definition order. A
+`LINK` record contains the definition ordinal, the dependency slot table
+and the graph. The probe visits definitions in source order and appends
+the current one after collecting its environment. The exporter uses that
+environment's definition count for the current ordinal. Direct calls
+carry the operation's summary from `oracle.summaries[op_sig_idx[oi]]`.
+The call fragment excludes type arguments and evidence arguments.
+
 From the Lean repository root, use a local clone of
 [Blood](https://github.com/anomalyco/blood) containing revision
 `05c5a1ce22e43727360824d182130f9f1e2b1394`. The generator uses `git archive`
