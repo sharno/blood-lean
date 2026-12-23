@@ -1,0 +1,100 @@
+import Blood.Compiler.Resources
+
+/-! Distinct register names are not evidence of distinct elements. Replace
+a register with its evaluated index, then relate the resulting place to the
+graph's single, index-independent effect and origin class. -/
+namespace Blood.Compiler
+
+/-- An actual element number, distinct from the ordinal of an index temporary. -/
+structure Index where
+  /-- Zero-based position. -/
+  position : Nat
+deriving DecidableEq
+
+/-- Compute the runtime projection represented by one place step. -/
+def Step.evaluate (values : Indices) : Step Nat → Step Index
+  | .field i => .field i
+  | .index t => .index ⟨values t⟩
+  | .deref => .deref
+  | .unionField i => .unionField i
+  | .payload v i => .payload v i
+
+@[simp] theorem erase_evaluation (values : Indices) (steps : List (Step Nat)) :
+    (steps.map (Step.evaluate values)).map Step.eraseIndex = steps.map Step.eraseIndex := by
+  rw [List.map_map]
+  apply List.map_congr_left
+  intro s _
+  cases s <;> rfl
+
+/-- Equal dynamic indices cannot cause separately allocated slots to
+alias. Even register valuations from two different visits are allowed. -/
+theorem Separate.evaluated {p q : Place} (apart : Separate p q) (same : p.root = q.root)
+    (left right : Indices) :
+    let a := p.steps.map (Step.evaluate left)
+    let b := q.steps.map (Step.evaluate right)
+    ¬ a <+: b ∧ ¬ b <+: a := by
+  obtain ⟨ab, ba⟩ := apart.resolve_left (fun ne => ne same)
+  constructor
+  · intro sub
+    exact ab (by simpa only [erase_evaluation] using sub.map Step.eraseIndex)
+  · intro sub
+    exact ba (by simpa only [erase_evaluation] using sub.map Step.eraseIndex)
+
+/-- Every actual index represented by a held-source claim is a member of
+the same declared family. A held borrow never widens to storage. -/
+theorem held_indices {input : Nat} {pattern : List (Step Unit)} {place : Place}
+    (claim : (Source.held input pattern).covers (.held place)) (values : Indices) :
+    place.root = .local input ∧
+      pattern = (place.steps.map (Step.evaluate values)).map Step.eraseIndex := by
+  simpa only [Source.covers, erase_evaluation] using claim
+
+variable {b : Body} {i : Nat} {block : Block}
+
+/-- Indexing cannot move ownership out of the selected element in the
+supported slice fragment. The result is a bit copy or a forwarded handle. -/
+theorem indexed_read (typed : b.typed = true) (found : b.blocks[i]? = some block)
+    {dst : Nat} {site : Site} (read : Op.read dst site ∈ block.ops)
+    (indexed : site.place.indexed = true) :
+    site.release = .copy ∧ ∃ ty, b.typeOf site.place = some ty ∧ b.typeOf (temp dst) = some ty ∧
+      (ty.bits = true ∨ ∃ elem, ty = .view elem) := by
+  have ok := (typed_block typed found).1 _ read
+  simp only [Body.opOK, Option.any_eq_true, Bool.and_eq_true, beq_iff_eq] at ok
+  obtain ⟨ty, src, mode, dest⟩ := ok
+  cases h : site.release <;> cases u : site.how <;>
+    simp [Site.permits, indexed, h, u] at mode
+  all_goals
+    refine ⟨rfl, ty, src, dest, ?_⟩
+    rcases mode with bits | handle
+    · exact .inl bits
+    · right
+      cases ty <;> first | contradiction | exact ⟨_, rfl⟩
+
+/-- A supported element write can only replace a scalar, regardless of
+the numeric index chosen at runtime. -/
+theorem indexed_write (typed : b.typed = true) (found : b.blocks[i]? = some block)
+    {dst : Place} {src : Nat} (write : Op.fill dst src ∈ block.ops)
+    (indexed : dst.indexed = true) :
+    ∃ ty, b.typeOf dst = some ty ∧ ty.bits = true ∧ b.typeOf (temp src) = some ty := by
+  have ok := (typed_block typed found).1 _ write
+  simpa [Body.opOK, indexed, Option.any_eq_true] using ok
+
+/-- At the exact point where an index is used, it has been initialized.
+This conclusion requires flow evidence in addition to the type declarations. -/
+theorem Verified.index_ready {α : Type} {labels : Place → α} {s : Store α}
+    (v : Verified b) (ran : Arrives b runBlock (b.start labels) i s)
+    (found : b.blocks[i]? = some block) {pre post : List Op} {op : Op}
+    (atOp : block.ops = pre ++ op :: post) {index : Nat} (use : index ∈ op.indices) :
+    ∃ mid, sequence pre s = some mid ∧ Store.fetch (temp index) mid = some .bits := by
+  obtain ⟨mid, next, reached, ok⟩ := v.instruction ran found atOp
+  refine ⟨mid, reached, ?_⟩
+  unfold execute at ok
+  split at ok
+  · rename_i all
+    have hit := List.all_eq_true.mp all index use
+    unfold Store.bits at hit
+    cases h : Store.fetch (temp index) mid with
+    | none => simp [h] at hit
+    | some v => cases v <;> first | rfl | simp [h] at hit
+  · contradiction
+
+end Blood.Compiler

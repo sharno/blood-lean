@@ -29,12 +29,7 @@ theorem erasure (b : Body) :
 
 /-- The executable origin test implies the logical relation to actual storage. -/
 theorem source_covers {claim : Source} {lender : Lender}
-    (ok : claim.matchesLoan lender = true) : claim.covers lender := by
-  cases claim <;> cases lender <;>
-    simp [Source.covers, Source.matchesLoan, Option.any_eq_true] at ok ⊢
-  · obtain ⟨root, a, ha, d, hd, pre⟩ := ok
-    exact ⟨root, a, ha, d, hd, pre⟩
-  · exact ⟨ok.1.1, ok.1.2, ok.2⟩
+    (ok : claim.matchesLoan lender = true) : claim.covers lender := of_decide_eq_true ok
 
 /-- A runtime lender is either present in restored caller storage or a
 borrow forwarded from an input handle. No callee temporary qualifies. -/

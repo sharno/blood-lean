@@ -15,8 +15,13 @@ def Body.parameters (b : Body) : List Place :=
 
 /-- A record and an overlapping part cannot be allocated as separate owners. -/
 def Separate (p q : Place) : Prop :=
-  p.root ≠ q.root ∨ (¬ p.steps <+: q.steps ∧ ¬ q.steps <+: p.steps)
-  deriving Decidable
+  p.root ≠ q.root ∨
+    (¬ p.steps.map Step.eraseIndex <+: q.steps.map Step.eraseIndex ∧
+     ¬ q.steps.map Step.eraseIndex <+: p.steps.map Step.eraseIndex)
+
+instance (p q : Place) : Decidable (Separate p q) := by
+  unfold Separate
+  infer_instance
 
 /-- The flat slot representation requires only disjoint, inhabited formals.
 Aliasing through incoming views is represented separately by held lenders. -/
@@ -27,10 +32,10 @@ def Body.layoutOK (b : Body) : Bool :=
 /-- Initial contents of an input slot, before any instruction runs. -/
 def Body.initialCell {α : Type} (b : Body) (labels : Place → α) (p : Place) : Cell α :=
   match b.typeOf p with
-  | some (.view _) => .loan (.held p)
+  | some (.view _) | some (.slice _) => .loan (.held p)
   | some (.named ..) | some (.array ..) | some .text => .owner (labels p)
   | some .unit | some .bool | some (.int ..) => .bits
-  | none | some .never | some (.slice _) | some (.mut _) => .hole
+  | none | some .never | some (.mut _) => .hole
 
 /-- Formals start full and all other slots start empty. -/
 def Body.start {α : Type} (b : Body) (labels : Place → α) : Store α :=
@@ -52,20 +57,17 @@ must identify the exact incoming holder. -/
 def Source.covers (claim : Source) (lender : Lender) : Prop :=
   match claim, lender with
   | .storage i steps, .storage p =>
-      p.root = .local i ∧ ∃ a b, fields steps = some a ∧ fields p.steps = some b ∧ a <+: b
+      p.root = .local i ∧ steps <+: p.steps.map Step.eraseIndex
   | .held i steps, .held p =>
-      p.root = .local i ∧ fields steps = fields p.steps ∧ (fields steps).isSome
+      p.root = .local i ∧ steps = p.steps.map Step.eraseIndex
   | .held .., .storage _ | .storage .., .held _ => False
+
+instance (claim : Source) (lender : Lender) : Decidable (claim.covers lender) := by
+  cases claim <;> cases lender <;> unfold Source.covers <;> infer_instance
 
 /-- Executable test of a claim against the actual source of a returned view. -/
 def Source.matchesLoan (claim : Source) (lender : Lender) : Bool :=
-  match claim, lender with
-  | .storage i steps, .storage p =>
-    p.root == .local i &&
-    (fields steps).any fun a => (fields p.steps).any fun b => decide (a <+: b)
-  | .held i steps, .held p =>
-    p.root == .local i && fields steps == fields p.steps && (fields steps).isSome
-  | .held .., .storage _ | .storage .., .held _ => false
+  decide (claim.covers lender)
 
 /-- An origin has to occur in the row of the exact output slot. -/
 def Body.listedAt (b : Body) (path : List (Step Unit)) (lender : Lender) : Bool :=

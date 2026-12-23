@@ -2,7 +2,7 @@ import Blood.Compiler.Schema
 import Blood.Memory
 
 /-! Recheck the direct read and change summaries of exported graphs. The
-projection supports fields of non-aliasing records. Reject indirect places
+projection supports fields and indexed elements. Reject indirect places
 rather than silently dropping an effect. -/
 namespace Blood.Compiler
 
@@ -45,18 +45,58 @@ def Op.touches : Op → List Touch
 def Body.touches (b : Body) : List Touch :=
   b.blocks.flatMap fun block => block.ops.flatMap Op.touches
 
-/-- Convert field ordinals to the names used in the memory model. -/
-def fields {ι : Type} (steps : List (Step ι)) : Option Path :=
-  steps.mapM fun s => match s with
-    | .field i => some ⟨toString i⟩
-    | .payload .. | .index _ | .deref | .unionField _ => none
+/-- Forget an index register when crossing a function boundary. -/
+def Step.eraseIndex {ι : Type} : Step ι → Step Unit
+  | .field i => .field i
+  | .index _ => .element
+  | .payload variant i => .payload variant i
+  | .deref => .deref
+  | .unionField i => .unionField i
+
+/-- Only direct fields and elements are in the access semantics. -/
+def Step.direct {ι : Type} : Step ι → Bool
+  | .field _ | .index _ => true
+  | .payload .. | .deref | .unionField _ => false
+
+/-- The value of each index register at one particular instruction. -/
+abbrev Indices := Nat → Nat
+
+/-- A concrete access uses the evaluated index. Equal values from unrelated
+registers designate the same element. -/
+def Step.denote (values : Indices) : Step Nat → Field
+  | .field i => ⟨toString i⟩
+  | .index t => ⟨"[" ++ toString (values t) ++ "]"⟩
+  | .payload v i => ⟨"variant " ++ toString v ++ "." ++ toString i⟩
+  | .deref => ⟨"*"⟩
+  | .unionField i => ⟨"union " ++ toString i⟩
+
+/-- The tree memory model has no wildcard field. Stop at the parent of the
+first wildcard so a summary protects *all* indices and their descendants. -/
+def commonParent : List (Step Unit) → Path
+  | [] => []
+  | .field i :: rest => ⟨toString i⟩ :: commonParent rest
+  | .index _ :: _ | .payload .. :: _ | .deref :: _ | .unionField _ :: _ => []
+
+/-- A wildcard claim stays a bound for every evaluation of the actual indices. -/
+theorem index_bound {claim : List (Step Unit)} {steps : List (Step Nat)}
+    (bound : claim <+: steps.map Step.eraseIndex) (values : Indices) :
+    commonParent claim <+: steps.map (Step.denote values) := by
+  induction claim generalizing steps with
+  | nil => simp [commonParent]
+  | cons head tail ih =>
+    cases steps with
+    | nil => simp at bound
+    | cons s rest =>
+      simp at bound
+      obtain ⟨rfl, next⟩ := bound
+      cases s <;> simp [commonParent, Step.eraseIndex, Step.element, Step.denote, ih next]
 
 /-- A path to an argument in the caller's memory. -/
 abbrev Arguments := Nat → Path
 
 /-- Interpret a signature path in the caller. -/
-def ParamPath.resolve (args : Arguments) (p : ParamPath) : Option Path :=
-  (fields p.steps).map (args p.input ++ ·)
+def ParamPath.resolve (args : Arguments) (p : ParamPath) : Path :=
+  args p.input ++ commonParent p.steps
 
 /-- The corresponding facts table, indexed by formal argument. -/
 def Body.table (b : Body) : Effect → List (List ParamPath)
@@ -65,30 +105,28 @@ def Body.table (b : Body) : Effect → List (List ParamPath)
 
 /-- A caller protects each path covered by the signature. -/
 def Body.claims (b : Body) (args : Arguments) (mode : Effect) : List Path :=
-  (b.table mode).flatten.filterMap (ParamPath.resolve args)
+  (b.table mode).flatten.map (ParamPath.resolve args)
 
 /-- A direct effect on a formal, with the receiver substituted by the caller. -/
-def Touch.resolve (args : Arguments) (arity : Nat) (t : Touch) : Option Path :=
+def Touch.resolve (args : Arguments) (arity : Nat) (values : Indices) (t : Touch) : Option Path :=
   match t.place.root with
-  | .local i => if i < arity then (fields t.place.steps).map (args i ++ ·) else none
+  | .local i =>
+    if i < arity then some (args i ++ t.place.steps.map (Step.denote values)) else none
   | .temp _ | .arena _ => none
 
 /-- A formal access is legal when its binder permits it and the corresponding
 summary row includes the same field or an ancestor. -/
 def Body.checkTouch (b : Body) (t : Touch) : Bool :=
-  match fields t.place.steps with
-  | none => false
-  | some path =>
-    match t.place.root with
-    | .temp i => decide (i < b.temps.length)
-    | .arena _ => false
-    | .local i =>
-      if i < b.binders.length then
-        (t.mode == .read || b.binders[i]? != some .view) &&
-        ((b.table t.mode)[i]?).any fun row => row.any fun claim =>
-          decide (claim.input = i) &&
-          (fields claim.steps).any fun ancestor => decide (ancestor <+: path)
-      else decide (i < b.locals.length)
+  t.place.steps.all Step.direct &&
+  match t.place.root with
+  | .temp i => decide (i < b.temps.length)
+  | .arena _ => false
+  | .local i =>
+    if i < b.binders.length then
+      (t.mode == .read || b.binders[i]? != some .view) &&
+      ((b.table t.mode)[i]?).any fun row => row.any fun claim =>
+        decide (claim.input = i ∧ claim.steps <+: t.place.steps.map Step.eraseIndex)
+    else decide (i < b.locals.length)
 
 /-- Check all instructions, including unreachable blocks. -/
 def Body.checkEffects (b : Body) : Bool :=
@@ -99,8 +137,8 @@ variable {b : Body} {t : Touch} {args : Arguments} {target : Path}
 
 /-- Every direct access to an actual argument is covered after substitution.
 The caller may supply overlapping receivers and may permute the arguments. -/
-theorem effect_covered (valid : b.checkEffects = true) (seen : t ∈ b.touches)
-    (found : t.resolve args b.binders.length = some target) :
+theorem effect_covered {values : Indices} (valid : b.checkEffects = true) (seen : t ∈ b.touches)
+    (found : t.resolve args b.binders.length values = some target) :
     ∃ path ∈ b.claims args t.mode, path <+: target := by
   simp only [Body.checkEffects, Bool.and_eq_true, List.all_eq_true] at valid
   have ok := valid.2 t seen
@@ -108,18 +146,15 @@ theorem effect_covered (valid : b.checkEffects = true) (seen : t ∈ b.touches)
   | temp | arena => simp [Touch.resolve, h] at found
   | «local» i =>
     by_cases inside : i < b.binders.length
-    · cases f : fields t.place.steps with
-      | none => simp [Body.checkTouch, f] at ok
-      | some path =>
-        simp [Touch.resolve, h, inside, f] at found
-        simp only [Body.checkTouch, f, h, ite_eq_left inside, Bool.and_eq_true,
-          Option.any_eq_true, List.any_eq_true, decide_eq_true_eq] at ok
-        obtain ⟨_, row, atRow, claimed, member, index, ancestor, atPath, bound⟩ := ok
-        refine ⟨args i ++ ancestor, List.mem_filterMap.mpr ⟨claimed, ?_, ?_⟩, ?_⟩
-        · exact List.mem_flatten.mpr ⟨row, List.mem_of_getElem? atRow, member⟩
-        · simp [ParamPath.resolve, index, atPath]
-        · rw [← found]
-          simpa only [List.prefix_append_right_inj] using bound
+    · simp [Touch.resolve, h, inside] at found
+      simp only [Body.checkTouch, h, ite_eq_left inside, Bool.and_eq_true,
+        Option.any_eq_true, List.any_eq_true, decide_eq_true_eq] at ok
+      obtain ⟨_, _, row, atRow, claim, member, index, bound⟩ := ok
+      refine ⟨claim.resolve args, List.mem_map.mpr ⟨claim, ?_, rfl⟩, ?_⟩
+      · exact List.mem_flatten.mpr ⟨row, List.mem_of_getElem? atRow, member⟩
+      · rw [← found]
+        simpa only [ParamPath.resolve, index, List.prefix_append_right_inj] using
+          index_bound bound values
     · simp [Touch.resolve, h, inside] at found
 
 /-- An arbitrary finite sequence of accesses, each a direct destructive
@@ -127,13 +162,13 @@ instruction from this graph. Allowing reordering and repetition also covers
 arbitrarily many visits to a loop body. -/
 def Changes (b : Body) (args : Arguments) (trace : List Path) : Prop :=
   ∀ target ∈ trace, ∃ t ∈ b.touches, t.mode = .change ∧
-    t.resolve args b.binders.length = some target
+    ∃ values, t.resolve args b.binders.length values = some target
 
 /-- Every direct change in the trace satisfies the compiler's claimed bound. -/
 theorem changes_covered {trace : List Path} (valid : b.checkEffects = true)
     (changes : Changes b args trace) : Covers (b.claims args .change) trace := by
   intro path mem
-  obtain ⟨event, seen, eq, hit⟩ := changes path mem
+  obtain ⟨event, seen, eq, _, hit⟩ := changes path mem
   rw [← eq]
   exact effect_covered valid seen hit
 

@@ -154,11 +154,31 @@ def packed : Body :=
     .temp 7], .make 10 .array [4, 9]], .ret 10⟩], [[⟨0, [.field 0]⟩, ⟨0, [.field 1]⟩]], [[]],
     [[⟨[.element], .view, [.storage 0 [], .held 0 [.field 0], .held 0 [.field 1]]⟩]]⟩
 
+/-- Checked body for sliceLoan. -/
+def sliceLoan : Body :=
+  ⟨[.unit, .text, .view 1, .slice 2, .int false 64], [⟨3, .index 0, 2⟩], [.view, .view], [3, 4],
+    [4, 2], 2, 0, [⟨[.read 0 ⟨⟨.local 1, []⟩, .value, .copy⟩, .read 1 ⟨⟨.local 0, [.index 0]⟩,
+    .value, .copy⟩], .ret 1⟩], [[⟨0, [.element]⟩], [⟨1, []⟩]], [[], []], [[⟨[], .view,
+    [.held 0 [.element]]⟩]]⟩
+
+/-- Checked body for sliceRead. -/
+def sliceRead : Body :=
+  ⟨[.unit, .int false 64, .slice 1], [⟨2, .index 0, 1⟩], [.view, .view], [2, 1], [1, 1], 1, 0,
+    [⟨[.read 0 ⟨⟨.local 1, []⟩, .value, .copy⟩, .read 1 ⟨⟨.local 0, [.index 0]⟩, .value, .copy⟩],
+    .ret 1⟩], [[⟨0, [.element]⟩], [⟨1, []⟩]], [[], []], [[]]⟩
+
+/-- Checked body for sliceWrite. -/
+def sliceWrite : Body :=
+  ⟨[.unit, .int false 64, .slice 1], [⟨2, .index 1, 1⟩], [.mut, .view], [2, 1], [1, 1, 0], 0, 0,
+    [⟨[.pure 0 (.bits 42) [] false, .read 1 ⟨⟨.local 1, []⟩, .value, .copy⟩, .fill ⟨.local 0,
+    [.index 1]⟩ 0, .pure 2 (.bits 0) [] false], .ret 2⟩], [[⟨0, [.element]⟩], [⟨1, []⟩]], [[⟨0,
+    [.element]⟩], []], [[]]⟩
+
 /-- All bodies produced by the compiler test. -/
 def bodies : List Body :=
   [pick, choose, score, write, identity, swap,
    reader, getToken, getPlain, flip, selectToken, countdown,
    heldText, heldToken, wrapText, twoViews, aliasViews, wrapToken,
-   packed]
+   packed, sliceLoan, sliceRead, sliceWrite]
 
 end Blood.Compiler.Fixtures

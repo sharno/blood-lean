@@ -231,6 +231,9 @@ test "export checked graphs to Lean" {
         ("aliasViews", "struct Saved { left: view str, right: view str }\nfn aliasViews(a: view str) -> Saved { Saved { left: a, right: a } }"),
         ("wrapToken", "struct Token { id: u64 }\nstruct Saved { v: view Token }\nfn wrapToken(t: Token) -> Saved { Saved { v: t } }"),
         ("packed", "fn packed(p: Pair) -> [view str; 2] { [p.a, p.b] }"),
+        ("sliceLoan", "fn sliceLoan(xs: [view str], i: u64) -> view str { xs[i] }"),
+        ("sliceRead", "fn sliceRead(xs: [u64], i: u64) -> u64 { xs[i] }"),
+        ("sliceWrite", "fn sliceWrite(mut xs: [u64], i: u64) { xs[i] = 42u64 }"),
     ]
     for (name, src) in cases {
         let p = compile_probe_closed("$pre$src", ".$name")?

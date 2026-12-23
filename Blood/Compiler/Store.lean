@@ -158,8 +158,8 @@ def Store.gather (s : Store α) (parts : List Nat) : Option (List Lender) :=
     | some (.loan lender) => some lender
     | some .hole | some .bits | some (.owner _) | some (.package ..) | none => none
 
-/-- Partial ownership semantics of a raw instruction, independent of facts. -/
-def execute (op : Op) (s : Store α) : Option (Store α) :=
+/-- Ownership transfer after evaluating all index operands. -/
+def transfer (op : Op) (s : Store α) : Option (Store α) :=
   match op with
   | .read dst site => Store.read site (temp dst) s
   | .fill dst src => Store.move (temp src) dst s
@@ -171,6 +171,17 @@ def execute (op : Op) (s : Store α) : Option (Store α) :=
   | .intrinsic dst kind args =>
     (Store.primitive s kind args).bind fun v => Store.put (temp dst) v s
   | .bind .. | .enter _ | .leave _ => none
+
+/-- Index registers are implicit operands in the projected places. -/
+def Op.indices (op : Op) : List Nat :=
+  op.touches.flatMap fun t => t.place.steps.filterMap fun step =>
+    match step with
+    | .index i => some i
+    | .field _ | .deref | .payload .. | .unionField _ => none
+
+/-- An uninitialized index is stuck even though summaries erase its value. -/
+def execute (op : Op) (s : Store α) : Option (Store α) :=
+  if op.indices.all (Store.bits s) then transfer op s else none
 
 /-- Execute instructions in source evaluation order. -/
 def sequence (ops : List Op) (s : Store α) : Option (Store α) :=

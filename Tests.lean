@@ -5,6 +5,7 @@ import Tests.CompilerEffects
 import Tests.CompilerTyping
 import Tests.CompilerSafety
 import Tests.CompilerPackages
+import Tests.CompilerIndices
 
 namespace Blood.Tests
 

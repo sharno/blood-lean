@@ -6,7 +6,7 @@ open Fixtures
 
 -- All recorded accesses, including both sides of a branch and the body of
 -- the countdown loop, must fit the actual per-argument summaries.
-example : bodies.length = 19 := by decide
+example : bodies.length = 22 := by decide
 example : bodies.all Body.checkEffects = true := by decide
 
 -- Tamper with individual data supplied by the compiler.

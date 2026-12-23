@@ -132,15 +132,23 @@ case and a write on a disjoint branch.
 
 The [bridge](bridge/README.md) exports checked graphs from a pinned Blood
 compiler. [CompilerEffects](Tests/CompilerEffects.lean) checks the real read
-and change summaries on 19 example functions, including a swap of linear
+and change summaries on 22 example functions, including a swap of linear
 fields and a loop. It also tests deliberately altered claims.
 
 [Effects](Blood/Compiler/Effects.lean) scans every instruction, including
 unreachable blocks. `effect_covered` proves that each direct parameter
 access is covered when the caller substitutes actual argument paths.
 `exported_view_preserved` then protects disjoint caller storage across any
-sequence of these direct writes. This result concerns direct record fields.
-It assumes the supplied graph and uses the tree memory model for writes.
+sequence of these direct writes. This result covers fields and indexed
+elements. It assumes the supplied graph and uses the tree memory model.
+
+[Indices](Blood/Compiler/Indices.lean) proves that an index register is
+initialized at the point of use. Separate slots stay disjoint under any
+runtime indices, even across visits to a block. The caller protects the
+parent collection at a wildcard. Element reads copy a scalar or forward a
+shared view. Element writes require scalars. [Tests](Tests/CompilerIndices.lean)
+reject a missing index operand and a layout that assumes distinct registers
+denote distinct elements. Bounds and numeric values are abstract in this pass.
 
 [Control](Blood/Compiler/Control.lean) translates each raw block to an
 instruction phase and a transfer phase. `Routed.simulate` replays each
@@ -179,7 +187,7 @@ proves the following for every certified body.
   checks constructor arity and the type at each field ordinal.
 
 [CompilerSafety](Tests/CompilerSafety.lean) produces certificates for all
-19 fixtures by kernel reduction. It checks the actual identities after the
+22 fixtures by kernel reduction. It checks the actual identities after the
 linear swap, specializes the theorems to the loop and branch examples, and
 rejects mutations that leave registers empty, use a revoked loan or omit a
 possible return origin. [Package tests](Tests/CompilerPackages.lean) check

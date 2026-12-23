@@ -181,29 +181,35 @@ private theorem gather_erase (s : Store α) (parts : List Nat) :
   | none => rfl
   | some v => cases v <;> rfl
 
-/-- A raw operation is stuck exactly when its erased execution is stuck. -/
-theorem execute_erase (op : Op) (s : Store α) :
-    execute op (Store.erase s) = (execute op s).map Store.erase := by
+private theorem transfer_erase (op : Op) (s : Store α) :
+    transfer op (Store.erase s) = (transfer op s).map Store.erase := by
   cases op with
   | read => exact read_erase _ _ _
   | fill => exact move_erase _ _ _
   | make dst shape parts =>
-    simp only [execute, gather_erase]
+    simp only [transfer, gather_erase]
     cases Store.gather s parts with
     | none => rfl
     | some sources => exact put_package _ _ _ _
   | scopeEnd => exact scope_erase _ _
   | pure =>
-    simp only [execute, compute_erase]
+    simp only [transfer, compute_erase]
     split
     · exact put_bits _ _
     · rfl
   | intrinsic dst kind args =>
-    simp only [execute, primitive_erase]
+    simp only [transfer, primitive_erase]
     cases Store.primitive s kind args with
     | none => rfl
     | some v => exact put_erase _ v _
   | bind | enter | leave => rfl
+
+/-- A raw operation is stuck exactly when its erased execution is stuck. -/
+theorem execute_erase (op : Op) (s : Store α) :
+    execute op (Store.erase s) = (execute op s).map Store.erase := by
+  have same : Store.bits (Store.erase s) = Store.bits s := funext (bits_erase s)
+  simp only [execute, same, transfer_erase]
+  split <;> rfl
 
 /-- Erasure respects the order in which operands become available. -/
 theorem sequence_erase (ops : List Op) (s : Store α) :

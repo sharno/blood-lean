@@ -28,22 +28,32 @@ A view's element must already have a concrete definition. -/
 def Body.supports (b : Body) : Ty → Bool
   | .unit | .bool | .int false 64 | .text | .never => true
   | .view elem => b.types[elem]?.any fun t => t.bits || t.resource
-  | .array _ elem => b.types[elem]?.isSome
+  | .array _ elem | .slice elem => b.types[elem]?.isSome
   | .named (_ :: _) false [] => true
-  | .int .. | .named .. | .slice _ | .mut _ => false
+  | .int .. | .named .. | .mut _ => false
 
-/-- Resolve a direct field in the compiler's projection table. -/
+/-- Resolve a direct field or a slice index. The index must be an unsigned
+64-bit temporary. Its value is allowed to vary on every evaluation. -/
 def Body.project (b : Body) (parent : Nat) (s : Step Nat) : Option Nat :=
   match s with
   | .field _ =>
     (b.projections.find? fun p => p.parent == parent && p.step == s).map Projection.child
-  | .deref | .index _ | .payload .. | .unionField _ => none
+  | .index t => do
+    let .slice elem ← b.types[parent]? | none
+    let indexTy ← b.temps[t]?
+    if b.types[indexTy]? == some (.int false 64) then some elem else none
+  | .deref | .payload .. | .unionField _ => none
 
 /-- A conflicting type for the same field is never resolved by row order. -/
 def Body.projectionOK (b : Body) (p : Projection) : Bool :=
   (b.types[p.parent]?).any (fun t => match t with
-    | .named .. => true
-    | .unit | .never | .bool | .int .. | .text | .array .. | .slice _ | .view _ | .mut _ => false) &&
+    | .named .. => match p.step with
+      | .field _ => true
+      | .index _ | .deref | .payload .. | .unionField _ => false
+    | .slice _ => match p.step with
+      | .index _ => true
+      | .field _ | .deref | .payload .. | .unionField _ => false
+    | .unit | .never | .bool | .int .. | .text | .array .. | .view _ | .mut _ => false) &&
   b.types[p.child]?.isSome && b.project p.parent p.step == some p.child
 
 /-- Compute a place's type ID from its base slot and field chain. -/
@@ -58,14 +68,21 @@ def Body.typeId (b : Body) (p : Place) : Option Nat := do
 def Body.typeOf (b : Body) (p : Place) : Option Ty :=
   (b.typeId p).bind (b.types[·]?)
 
+/-- An indexed slot stands for every possible value of the index. It cannot
+serve as a unique owner or support an exclusive transfer in this pass. -/
+def Place.indexed (p : Place) : Bool :=
+  p.steps.any fun s => match s with
+  | .index _ => true
+  | .field _ | .deref | .payload .. | .unionField _ => false
+
 /-- A check on the resolved release, independent of liveness and occupancy. -/
 def Site.permits (s : Site) (ty : Ty) : Bool :=
   match s.how, s.release with
   | .value, .copy | .copy, .copy => ty.bits || (match ty with
     | .view _ => true
     | .unit | .never | .bool | .int .. | .text | .array .. | .slice _ | .named .. | .mut _ => false)
-  | .value, .take | .move, .take => true
-  | .view, .read | .value, .read => true
+  | .value, .take | .move, .take => !s.place.indexed
+  | .view, .read | .value, .read => !s.place.indexed
   | .mut, _ | .move, _ | .copy, _ | .view, _ | .value, .dropAfter => false
 
 /-- The scalar operation's input and output types. -/
@@ -85,7 +102,8 @@ def Body.scalarOK (b : Body) (out : Ty) (op : Scalar) (args : List Arg) : Bool :
 def Body.intrinsicOK (b : Body) (out : Ty) (op : Intrinsic) (args : List Arg) : Bool :=
   match op, args with
   | .lend, [.site s] =>
-    s.how == .view && s.release == .read && (b.typeId s.place).any (fun id => out == .view id)
+    !s.place.indexed && s.how == .view && s.release == .read &&
+      (b.typeId s.place).any (fun id => out == .view id)
   | .len, [.temp t] => b.typeOf (temp t) == some .text && out == .int false 64
   | .slice, [.temp t, .temp lo, .temp hi] =>
     b.typeOf (temp t) == some .text && b.typeOf (temp lo) == some (.int false 64) &&
@@ -111,7 +129,8 @@ def Body.packOK (b : Body) (shape : Shape) (dst : Nat) (parts : List Nat) : Bool
 def Body.opOK (b : Body) : Op → Bool
   | .read dst site =>
     (b.typeOf site.place).any fun ty => site.permits ty && b.typeOf (temp dst) == some ty
-  | .fill dst src => (b.typeOf dst).any fun ty => b.typeOf (temp src) == some ty
+  | .fill dst src =>
+    (b.typeOf dst).any fun ty => (!dst.indexed || ty.bits) && b.typeOf (temp src) == some ty
   | .make dst shape parts => b.packOK shape dst parts
   | .scopeEnd ids => ids.all fun i => decide (b.binders.length ≤ i ∧ i < b.locals.length)
   | .pure dst op args _ => (b.typeOf (temp dst)).any fun out => b.scalarOK out op args

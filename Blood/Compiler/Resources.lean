@@ -163,6 +163,9 @@ private theorem primitive_free {kind : Intrinsic} {args : List Arg}
 /-- One successful instruction preserves the slot layout and the multiset
 of owners, even if the code was never submitted to a verifier. -/
 theorem execute_conserves {op : Op} (ok : execute op s = some out) : Conserves s out := by
+  unfold execute at ok
+  split at ok
+  case isFalse => contradiction
   cases op with
   | read => exact read_keeps ok
   | fill => exact move_keeps ok
@@ -171,7 +174,7 @@ theorem execute_conserves {op : Op} (ok : execute op s = some out) : Conserves s
     exact put_free rfl put
   | scopeEnd => exact scope_keeps ok
   | pure =>
-    rw [execute] at ok
+    rw [transfer] at ok
     split at ok
     · exact put_free rfl ok
     · contradiction
