@@ -128,6 +128,20 @@ the original value. A read that looks like the last one in the source can
 happen again on the next iteration. [Tests](Tests/LiveGraph.lean) cover this
 case and a write on a disjoint branch.
 
+## Checking compiler output
+
+The [bridge](bridge/README.md) exports checked graphs from a pinned Blood
+compiler. [CompilerEffects](Tests/CompilerEffects.lean) checks the real read
+and change summaries on 12 example functions, including a swap of linear
+fields and a loop. It also tests deliberately altered claims.
+
+[Effects](Blood/Compiler/Effects.lean) scans every instruction, including
+unreachable blocks. `effect_covered` proves that each direct parameter
+access is covered when the caller substitutes actual argument paths.
+`exported_view_preserved` then protects disjoint caller storage across any
+sequence of these direct writes. This result concerns direct record fields.
+It assumes the supplied graph and uses the tree memory model for writes.
+
 ## Comparison with Blood
 
 The Lean checker accepts a temporary move of `p.a` while a helper's returned
@@ -139,12 +153,25 @@ field itself.
 Both also reject overwriting an occupied linear field. [Blood #1184](https://github.com/anomalyco/blood/issues/1184)
 tracks the diagnostic that suggests consuming the entire borrowed parameter.
 
+On [dev at 05c5a1ce](https://github.com/anomalyco/blood/commit/05c5a1ce22e43727360824d182130f9f1e2b1394),
+`getToken` and `getPlain` have identical exported instructions. Returning a
+view of the linear token yields a storage origin for the entire argument
+and a forwarded origin for the field. The ordinary token yields just the
+field's storage. The exported rows document this difference without
+assigning a cause to the caller diagnostic.
+
+[Blood #1218](https://github.com/anomalyco/blood/issues/1218) records a
+separate difference between a field assignment and a helper call before a
+same-index slice refill.
+
 ## Scope
 
-Inputs are Lean terms. The checker validates supplied summaries for all
-functions, including mutually recursive ones. It doesn't run Blood's inference
-algorithm or import compiler output. Origin claims list exact parameter paths
-and may include extra alternatives. Write claims may also cover whole ancestors.
+The standalone models use Lean terms. The original summary checker validates
+supplied claims for all functions, including mutually recursive ones. Origin
+claims list exact parameter paths and may include extra alternatives. Write
+claims may also cover whole ancestors. The compiler bridge separately checks
+a projection of actual graphs. Blood's inference algorithm remains outside
+the proof.
 
 View functions share an arity, only borrow and forward, and return one view.
 The caller has one record with distinct top-level bindings and no aliasing

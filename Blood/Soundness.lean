@@ -67,16 +67,23 @@ theorem summary_sound (ok : validate p s = true) (run : Trace p [([], entry)] tr
     Covers (writes s entry) trace := by
   simpa [pending] using trace_covers ok run
 
+/-- Disjointness from a covering path extends to each of its descendants. -/
+theorem Covers.apart {claims : List Path} (bound : Covers claims trace)
+    (ok : avoids view claims = true) :
+    ∀ target ∈ trace, ¬ Overlap view target := by
+  simp only [avoids, List.all_eq_true, decide_eq_true_eq] at ok
+  intro target mem conflict
+  obtain ⟨path, listed, bound⟩ := bound target mem
+  apply ok path listed
+  rcases conflict with ancestor | descendant
+  · exact List.prefix_or_prefix_of_prefix ancestor bound
+  · exact Or.inr (bound.trans descendant)
+
 /-- No step replaces the protected path, any ancestor or any descendant. -/
 theorem no_conflicting_write (ok : accepts p s entry view = true)
     (run : Trace p [([], entry)] trace) :
     ∀ target ∈ trace, ¬ Overlap view target := by
-  simp only [accepts, avoids, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at ok
-  intro target mem conflict
-  obtain ⟨path, listed, bound⟩ := summary_sound ok.1 run target mem
-  apply ok.2 path listed
-  rcases conflict with ancestor | descendant
-  · exact List.prefix_or_prefix_of_prefix ancestor bound
-  · exact Or.inr (bound.trans descendant)
+  simp only [accepts, Bool.and_eq_true] at ok
+  exact (summary_sound ok.1 run).apart ok.2
 
 end Blood

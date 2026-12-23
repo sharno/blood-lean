@@ -1,0 +1,41 @@
+# Reproducing the compiler fixtures
+
+[lean_export_tests.blood](lean_export_tests.blood) runs in the upstream
+`blood.own` compiler test batch. It uses Blood's [closed-slot probe
+harness](https://github.com/anomalyco/blood/blob/05c5a1ce22e43727360824d182130f9f1e2b1394/compiler/own/probes_tests.blood#L60-L66)
+to parse, resolve and check each example with the harness's small prelude.
+It then calls `check_body_full` and exports data from the resulting
+`CheckedBody`. The projection includes type nodes, projection types, block
+instructions, access modes, control edges and selected `FactsSig` rows.
+The two inputs `getPlain` and `getToken` differ in the linearity of the token
+declaration. That declaration itself lives outside the exported body.
+
+From the Lean repository root, use a local clone of
+[Blood](https://github.com/anomalyco/blood) containing revision
+`05c5a1ce22e43727360824d182130f9f1e2b1394`. The generator uses `git archive`
+in a temporary directory and leaves the original clone untouched. It needs
+Go 1.24 or later, Git, tar and a working Blood bootstrap compiler on PATH.
+Tested with Blood 0.0.19 (`54f5e63e`).
+
+```sh
+go test bridge/export.go bridge/export_test.go
+go vet bridge/export.go bridge/export_test.go
+go run bridge/export.go "$HOME/src-sharno/blood" > /tmp/blood-fixtures.lean
+diff -u Tests/Fixtures.lean /tmp/blood-fixtures.lean
+lake test
+```
+
+[Fixtures.lean](../Tests/Fixtures.lean) contains first-order constructor
+data. Lean elaborates it against [Schema.lean](../Blood/Compiler/Schema.lean).
+The exporter refuses unsupported constructors, nonempty block parameter
+lists and edge arguments. The test suite checks the number of bodies and
+rechecks the claims, including negative controls with modified summaries.
+
+## Trust boundary
+
+The compiler supplies the graph and the claims. The Blood helper and Go
+renderer are trusted to transcribe the selected data. The proofs apply to
+the resulting Lean terms. The projection omits source positions, text
+contents, nominal declarations, backend plans, drop timing and facts outside
+the selected rows. The bridge does not prove that Blood produced the
+right graph for a source file or emitted equivalent machine code.

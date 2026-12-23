@@ -54,17 +54,23 @@ theorem Write.preserves (edit : Write before target after) (apart : ¬ Overlap v
 
 variable {n : Nat} {p : Program n} {s : Summary n} {entry : Cmd n} {trace : List Path}
 
+/-- A bound on a trace is enough to protect a disjoint view, regardless of
+which checker supplied the bound. -/
+theorem Covers.preserves {claims : List Path} (bound : Covers claims trace)
+    (ok : avoids view claims = true) (effects : ApplyWrites before trace after) :
+    after.read view = before.read view := by
+  induction effects with
+  | done => rfl
+  | cons edit _ ih =>
+    rw [ih (fun path mem => bound path (List.mem_cons_of_mem _ mem))]
+    exact edit.preserves (bound.apart ok _ List.mem_cons_self)
+
 /-- A live view observes the same subtree after every finite execution prefix.
 In particular, a successful read cannot turn into a missing field. -/
 theorem view_preserved (ok : accepts p s entry view = true)
     (run : Trace p [([], entry)] trace) (effects : ApplyWrites before trace after) :
     after.read view = before.read view := by
-  have safe := no_conflicting_write ok run
-  clear run
-  induction effects with
-  | done => rfl
-  | cons edit _ ih =>
-    rw [ih (fun path mem => safe path (List.mem_cons_of_mem _ mem))]
-    exact edit.preserves (safe _ List.mem_cons_self)
+  simp only [accepts, Bool.and_eq_true] at ok
+  exact (summary_sound ok.1 run).preserves ok.2 effects
 
 end Blood

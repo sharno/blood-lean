@@ -1,0 +1,258 @@
+/-! A projection of Blood's checked control-flow graphs and FactsSig.
+Numbers are the compiler's own zero-based ordinals at this boundary.
+A projection includes the field types the checker interned for the body.
+The verifier must check references before treating them as typed IDs. -/
+namespace Blood.Compiler
+
+/-- Nodes in the per-function type table. -/
+inductive Ty where
+  /-- The unique empty value. -/
+  | unit
+  /-- No returning values. -/
+  | never
+  /-- Two truth values. -/
+  | bool
+  /-- A fixed-width integer. -/
+  | int (signed : Bool) (bits : Nat)
+  /-- A string. -/
+  | text
+  /-- Nominal slot path, forwarding status and generic type arguments. -/
+  | named (slots : List Nat) (forwarded : Bool) (args : List Nat)
+  /-- A borrowed sequence. -/
+  | slice (elem : Nat)
+  /-- A shared borrow. -/
+  | view (elem : Nat)
+  /-- An exclusive borrow. -/
+  | mut (elem : Nat)
+deriving DecidableEq
+
+/-- Scope of a place in a single function. -/
+inductive Root where
+  /-- Formals precede ordinary locals. -/
+  | local (id : Nat)
+  /-- A compiler temporary. -/
+  | temp (id : Nat)
+  /-- The block introducing a region. -/
+  | arena (block : Nat)
+deriving DecidableEq
+
+/-- Index operations on concrete places carry the index temporary. Summaries
+replace it with unit, so a callee cannot name a caller's temporary. -/
+inductive Step (ι : Type) where
+  /-- A record or tuple field. -/
+  | field (index : Nat)
+  /-- A variant field. -/
+  | payload (variant index : Nat)
+  /-- An array or slice access. -/
+  | index (atIndex : ι)
+  /-- Through a stored borrow. -/
+  | deref
+  /-- A union member. -/
+  | unionField (index : Nat)
+deriving DecidableEq
+
+/-- A summary cannot distinguish two indices. -/
+def Step.element : Step Unit := .index ()
+
+/-- Type of a single projection in the compiler's interned places. -/
+structure Projection where
+  /-- Source type. -/
+  parent : Nat
+  /-- Step as it appears in the body. -/
+  step : Step Nat
+  /-- Projected type. -/
+  child : Nat
+deriving DecidableEq
+
+/-- A concrete access in an operation. -/
+structure Place where
+  /-- Base location. -/
+  root : Root
+  /-- Outermost step first. -/
+  steps : List (Step Nat)
+deriving DecidableEq
+
+/-- Argument convention. -/
+inductive Binder where
+  /-- Borrow for reading. -/
+  | view
+  /-- Borrow for writing. -/
+  | mut
+  /-- Transfer the argument. -/
+  | move
+deriving DecidableEq
+
+/-- The source-level form of an access. -/
+inductive Use where
+  /-- Request a shared loan. -/
+  | view
+  /-- Request exclusive access. -/
+  | mut
+  /-- Explicit transfer. -/
+  | move
+  /-- Let the compiler select the access mode. -/
+  | value
+  /-- Explicit copy. -/
+  | copy
+deriving DecidableEq
+
+/-- The actual decision in the ownership pass. -/
+inductive Release where
+  /-- Read without transferring. -/
+  | read
+  /-- Remove the previous owner. -/
+  | take
+  /-- Duplicate a copyable value. -/
+  | copy
+  /-- The value can be discarded after use. -/
+  | dropAfter
+deriving DecidableEq
+
+/-- A use site joined to the decision for that exact use ID. -/
+structure Site where
+  /-- Location accessed. -/
+  place : Place
+  /-- Requested mode. -/
+  how : Use
+  /-- Resolved mode. -/
+  release : Release
+deriving DecidableEq
+
+/-- Operands already evaluated into registers or borrowed at the instruction. -/
+inductive Arg where
+  /-- A temporary operand. -/
+  | temp (id : Nat)
+  /-- An operand with its own access. -/
+  | site (use : Site)
+deriving DecidableEq
+
+/-- Bits-only operations in the exported fragment. -/
+inductive Scalar where
+  /-- Literal bits, including the representation of unit. -/
+  | bits (value : Nat)
+  /-- A text constant with its bytes abstracted away. -/
+  | text
+  /-- Integer addition. -/
+  | add
+  /-- Integer subtraction. -/
+  | sub
+deriving DecidableEq
+
+/-- Primitive operations with ownership-relevant arguments. -/
+inductive Intrinsic where
+  /-- Text length. -/
+  | len
+  /-- Text slice. -/
+  | slice
+  /-- Borrow a place. -/
+  | lend
+  /-- Tie a borrow to an owner. -/
+  | borrow
+deriving DecidableEq
+
+/-- An operation in the checked CFG. -/
+inductive Op where
+  /-- Read into a temporary using a resolved release. -/
+  | read (dst : Nat) (site : Site)
+  /-- Write from a temporary. -/
+  | fill (dst : Place) (src : Nat)
+  /-- Bind a matched place as a local. -/
+  | bind (dst : Nat) (site : Site)
+  /-- End the named local lifetimes. -/
+  | scopeEnd (locals : List Nat)
+  /-- Compute a scalar, possibly trapping on overflow. -/
+  | pure (dst : Nat) (scalar : Scalar) (args : List Arg) (traps : Bool)
+  /-- Apply a primitive. -/
+  | intrinsic (dst : Nat) (kind : Intrinsic) (args : List Arg)
+  /-- Introduce a region. -/
+  | enter (arena : Nat)
+  /-- Release a region. -/
+  | leave (arena : Nat)
+deriving DecidableEq
+
+/-- How a basic block ends. -/
+inductive Term where
+  /-- Jump to a successor. -/
+  | jump (target : Nat)
+  /-- Test a temporary. -/
+  | branch (cond yes no : Nat)
+  /-- Return a value. -/
+  | ret (value : Nat)
+  /-- Propagate an error. -/
+  | raise (row value : Nat)
+  /-- Explicit abort. -/
+  | trap
+  /-- Missing arm of an exhaustive dispatch. -/
+  | unreachable
+deriving DecidableEq
+
+/-- A sequence of operations and exactly one terminator. -/
+structure Block where
+  /-- Instructions in evaluation order. -/
+  ops : List Op
+  /-- Final control transfer. -/
+  term : Term
+deriving DecidableEq
+
+/-- A signature path, relative to an argument. -/
+structure ParamPath where
+  /-- Formal argument number. -/
+  input : Nat
+  /-- Path with element indices erased. -/
+  steps : List (Step Unit)
+deriving DecidableEq
+
+/-- Borrowing storage and forwarding the references held in it have different
+substitution rules at a call. -/
+inductive Source where
+  /-- The argument is a lender. -/
+  | storage (input : Nat) (path : List (Step Unit))
+  /-- The argument forwards a lender. -/
+  | held (input : Nat) (path : List (Step Unit))
+deriving DecidableEq
+
+/-- Access permitted through the result. -/
+inductive LoanKind where
+  /-- Observe only. -/
+  | view
+  /-- Exclusive access. -/
+  | mut
+deriving DecidableEq
+
+/-- One potentially borrowing slot in a result. -/
+structure ResultOrigin where
+  /-- Which slot. -/
+  output : List (Step Unit)
+  /-- How the slot borrows. -/
+  kind : LoanKind
+  /-- Possible lenders. -/
+  sources : List Source
+deriving DecidableEq
+
+/-- The fragment of a CheckedBody consumed by Lean. -/
+structure Body where
+  /-- Type table. -/
+  types : List Ty
+  /-- Typings of field and element projections. -/
+  projections : List Projection
+  /-- Conventions of the formal parameters. -/
+  binders : List Binder
+  /-- Local type indices, formals first. -/
+  locals : List Nat
+  /-- Type index for each temporary. -/
+  temps : List Nat
+  /-- Declared return type index. -/
+  result : Nat
+  /-- First block. -/
+  entry : Nat
+  /-- Block table. -/
+  blocks : List Block
+  /-- May-read paths by formal. -/
+  reads : List (List ParamPath)
+  /-- May-change paths by formal. -/
+  changes : List (List ParamPath)
+  /-- Loan sources by exit then output path. -/
+  origins : List (List ResultOrigin)
+deriving DecidableEq
+
+end Blood.Compiler

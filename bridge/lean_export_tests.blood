@@ -1,0 +1,194 @@
+/// Run as a test in the Blood compiler's own batch. Only constructors and
+/// ordinals enter the generated Lean terms. Unknown cases fail the export.
+namespace blood.own;
+
+priv fn lean_list(items: Vec<str>) -> str { "[${std.text.join(items, ", ")}]" }
+
+priv fn lean_root(root: blood.cfg.Root) -> str {
+    match root {
+        .Local { local } => ".local ${blood.Ordinal.index(local)}"
+        .Temp { temp } => ".temp ${blood.Ordinal.index(temp)}"
+        .Arena { block } => ".arena ${blood.Ordinal.index(block)}"
+    }
+}
+
+priv fn lean_step(s: blood.cfg.Step) -> str {
+    match s {
+        .Field { index } => ".field $index"
+        .VariantField { variant, index } => ".payload $variant $index"
+        .Element { at } => ".index ${blood.Ordinal.index(at)}"
+        .Deref => ".deref"
+        .UnionField { index } => ".unionField $index"
+    }
+}
+
+priv fn lean_path(s: blood.PathStep) -> str {
+    match s {
+        .Field { index } => ".field $index"
+        .VariantField { variant, index } => ".payload $variant $index"
+        .Element => ".element"
+        .Deref => ".deref"
+        .UnionField { index } => ".unionField $index"
+    }
+}
+
+priv fn lean_place(g: blood.cfg.Cfg, id: blood.cfg.PlaceId) -> str {
+    let p = g.places.rows[blood.Ordinal.index(id)]
+    "⟨${lean_root(p.root)}, ${lean_list([lean_step(s) for s in p.steps])}⟩"
+}
+
+priv fn lean_use(c: CheckedBody, site: blood.cfg.UseId) -> str {
+    let i = blood.Ordinal.index(site)
+    let u = c.cfg.uses.rows[i]
+    let how = match u.how { .View => ".view", .Mut => ".mut", .Move => ".move", .Value => ".value", .Copy => ".copy" }
+    let rel = match c.facts.release.rows[i] { .Read => ".read", .Take => ".take", .Copy => ".copy", .DropAfter => ".dropAfter" }
+    "⟨${lean_place(c.cfg, u.place)}, $how, $rel⟩"
+}
+
+priv fn lean_arg(c: CheckedBody, a: blood.cfg.Arg) -> str {
+    match a {
+        .Temp { temp } => ".temp ${blood.Ordinal.index(temp)}"
+        .Site { site } => ".site ${lean_use(c, site)}"
+    }
+}
+
+priv fn lean_op(c: CheckedBody, op: blood.cfg.Op) -> str {
+    match op {
+        .Read { dst, site } => ".read ${blood.Ordinal.index(dst)} ${lean_use(c, site)}"
+        .Fill { dst, src } => ".fill ${lean_place(c.cfg, dst)} ${blood.Ordinal.index(src)}"
+        .Bind { local, site } => ".bind ${blood.Ordinal.index(local)} ${lean_use(c, site)}"
+        .ScopeEnd { locals } => ".scopeEnd ${lean_list(["${blood.Ordinal.index(l)}" for l in locals])}"
+        .Make { .. } => ".unsupported"
+        .Pure { dst, scalar, args, traps } => {
+            let kind = match scalar {
+                .Lit { bits } => "(.bits $bits)"
+                .Text { .. } => ".text"
+                .Binary { op: std.meta.BinOp.Add } => ".add"
+                .Binary { op: std.meta.BinOp.Sub } => ".sub"
+                .QuoteDef { .. } | .Const { .. } | .Unary { .. } | .Binary { .. } => ".unsupported"
+            }
+            ".pure ${blood.Ordinal.index(dst)} $kind ${lean_list([lean_arg(c, a) for a in args])} $traps"
+        }
+        .Call { .. } => ".unsupported"
+        .Enter { arena } => ".enter ${blood.Ordinal.index(arena)}"
+        .Leave { arena } => ".leave ${blood.Ordinal.index(arena)}"
+        .Intrinsic { dst, row, args, .. } => {
+            let kind = if row is blood.intrinsics.IntrinsicId.StrLen { ".len" }
+                else if row is blood.intrinsics.IntrinsicId.StrSlice { ".slice" }
+                else if row is blood.intrinsics.IntrinsicId.Lend { ".lend" }
+                else if row is blood.intrinsics.IntrinsicId.RtBindBorrow { ".borrow" }
+                else { ".unsupported" }
+            ".intrinsic ${blood.Ordinal.index(dst)} $kind ${lean_list([lean_arg(c, a) for a in args])}"
+        }
+        .Closure { .. } | .Assert { .. } | .SpliceMut { .. } => ".unsupported"
+    }
+}
+
+priv fn lean_term(term: blood.cfg.Term) -> str {
+    match term {
+        .Goto { to } => ".jump ${blood.Ordinal.index(to)}"
+        .Branch { cond, yes, no } => ".branch ${blood.Ordinal.index(cond)} ${blood.Ordinal.index(yes)} ${blood.Ordinal.index(no)}"
+        .Return { value } => ".ret ${blood.Ordinal.index(value)}"
+        .Raise { row, value, .. } => ".raise ${blood.Ordinal.index(row)} ${blood.Ordinal.index(value)}"
+        .Trap { .. } => ".trap"
+        .Unreachable => ".unreachable"
+        .Open | .Switch { .. } | .Fallible { .. } | .Nonlocal { .. } | .Interrupt => ".unsupported"
+    }
+}
+
+priv fn lean_block(c: CheckedBody, b: blood.cfg.Block) -> str {
+    if b.params.len() != 0 || b.edge_args.len() != 0 { return ".unsupported" }
+    let ops = [lean_op(c, c.cfg.ops.rows[blood.Ordinal.index(id)]) for id in b.ops]
+    "⟨${lean_list(ops)}, ${lean_term(b.term)}⟩"
+}
+
+priv fn lean_source(s: blood.OriginSource) -> str {
+    match s {
+        .Storage { input, steps } => ".storage $input ${lean_list([lean_path(p) for p in steps])}"
+        .Held { input, steps } => ".held $input ${lean_list([lean_path(p) for p in steps])}"
+        .TypeSlot { .. } | .CallableEnv { .. } | .ScopedService { .. } => ".unsupported"
+    }
+}
+
+priv fn lean_origin(r: blood.ResultOrigin) -> str {
+    let kind = match r.kind { .View => ".view", .Mut => ".mut" }
+    "⟨${lean_list([lean_path(p) for p in r.out_steps])}, $kind, ${lean_list([lean_source(s) for s in r.sources])}⟩"
+}
+
+priv fn lean_access(a: blood.ParamPath) -> str {
+    "⟨${a.input}, ${lean_list([lean_path(p) for p in a.steps])}⟩"
+}
+
+priv fn lean_binder(b: blood.Binder) -> str {
+    match b { .View => ".view", .Mut => ".mut", .Move => ".move" }
+}
+
+priv fn lean_type(t: blood.TyNode) -> str {
+    match t {
+        .Unit => ".unit"
+        .Never => ".never"
+        .Bool => ".bool"
+        .Int { signed, bits } => ".int $signed $bits"
+        .Str => ".text"
+        .Named { slot, args } => {
+            let ids = lean_list(["$i" for i in slot.slots])
+            let types = lean_list(["${blood.Ordinal.index(a)}" for a in args])
+            ".named $ids ${slot.forwarded} $types"
+        }
+        .Slice { elem } => ".slice ${blood.Ordinal.index(elem)}"
+        .View { elem } => ".view ${blood.Ordinal.index(elem)}"
+        .Mut { elem } => ".mut ${blood.Ordinal.index(elem)}"
+        .Float { .. } | .Param { .. } | .Array { .. } | .Tuple { .. } | .Simd { .. } |
+        .Buf { .. } | .Fn { .. } | .Closure { .. } | .Variant { .. } | .Infer { .. } => ".unsupported"
+    }
+}
+
+priv fn lean_projection(g: blood.cfg.Cfg, p: blood.cfg.Place) -> str {
+    if p.up is .Some(parent) && p.steps.len() != 0 {
+        let ty = g.places.rows[blood.Ordinal.index(parent)].ty
+        "⟨${blood.Ordinal.index(ty)}, ${lean_step(p.steps[p.steps.len() - 1])}, ${blood.Ordinal.index(p.ty)}⟩"
+    } else { ".unsupported" }
+}
+
+priv fn lean_graph(c: CheckedBody) -> str {
+    let g = c.cfg
+    let sig = c.facts.sig
+    let binders = lean_list([lean_binder(g.locals.rows[i].binder) for i in 0..g.header.param_count.to_u64()])
+    let blocks = lean_list([lean_block(c, b) for b in g.blocks.rows])
+    let reads = lean_list([lean_list([lean_access(a) for a in row]) for row in sig.reads])
+    let changes = lean_list([lean_list([lean_access(a) for a in row]) for row in sig.changes])
+    let origins = lean_list([lean_list([lean_origin(r) for r in row]) for row in sig.result_origins])
+    let types = lean_list([lean_type(t) for t in g.types.nodes])
+    let locals = lean_list(["${blood.Ordinal.index(l.ty)}" for l in g.locals.rows])
+    let temps = lean_list(["${blood.Ordinal.index(t)}" for t in g.temps.rows])
+    let projections = lean_list([lean_projection(g, p) for p in g.places.rows if p.up is .Some])
+    "⟨$types, $projections, $binders, $locals, $temps, ${blood.Ordinal.index(g.header.ret)}, ${blood.Ordinal.index(g.entry)}, $blocks, $reads, $changes, $origins⟩"
+}
+
+test "export checked graphs to Lean" {
+    let pre = "namespace p;\nstruct Pair { a: str, b: str }\nstruct Game { name: str, score: u64 }\n"
+    let cases = [
+        ("pick", "fn pick(p: Pair) -> view str { p.b }"),
+        ("choose", "fn choose(p: Pair, first: bool) -> view str { if first { p.a } else { p.b } }"),
+        ("score", "fn score(mut g: Game) { g.score += 1 }"),
+        ("write", "fn write(mut g: Game) { g.score = 1 }"),
+        ("identity", "fn identity(p: view str) -> view str { p }"),
+        ("swap", "fn swap(mut p: Pair) { let a = move p.a; p.a = move p.b; p.b = move a }"),
+        ("reader", "fn reader(g: Game) -> u64 { g.score }"),
+        ("getToken", "linear struct Token { id: u64 }\nstruct Tokens { a: Token, b: Token }\nfn getToken(p: Tokens) -> view Token { p.b }"),
+        ("getPlain", "struct Token { id: u64 }\nstruct Tokens { a: Token, b: Token }\nfn getPlain(p: Tokens) -> view Token { p.b }"),
+        ("flip", "linear struct Token { id: u64 }\nstruct Tokens { a: Token, b: Token }\nfn flip(mut p: Tokens) { let a = move p.a; p.a = move p.b; p.b = move a }"),
+        ("selectToken", "linear struct Token { id: u64 }\nstruct Tokens { a: Token, b: Token }\nfn selectToken(p: Tokens, first: bool) -> view Token { if first { p.a } else { p.b } }"),
+        ("countdown", "fn countdown(mut g: Game, again: bool) { while again { g.score -= 1 } }"),
+    ]
+    for (name, src) in cases {
+        let p = compile_probe_closed("$pre$src", ".$name")?
+        assert p.verdict == "accepted"
+        provide { std.sys.SystemStdio } {
+            if p.verdict == "accepted" {
+                let c = check_body_full(p.cfg.clone(), p.env, p.callees, .None)?
+                std.sys.Stdio.eprintln("LEAN $name ${lean_graph(c)}")
+            } else { std.sys.Stdio.eprintln("Rejected $name ${p.verdict}") }
+        }
+    }
+}
