@@ -32,4 +32,5 @@ import Blood.Compiler.Own.Source.Read
 import Blood.Compiler.Own.Euler.Checked
 import Blood.Compiler.Own.Intern.Capacity
 import Blood.Compiler.Own.Raw.Source.Batch
-import Blood.Compiler.Signature.Code.Library
+import Blood.Compiler.Signature.Code.Lower
+import Blood.Compiler.Signature.Search.Total

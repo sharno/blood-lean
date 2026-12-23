@@ -1,0 +1,117 @@
+import Blood.Prove.Source.Typed.Control.Statement
+
+namespace Blood.Prove.Source.Typed.Control
+
+variable {L : Language} {A : Actions L} {r : Option L.Kind}
+
+/-- Interpret a value at its proved result type. -/
+def inject {k : L.Kind} (M : Runtime A) (typed : r = some k) (x : M.Value k) :
+    Output M.Value r :=
+  typed.symm ▸ (show Output M.Value (some k) from x)
+
+/-- A failed operand, failed call or exhausted budget never falls
+through. The budget bounds each loop separately. A range captures its
+bounds and a break value cannot escape the range that consumes it. -/
+def Stmt.run (M : Runtime A) (fuel : Nat) {Γ : L.Scope} :
+    Stmt A r Γ → M.Env Γ → Option (Exit (Output M.Value r) × M.Env Γ)
+  | .result h x, env | .exitValue h x, env => do return (.returned (inject M h (← x.eval M.toMeaning env)), env)
+  | .early h test x tail, env => do
+    if M.test (← test.eval M.toMeaning env) then
+      return (.returned (inject M h (← x.eval M.toMeaning env)), env)
+    tail.run M fuel env
+  | .leave h, env => some (.returned (h.symm ▸ (show Output M.Value none from ())), env)
+  | .leaveIf h test tail, env => do
+    if M.test (← test.eval M.toMeaning env) then
+      return (.returned (h.symm ▸ (show Output M.Value none from ())), env)
+    tail.run M fuel env
+  | .discardOrBreak op, env => do
+    let (present, post) ← M.act op env
+    return (if M.test present then .normal else .stop, post)
+  | .next, env => some (.skip, env)
+  | .bind _ _ value tail, env => do
+    let x ← value.eval M.toMeaning env
+    unbind (tail.run M fuel (x, env))
+  | .effect _ _ op tail, env => do
+    let (value, post) ← M.act op env
+    unbind (tail.run M fuel (value, post))
+  | .act op, env => do
+    let (_, post) ← M.act op env
+    return (.normal, post)
+  | .assign dst value, env => do
+    return (.normal, dst.set (← value.eval M.toMeaning env) env)
+  | .seq first rest, env =>
+    thenDo (first.run M fuel env) (rest.run M fuel)
+  | .branch test yes no, env => do
+    if M.test (← test.eval M.toMeaning env) then yes.run M fuel env else no.run M fuel env
+  | .whenTrue test body, env => do
+    if M.test (← test.eval M.toMeaning env) then body.run M fuel env else return (.normal, env)
+  | .whileLoop test body, env =>
+    repeatWhile (fun s => (test.eval M.toMeaning s).map M.test) (body.run M fuel) fuel env
+  | .forever body, env => repeatWhile (fun _ => some true) (body.run M fuel) fuel env
+  | .range _ _ lo hi body, env => do
+    let start := M.bound (← lo.eval M.toMeaning env)
+    let stop := M.bound (← hi.eval M.toMeaning env)
+    forRange (fun i s => unbind (body.run M fuel (M.index i, s))) start (stop - start) env
+  | .find _ _ lo hi test value fallback tail, env => do
+    let start := M.bound (← lo.eval M.toMeaning env)
+    let stop := M.bound (← hi.eval M.toMeaning env)
+    let action ← iterate (fun i => do
+      if M.test (← test.eval M.toMeaning (M.index i, env)) then
+        return .leave (← value.eval M.toMeaning (M.index i, env))
+      return .next) start (stop - start)
+    let x ← match action with
+      | .next => fallback.eval M.toMeaning env
+      | .leave x => some x
+    unbind (tail.run M fuel (x, env))
+
+/-- Passing modes do not change the underlying value type. -/
+inductive Passing where
+  /-- Ordinary argument. -/
+  | value
+  /-- Mutable borrow. -/
+  | mutable
+  /-- Consumed by the callee. -/
+  | moving
+
+/-- Preserve each mode in the declaration checked against Blood. -/
+def Passing.apply : Passing → Surface.Ty → Surface.Ty
+  | .value => id
+  | .mutable => .mutable
+  | .moving => .moving
+
+/-- A routine with explicit parameter modes and a typed statement body.
+An ordinary query exposes the result alone. For procedures, proofs
+can additionally observe updates in the parameter environment. -/
+structure Routine (A : Actions L) (Γ : L.Scope) (r : Option L.Kind) where
+  /-- Export status. -/
+  visibility : Surface.Visibility
+  /-- Exact function name. -/
+  name : String
+  /-- Source parameter modes, in declaration order. -/
+  passing : String → Passing := fun _ => .value
+  /-- Executable body. -/
+  body : Stmt A r Γ
+
+variable {Γ : L.Scope}
+
+/-- Compare the whole declaration, including parameter names. -/
+def Routine.erase (fn : Routine A Γ r) : Surface.Function :=
+  ⟨fn.visibility, fn.name, Γ.map (fun p => (p.1, (fn.passing p.1).apply (L.spell p.2))),
+    (r.map L.spell).getD .unit, fn.body.erase⟩
+
+/-- A non-unit query must have returned an actual result. -/
+def Routine.run {k : L.Kind} (fn : Routine A Γ (some k)) (M : Runtime A)
+    (fuel : Nat) (env : M.Env Γ) : Option (M.Value k) := do
+  let (.returned x, _) ← fn.body.run M fuel env | none
+  return x
+
+/-- Execute only a source-checked function. -/
+def Routine.checked {k : L.Kind} (fn : Routine A Γ (some k)) (text : String) (M : Runtime A)
+    (fuel : Nat) (env : M.Env Γ) : Option (M.Value k) :=
+  if Surface.parse text = some fn.erase then fn.run M fuel env else none
+
+theorem Routine.checked_eq {k : L.Kind} {fn : Routine A Γ (some k)} {text : String}
+    {M : Runtime A} {fuel : Nat} {env : M.Env Γ} (ok : Surface.parse text = some fn.erase) :
+    fn.checked text M fuel env = fn.run M fuel env := ite_eq_left ok
+
+end Blood.Prove.Source.Typed.Control

@@ -1,0 +1,103 @@
+import Blood.Prove.Source.Typed.Block
+
+namespace Blood.Prove.Source.Typed.Control
+
+/-- Control results preserve writes on every successful path. Failure,
+including a missing import or exhausted loop budget, is separate. -/
+inductive Exit (α : Type) where
+  /-- Evaluate the next statement. -/
+  | normal
+  /-- Skip the remainder of the current iteration. -/
+  | skip
+  /-- End the nearest loop. -/
+  | stop
+  /-- Leave the entire routine. -/
+  | returned (value : α)
+deriving DecidableEq
+
+/-- An effect may update the typed environment along with its result. -/
+abbrev Outcome (σ α : Type) := Option (Exit α × σ)
+
+variable {α σ τ : Type}
+
+/-- A binding is local to its continuation even on an early return. -/
+def unbind (run : Outcome (τ × σ) α) : Outcome σ α :=
+  run.map fun (status, _, s) => (status, s)
+
+/-- Execute the next statement only on fallthrough. -/
+def thenDo (run : Outcome σ α) (next : σ → Outcome σ α) : Option (Exit α × σ) := do
+  match ← run with
+  | (.normal, s) => next s
+  | (.skip, s) => return (.skip, s)
+  | (.stop, s) => return (.stop, s)
+  | (.returned v, s) => return (.returned v, s)
+
+/-- The loop owns stop and skip. A return always propagates. -/
+def resume (run : Outcome σ α) (next : σ → Outcome σ α) : Option (Exit α × σ) := do
+  match ← run with
+  | (.normal, s) | (.skip, s) => next s
+  | (.stop, s) => return (.normal, s)
+  | (.returned v, s) => return (.returned v, s)
+
+/-- Sized loops use their evaluated bounds rather than a fuel limit. -/
+def forRange (body : Nat → σ → Outcome σ α) : Nat → Nat → σ → Outcome σ α
+  | _, 0, s => some (.normal, s)
+  | i, n + 1, s => resume (body i s) (forRange body (i+1) n)
+
+/-- Collection values are captured once. -/
+def forList (body : τ → σ → Outcome σ α) : List τ → σ → Outcome σ α
+  | [], s => some (.normal, s)
+  | x :: xs, s => resume (body x s) (forList body xs)
+
+/-- Check the guard before charging an iteration. The final false test
+therefore succeeds even with no iterations left. -/
+def repeatWhile (test : σ → Option Bool) (body : σ → Outcome σ α) : Nat → σ → Option (Exit α × σ)
+  | 0, s => do
+    if ← test s then none else return (.normal, s)
+  | n + 1, s => do
+    if ← test s then resume (body s) (repeatWhile test body n)
+    else return (.normal, s)
+
+/-- Extra iteration budget cannot change a completed execution. -/
+theorem repeat_mono {test : σ → Option Bool} {body : σ → Outcome σ α}
+    {n m : Nat} {s : σ} {result : Exit α × σ}
+    (le : n ≤ m) (h : repeatWhile test body n s = some result) :
+    repeatWhile test body m s = some result := by
+  induction n generalizing s m with
+  | zero =>
+    cases m with
+    | zero => exact h
+    | succ m =>
+      rw [repeatWhile] at h
+      rw [repeatWhile]
+      cases ht : test s with
+      | none => rw [ht] at h; contradiction
+      | some b =>
+        rw [ht] at h
+        cases b
+        · exact h
+        · contradiction
+  | succ n ih =>
+    cases m with
+    | zero => omega
+    | succ m =>
+      rw [repeatWhile] at h
+      rw [repeatWhile]
+      cases ht : test s with
+      | none => rw [ht] at h; contradiction
+      | some b =>
+        rw [ht] at h
+        cases b with
+        | false => exact h
+        | true =>
+          simp only [Option.bind_eq_bind, Option.bind_some, ite_true, resume] at h ⊢
+          cases hb : body s with
+          | none => rw [hb] at h; contradiction
+          | some pair =>
+            rw [hb] at h
+            obtain ⟨flow, t⟩ := pair
+            cases flow with
+            | normal | skip => exact ih (s := t) (by omega) h
+            | stop | returned => exact h
+
+end Blood.Prove.Source.Typed.Control

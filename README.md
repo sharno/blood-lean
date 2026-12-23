@@ -655,6 +655,15 @@ and both full-key comparisons, exact semantics for virtual prefix
 keys, and the handle-sensitive subsumption rule. The interpretation
 uses constructor and payload order for derived `PathStep.cmp`.
 
+[Both binary searches](Tests/Signature/Bounds.lean) execute the
+checked source with mutable locals and the verified comparisons.
+The [loop proof](Blood/Compiler/Signature/Code/Seek.lean) tracks
+both bounds after each assignment. Both searches finish within
+64 iterations for every table with fewer than 2⁶⁴ entries,
+including unsorted input. For sorted input, the first insertion position is
+exact and the third checked routine, `sg_path_contains`, decides
+membership even with duplicate keys or an empty table.
+
 [Control](Blood/Compiler/Control.lean) translates each raw block to an
 instruction phase and a transfer phase. `Routed.simulate` replays each
 execution of the original block table in that graph. `Routed.progress` and
