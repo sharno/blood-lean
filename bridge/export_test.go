@@ -76,15 +76,19 @@ func TestRenderStores(t *testing.T) {
 
 func TestRenderInference(t *testing.T) {
 	const record = "UNION conflict ⟨⟨[], []⟩, ⟨3⟩, ⟨4⟩, some (.mismatch ⟨4⟩ ⟨5⟩), ⟨[], []⟩⟩"
-	data, err := renderInference("STORES unrelated ⟨[]⟩\n" + record + "\n")
+	const search = "OCCURS search ⟨[.unit], ⟨[], []⟩, ⟨0⟩, ⟨0⟩, false, ⟨[], []⟩⟩"
+	data, err := renderInference("STORES unrelated ⟨[]⟩\n" + record + "\n" + search + "\n")
 	if err != nil || strings.Contains(string(data), "unrelated") ||
-		!strings.Contains(string(data), "import Blood.Compiler.Infer.Union.Sample") ||
+		!strings.Contains(string(data), "import Blood.Compiler.Infer.Samples") ||
+		!strings.Contains(string(data), "def search : Occurs.Sample") ||
+		!strings.Contains(string(data), "def searches : List Occurs.Sample :=\n  [search]") ||
 		!strings.Contains(string(data), "def conflict : Sample") ||
 		!strings.Contains(string(data), "def unions : List Sample :=\n  [conflict]") {
 		t.Fatalf("unexpected inference result %q (%v)", data, err)
 	}
-	for _, bad := range []string{"ok\n", record + "\nUNION x ⟨[]",
-		strings.Replace(record, ".mismatch", ".unsupported", 1)} {
+	for _, bad := range []string{"ok\n", record, search, search + "\n" + record + "\nUNION x ⟨[]",
+		record + "\n" + strings.Replace(search, ".unit", ".unsupported", 1),
+		search + "\n" + strings.Replace(record, ".mismatch", ".unsupported", 1)} {
 		if data, err := renderInference(bad); err == nil || len(data) != 0 {
 			t.Errorf("accepted bad inference record %q", bad)
 		}

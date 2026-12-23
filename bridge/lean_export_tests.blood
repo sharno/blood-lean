@@ -2,7 +2,7 @@
 /// ordinals enter the generated Lean terms. Unknown cases fail the export.
 namespace blood.own;
 
-priv fn lean_list(items: Vec<str>) -> str { "[${std.text.join(items, ", ")}]" }
+// Insert type_rows.blood here.
 
 priv fn lean_root(root: blood.cfg.Root) -> str {
     match root {
@@ -196,47 +196,6 @@ priv fn lean_origin(r: blood.ResultOrigin) -> str {
 
 priv fn lean_access(a: blood.ParamPath) -> str {
     "⟨${a.input}, ${lean_list([lean_path(p) for p in a.steps])}⟩"
-}
-
-priv fn lean_binder(b: blood.Binder) -> str {
-    match b { .View => ".view", .Mut => ".mut", .Move => ".move" }
-}
-
-priv fn lean_type(t: blood.TyNode) -> str {
-    match t {
-        .Unit => ".unit"
-        .Never => ".never"
-        .Bool => ".bool"
-        .Int { signed, bits } => ".int $signed $bits"
-        .Float { bits } => ".float $bits"
-        .Str => ".text"
-        .Named { slot, args } => {
-            let ids = lean_list(["$i" for i in slot.slots])
-            let types = lean_list(["${blood.Ordinal.index(a)}" for a in args])
-            ".named $ids ${slot.forwarded} $types"
-        }
-        .Slice { elem } => ".slice ${blood.Ordinal.index(elem)}"
-        .View { elem } => ".view ${blood.Ordinal.index(elem)}"
-        .Mut { elem } => ".mut ${blood.Ordinal.index(elem)}"
-        .Array { len, elem } => ".array $len ${blood.Ordinal.index(elem)}"
-        .Closure { params, ret, forwards_fails } => {
-            let formals = lean_list(["(${lean_binder(p.binder)}, ${blood.Ordinal.index(p.ty)})" for p in params])
-            ".closure $formals ${blood.Ordinal.index(ret)} $forwards_fails"
-        }
-        .Param { index } => ".param $index"
-        .Tuple { items } => ".tuple ${lean_list(["${blood.Ordinal.index(item)}" for item in items])}"
-        .Simd { lane, width } => ".simd ${blood.Ordinal.index(lane)} $width"
-        .Buf { elem } => ".buf ${blood.Ordinal.index(elem)}"
-        .Fn { params, ret } => {
-            let formals = lean_list(["(${lean_binder(p.binder)}, ${blood.Ordinal.index(p.ty)})" for p in params])
-            ".fn $formals ${blood.Ordinal.index(ret)}"
-        }
-        .Variant { slot, variant } => {
-            let ids = lean_list(["$i" for i in slot.slots])
-            ".variant $ids ${slot.forwarded} $variant"
-        }
-        .Infer { var } => ".infer ${blood.Ordinal.index(var)}"
-    }
 }
 
 priv fn lean_projection(g: blood.cfg.Cfg, p: blood.cfg.Place) -> str {

@@ -98,7 +98,7 @@ def run (M : Runtime A) (fuel : Nat) :
     match ← body.run M fuel env with
     | (.normal, post) => return (.value (), post)
     | (.returned (), post) => return (.leave, post)
-    | (.skip, _) | (.stop, _) | (.yielded _, _) => none
+    | (.skip, _) | (.stop, _) | (.yielded _, _) | (.recur _, _) => none
   | _, _, .bind name _ init tail, env =>
     proceed (init.run M fuel env) fun x post =>
       pop [(name, _)] (tail.run M fuel (x, post))

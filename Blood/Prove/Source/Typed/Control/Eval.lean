@@ -34,6 +34,12 @@ def Stmt.run (M : Runtime A) (fuel : Nat) {Γ : L.Scope} :
     match M.select p (← x.eval M.toMeaning env) with
     | some args => return (.returned (inject M h (← value.eval M.toMeaning (prepend args env))), env)
     | none => tail.run M fuel env
+  | @Stmt.earlyEffect _ _ _ _ _ _ Δ h x p op tail, env => do
+    match M.select p (← x.eval M.toMeaning env) with
+    | some args =>
+      let (value, post) ← M.act op (prepend args env)
+      return (.returned (inject M h value), dropBindings Δ post)
+    | none => tail.run M fuel env
   | .leave h, env => some (.returned (h.symm ▸ (show Output M.Value none from ())), env)
   | .leaveIf h test tail, env => do
     if M.test (← test.eval M.toMeaning env) then
@@ -43,6 +49,10 @@ def Stmt.run (M : Runtime A) (fuel : Nat) {Γ : L.Scope} :
     let (present, post) ← M.act op env
     return (if M.test present then .normal else .stop, post)
   | .next, env => some (.skip, env)
+  | .recur i, env => do return (.recur (M.bound (← i.eval M.toMeaning env)), env)
+  | .indexed _ _ _ start body, env => do
+    let initial := M.bound (← start.eval M.toMeaning env)
+    repeatIndex (fun i s => unbind (body.run M fuel (M.index i, s))) fuel initial env
   | .stop, env => some (.stop, env)
   | .yieldValue h x, env => do return (.yielded (inject M h (← x.eval M.toMeaning env)), env)
   | .bindLoop h _ _ loopBody tail, env => do
@@ -51,11 +61,11 @@ def Stmt.run (M : Runtime A) (fuel : Nat) {Γ : L.Scope} :
       let value : Output M.Value (some _) := h ▸ x
       unbind (tail.run M fuel (value, post))
     | (.returned x, post) => return (.returned x, post)
-    | (.normal, _) | (.skip, _) | (.stop, _) => none
+    | (.normal, _) | (.skip, _) | (.stop, _) | (.recur _, _) => none
   | .loopResult _ loopBody, env => do
     match ← repeatValue (loopBody.run M fuel) fuel env with
     | (.yielded x, post) | (.returned x, post) => return (.returned x, post)
-    | (.normal, _) | (.skip, _) | (.stop, _) => none
+    | (.normal, _) | (.skip, _) | (.stop, _) | (.recur _, _) => none
   | .bind _ _ value tail, env => do
     let x ← value.eval M.toMeaning env
     unbind (tail.run M fuel (x, env))
@@ -85,6 +95,15 @@ def Stmt.run (M : Runtime A) (fuel : Nat) {Γ : L.Scope} :
     if M.test (← test.eval M.toMeaning env) then yes.run M fuel env else no.run M fuel env
   | .whenTrue test body, env => do
     if M.test (← test.eval M.toMeaning env) then body.run M fuel env else return (.normal, env)
+  | .whenEffect test body, env => do
+    let (yes, post) ← M.act test env
+    if M.test yes then body.run M fuel post else return (.normal, post)
+  | @Stmt.branchLet _ _ _ _ _ Δ x p yes no, env => do
+    match M.select p (← x.eval M.toMeaning env) with
+    | none => no.run M fuel env
+    | some locals =>
+      (yes.run M fuel (prepend locals env)).map fun (flag, post) =>
+        (flag, dropBindings Δ post)
   | @Stmt.whenLet _ _ _ _ _ Δ x p body, env => do
     match M.select p (← x.eval M.toMeaning env) with
     | none => return (.normal, env)
@@ -212,7 +231,7 @@ def Routine.exec (fn : Routine A Γ none) (M : Runtime A) (fuel : Nat) (env : M.
     Option (M.Env Γ) := do
   match ← fn.body.run M fuel env with
   | (.normal, post) | (.returned (), post) => return post
-  | (.skip, _) | (.stop, _) | (.yielded _, _) => none
+  | (.skip, _) | (.stop, _) | (.yielded _, _) | (.recur _, _) => none
 
 /-- Run a procedure only after checking all source tokens via the parser. -/
 def Routine.execute (fn : Routine A Γ none) (text : String) (M : Runtime A)

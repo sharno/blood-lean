@@ -2,7 +2,7 @@
 /// Site.Expr and ExpectOrigin.Slot are the only origins used by these probes.
 namespace blood.check;
 
-priv fn infer_list(xs: Vec<str>) -> str { "[${std.text.join(xs, ", ")}]" }
+// Insert type_rows.blood here.
 
 priv fn infer_site(site: blood.Site) -> str {
     match site { blood.Site.Expr { id } => "$id", _ => ".unsupported" }
@@ -29,18 +29,18 @@ priv fn infer_state(s: InferState) -> str {
 }
 
 priv fn infer_snapshot(t: InferTable) -> str {
-    let slots = infer_list([infer_state(s) for s in t.slots])
-    let ranks = infer_list(["$r" for r in t.ranks])
-    let names = infer_list(["⟨${blood.Ordinal.index(id)}⟩" for id in t.tys])
-    let origins = infer_list(["⟨${infer_site(ExpectOrigin.site(o))}, ${infer_reason(o)}⟩" for o in t.origins])
+    let slots = lean_list([infer_state(s) for s in t.slots])
+    let ranks = lean_list(["$r" for r in t.ranks])
+    let names = lean_list(["⟨${blood.Ordinal.index(id)}⟩" for id in t.tys])
+    let origins = lean_list(["⟨${infer_site(ExpectOrigin.site(o))}, ${infer_reason(o)}⟩" for o in t.origins])
     // Lean represents both stacks with their most recent entry first.
     let saved: Vec<str> = []
     for i in 0..t.undo.len() {
         let e = t.undo[t.undo.len() - 1 - i]
         saved.push("⟨${e.index}, ⟨${infer_state(e.slot)}, ${e.rank}⟩⟩")
     }
-    let marks = infer_list(["${t.marks[t.marks.len() - 1 - i]}" for i in 0..t.marks.len()])
-    "⟨⟨⟨⟨$slots, $ranks⟩, ${infer_list(saved)}⟩, $marks⟩, $names, $origins⟩"
+    let marks = lean_list(["${t.marks[t.marks.len() - 1 - i]}" for i in 0..t.marks.len()])
+    "⟨⟨⟨⟨$slots, $ranks⟩, ${lean_list(saved)}⟩, $marks⟩, $names, $origins⟩"
 }
 
 priv fn infer_union_row(mut f: TyFx, name: str, x: u64, y: u64) {
@@ -80,4 +80,60 @@ test "export rank choices, partial paths and inference rollback state" {
     infer_union_row(mut f, "twoTrees", 1, 2)
     infer_union_row(mut f, "compress", 2, 1)
     infer_union_row(mut f, "reverseConflict", 5, 2)
+}
+
+priv fn infer_search_state(t: InferTable) -> str {
+    let seen = lean_list(["$v" for v in t.seen])
+    let work = lean_list(["⟨${blood.Ordinal.index(id)}⟩" for id in t.occurs_work])
+    "⟨${infer_snapshot(t)}, ⟨$seen, ${t.seen_gen}, $work⟩⟩"
+}
+
+priv fn infer_search_row(mut f: TyFx, name: str, v: blood.UVarId, t: blood.TyId) {
+    let nodes = lean_list([lean_type(n) for n in f.types.nodes])
+    let before = infer_search_state(f.inf)
+    let result = InferTable.occurs(mut f.inf, f.types, v, t)
+    let after = infer_search_state(f.inf)
+    provide { std.sys.SystemStdio } {
+        std.sys.Stdio.eprintln("OCCURS $name ⟨$nodes, $before, ⟨${blood.Ordinal.index(v)}⟩, ⟨${blood.Ordinal.index(t)}⟩, $result, $after⟩")
+    }
+}
+
+test "export search results with sharing, cycles, rollover and invalid ids" {
+    let f = TyFx {}
+    let (v, t) = tfx_var(mut f, tfx_at(0))
+    let (w, u) = tfx_var(mut f, tfx_at(1))
+    infer_search_row(mut f, "direct", v, t)
+    infer_search_row(mut f, "different", w, t)
+    infer_search_row(mut f, "leaf", v, blood.Ordinal.of(0))
+    infer_search_row(mut f, "outside", w, blood.Ordinal.of(999))
+    let dag = tfx_shared_dag(mut f, t, 5)
+    infer_search_row(mut f, "sharedHit", v, dag)
+    infer_search_row(mut f, "sharedMiss", w, dag)
+    f.inf.seen_gen = 4294967295u32
+    f.inf.seen.push(1u32)
+    infer_search_row(mut f, "wrapped", v, dag)
+    let pair = tfx_ty(mut f, blood.TyNode.Tuple { items: [blood.Ordinal.of(999), u, t] })
+    infer_search_row(mut f, "badSibling", v, pair)
+    let back: blood.TyId = blood.Ordinal.of(f.types.nodes.len())
+    f.types.nodes.push(blood.TyNode.Tuple { items: [back, u, back] })
+    infer_search_row(mut f, "cyclicMiss", v, back)
+    infer_search_row(mut f, "cyclicHit", w, back)
+}
+
+test "export indirect occurrences and transactional compression" {
+    let f = TyFx {}
+    let (v, t) = tfx_var(mut f, tfx_at(0))
+    let (w, _) = tfx_var(mut f, tfx_at(1))
+    let (x, _) = tfx_var(mut f, tfx_at(2))
+    let (y, ty) = tfx_var(mut f, tfx_at(3))
+    let slice = tfx_ty(mut f, blood.TyNode.Slice { elem: t })
+    f.inf.slots[0] = .Link { parent: w }
+    f.inf.slots[1] = .Link { parent: x }
+    let m = InferTable.mark(mut f.inf)
+    InferTable.bind_var(mut f.inf, f.types, y, slice)?
+    infer_search_row(mut f, "nestedHit", v, ty)
+    infer_search_row(mut f, "solved", y, ty)
+    InferTable.rollback(mut f.inf, m)
+    infer_search_row(mut f, "compressionHit", x, slice)
+    infer_search_row(mut f, "afterUndo", x, ty)
 }

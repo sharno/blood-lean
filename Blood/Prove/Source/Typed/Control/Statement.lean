@@ -64,6 +64,9 @@ inductive Stmt (A : Actions L) (r : Option L.Kind) : L.Scope → Type where
   /-- An early return may refer to the names bound in its pattern. -/
   | earlyLet {Γ k s Δ} (typed : r = some k) (x : Term L Γ s) (pattern : L.Pattern s Δ)
       (value : Term L (Δ ++ Γ) k) (tail : Stmt A r Γ) : Stmt A r Γ
+  /-- Mutations in the return expression survive the pattern scope. -/
+  | earlyEffect {Γ k s Δ} (typed : r = some k) (x : Term L Γ s) (pattern : L.Pattern s Δ)
+      (op : A.Op (Δ ++ Γ) (some k)) (tail : Stmt A r Γ) : Stmt A r Γ
   /-- Return from a procedure. -/
   | leave {Γ} (typed : r = none) : Stmt A r Γ
   /-- Conditional return from a procedure. -/
@@ -73,6 +76,11 @@ inductive Stmt (A : Actions L) (r : Option L.Kind) : L.Scope → Type where
   | discardOrBreak {Γ} (op : A.Op Γ (some L.truth)) : Stmt A r Γ
   /-- Skip an iteration. -/
   | next {Γ} : Stmt A r Γ
+  /-- Continue with a new loop argument. -/
+  | recur {Γ} (index : Term L Γ L.size) : Stmt A r Γ
+  /-- The loop argument is fresh on each visit. -/
+  | indexed {Γ k} (typed : r = some k) (name : String) (note : Annotation)
+      (start : Term L Γ L.size) (body : Stmt A r ((name, L.size) :: Γ)) : Stmt A r Γ
   /-- Leave the nearest loop without yielding a value. -/
   | stop {Γ} : Stmt A r Γ
   /-- A break supplying a value of the routine's result type. -/
@@ -108,6 +116,11 @@ inductive Stmt (A : Actions L) (r : Option L.Kind) : L.Scope → Type where
   | branch {Γ} (test : Term L Γ L.truth) (yes no : Stmt A r Γ) : Stmt A r Γ
   /-- Conditional with no else. -/
   | whenTrue {Γ} (test : Term L Γ L.truth) (body : Stmt A r Γ) : Stmt A r Γ
+  /-- A mutating predicate updates the state even on a false result. -/
+  | whenEffect {Γ} (test : A.Op Γ (some L.truth)) (body : Stmt A r Γ) : Stmt A r Γ
+  /-- The alternative has no access to bindings of the successful arm. -/
+  | branchLet {Γ k Δ} (x : Term L Γ k) (pattern : L.Pattern k Δ)
+      (yes : Stmt A r (Δ ++ Γ)) (no : Stmt A r Γ) : Stmt A r Γ
   /-- Only a successful pattern introduces bindings in the branch. -/
   | whenLet {Γ k Δ} (x : Term L Γ k) (pattern : L.Pattern k Δ)
       (body : Stmt A r (Δ ++ Γ)) : Stmt A r Γ
@@ -154,10 +167,14 @@ def Stmt.erase {Γ : L.Scope} : Stmt A r Γ → Surface.Expr
   | .exitValue _ x => .leave x.erase
   | .early _ test x tail => .early test.erase x.erase tail.erase
   | .earlyLet _ x p value tail => .early (.isTag x.erase (L.pattern p)) value.erase tail.erase
+  | .earlyEffect _ x p op tail => .early (.isTag x.erase (L.pattern p)) (A.erase op) tail.erase
   | .leave _ => .leave .skip
   | .leaveIf _ test tail => .early test.erase .skip tail.erase
   | .discardOrBreak op => .discardOrBreak (A.erase op)
   | .next => .next
+  | .recur i => .recur i.erase
+  | .indexed _ name note start body =>
+    .iterate name (note.apply (L.spell L.size)) start.erase body.erase
   | .stop => .breakWith .skip
   | .yieldValue _ x => .breakWith x.erase
   | @Stmt.bindLoop _ _ _ _ k _ name note body tail =>
@@ -177,6 +194,8 @@ def Stmt.erase {Γ : L.Scope} : Stmt A r Γ → Surface.Expr
   | .seq first rest => .sequence first.erase rest.erase
   | .branch test yes no => .branch test.erase yes.erase no.erase
   | .whenTrue test body => .branch test.erase body.erase .skip
+  | .whenEffect test body => .branch (A.erase test) body.erase .skip
+  | .branchLet x p yes no => .branch (.isTag x.erase (L.pattern p)) yes.erase no.erase
   | .whenLet x p body => .branch (.isTag x.erase (L.pattern p)) body.erase .skip
   | .whileLoop test body => .whileLoop test.erase body.erase
   | .whileMatch x pat body => .whileLoop (.isTag x.erase (L.pattern pat)) body.erase

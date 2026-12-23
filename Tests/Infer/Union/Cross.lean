@@ -1,4 +1,4 @@
-import Tests.Infer.Union.Fixtures
+import Tests.Infer.Fixtures
 import Tests.Infer.Union.Linked
 
 namespace Blood.Compiler.Infer.Tests

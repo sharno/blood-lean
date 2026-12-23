@@ -67,8 +67,12 @@ func renderStores(transcript string) ([]byte, error) {
 }
 
 func renderInference(transcript string) ([]byte, error) {
-	return renderSet(transcript, "Infer.Union.Sample", "Infer.Fixtures",
+	if !strings.Contains("\n"+transcript, "\nOCCURS ") {
+		return nil, fmt.Errorf("missing occurs rows in inference output")
+	}
+	return renderSet(transcript, "Infer.Samples", "Infer.Fixtures",
 		group{"UNION", "unions", "Sample", "Inference union", "Calls to union_vars in execution order"},
+		group{"OCCURS", "searches", "Occurs.Sample", "Occurrence search", "Calls to occurs with all scratch fields"},
 	)
 }
 
@@ -238,9 +242,26 @@ func refillHarness(head, name string, decode func(string) ([]byte, error)) (harn
 	return ownership(bytes.Join([][]byte{[]byte(head), probes, cases}, []byte("\n")), decode), nil
 }
 
+// Both namespaces encode every type constructor with the same payload order.
+func withTypes(name string) ([]byte, error) {
+	code, err := os.ReadFile(filepath.Join("bridge", name))
+	if err != nil {
+		return nil, err
+	}
+	marker := []byte("// Insert type_rows.blood here.")
+	if bytes.Count(code, marker) != 1 {
+		return nil, fmt.Errorf("expected one type encoder boundary in %s", name)
+	}
+	types, err := os.ReadFile(filepath.Join("bridge", "type_rows.blood"))
+	if err != nil {
+		return nil, err
+	}
+	return bytes.Replace(code, marker, types, 1), nil
+}
+
 func prepare(args []string) (harness, error) {
 	if slices.Equal(args, []string{"--inference"}) {
-		code, err := os.ReadFile(filepath.Join("bridge", "inference_tests.blood"))
+		code, err := withTypes("inference_tests.blood")
 		if err != nil {
 			return harness{}, err
 		}
@@ -249,7 +270,7 @@ func prepare(args []string) (harness, error) {
 	if slices.Equal(args, []string{"--stores"}) {
 		return refillHarness("", "stores", renderStores)
 	}
-	code, err := os.ReadFile(filepath.Join("bridge", helper))
+	code, err := withTypes(helper)
 	if err != nil {
 		return harness{}, err
 	}

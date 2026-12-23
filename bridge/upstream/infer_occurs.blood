@@ -1,0 +1,37 @@
+pub fn InferTable.occurs(mut inf: InferTable, types: blood.Types, var: blood.UVarId, ty: blood.TyId) -> bool {
+    let needle = InferTable.find(mut inf, var)
+    // Fast path, no allocation: a variable or a childless node needs no walk.
+    let first = InferTable.resolve(mut inf, types, ty)
+    let fk = blood.Ordinal.index(first)
+    if fk >= types.nodes.len() { return false }
+    if types.nodes[fk] is blood.TyNode.Infer { var: fv } { return InferTable.find(mut inf, fv) == needle }
+    if blood.ty_child_at(types.nodes[fk], 0) is .None { return false }
+    let n = types.nodes.len()
+    compiler.grow_to(mut inf.seen, n, 0u32)
+    let gen = inf.seen_gen.wrapping_add(1u32)
+    if gen == 0u32 {
+        for item in mut inf.seen { item = 0u32 }
+        gen = 1u32
+    }
+    inf.seen_gen = gen
+    inf.occurs_work.truncate(0)
+    inf.occurs_work.push(first)
+    loop (i: u64 = 0) {
+        if i == inf.occurs_work.len() { break false }
+        let cur = InferTable.resolve(mut inf, types, inf.occurs_work[i])
+        let k = blood.Ordinal.index(cur)
+        if k < n && inf.seen[k] != gen {
+            inf.seen[k] = gen
+            if types.nodes[k] is blood.TyNode.Infer { var: v } {
+                if InferTable.find(mut inf, v) == needle { break true }
+            } else {
+                let ci: u64 = 0
+                while blood.ty_child_at(types.nodes[k], ci) is .Some(child) {
+                    inf.occurs_work.push(child)
+                    ci += 1
+                }
+            }
+        }
+        continue(i + 1)
+    }
+}

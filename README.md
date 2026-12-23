@@ -671,6 +671,24 @@ byte increment. The proof also covers the shared undo entry when both
 the rank and the constraint change. [Twelve native calls](Tests/Infer/Union/Cross.lean)
 check the resulting columns, three mismatches and two nested rollbacks.
 
+[`occurs_correct`](Tests/Infer/Occurs/Linked.lean) interprets the complete
+`InferTable.occurs` declaration with the parsed `find`, `resolve` and
+`ty_child_at` routines. It returns true exactly when a finite path from
+the starting type, through resolved heads and their children, reaches
+an unbound variable in the queried class. The proof requires a valid
+variable table, an in-range variable, representable loop bounds and
+[valid generation stamps](Blood/Compiler/Infer/Occurs/Scratch.lean).
+The type graph can contain cycles, shared children and missing IDs.
+
+Every resolved row contributes its outgoing edges at most once. This
+gives a [queue bound](Blood/Compiler/Infer/Occurs/Queue.lean) of one
+seed plus the total number of child entries, including repetitions.
+The proof covers early returns, stamp rollover, reuse of old storage
+and path compression. With a mark open only scratch can change.
+The interpreter models vector resizing, the uniform stamp clear and
+primitive arithmetic directly. [Fourteen native calls](Tests/Infer/Occurs/Cross.lean)
+check both the answer and the resulting arena, stamps and queue.
+
 ### Place overlap and hole identity
 
 The [shared rule](Blood/Compiler/Overlap/Specification.lean) distinguishes

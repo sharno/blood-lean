@@ -9,6 +9,8 @@ inductive Exit (α : Type) where
   | normal
   /-- Skip the remainder of the current iteration. -/
   | skip
+  /-- Pass a new index to the nearest parameterized loop. -/
+  | recur (index : Nat)
   /-- End the nearest loop. -/
   | stop
   /-- Supply a result to the nearest value-producing loop. -/
@@ -31,6 +33,7 @@ def thenDo (run : Outcome σ α) (next : σ → Outcome σ α) : Option (Exit α
   match ← run with
   | (.normal, s) => next s
   | (.skip, s) => return (.skip, s)
+  | (.recur i, s) => return (.recur i, s)
   | (.stop, s) => return (.stop, s)
   | (.yielded v, s) => return (.yielded v, s)
   | (.returned v, s) => return (.returned v, s)
@@ -40,7 +43,7 @@ def resume (run : Outcome σ α) (next : σ → Outcome σ α) : Option (Exit α
   match ← run with
   | (.normal, s) | (.skip, s) => next s
   | (.stop, s) => return (.normal, s)
-  | (.yielded _, _) => none
+  | (.yielded _, _) | (.recur _, _) => none
   | (.returned v, s) => return (.returned v, s)
 
 /-- A value loop consumes at most one budget unit per body visit. A
@@ -53,7 +56,37 @@ def repeatValue (body : σ → Outcome σ α) : Nat → σ → Option (Exit α �
     | (.normal, t) | (.skip, t) => repeatValue body n t
     | (.yielded v, t) => return (.yielded v, t)
     | (.returned v, t) => return (.returned v, t)
-    | (.stop, _) => none
+    | (.stop, _) | (.recur _, _) => none
+
+/-- A parameterized loop in result position rebinds its index only on
+an explicit continue with a value. Early returns and breaks both exit
+the routine, preserving the final environment. -/
+def repeatIndex (body : Nat → σ → Outcome σ α) : Nat → Nat → σ → Option (Exit α × σ)
+  | 0, _, _ => none
+  | n+1, i, s => do
+    match ← body i s with
+    | (.recur j, post) => repeatIndex body n j post
+    | (.yielded v, post) | (.returned v, post) => return (.returned v, post)
+    | (.stop, _) | (.normal, _) | (.skip, _) => none
+
+theorem repeatIndex_mono {body : Nat → σ → Outcome σ α} {n m i : Nat} {s : σ}
+    {out : Exit α × σ} (le : n ≤ m) (ok : repeatIndex body n i s = some out) :
+    repeatIndex body m i s = some out := by
+  induction n generalizing i s m with
+  | zero => contradiction
+  | succ n ih =>
+    cases m with
+    | zero => omega
+    | succ m =>
+      rw [repeatIndex] at ok ⊢
+      cases step : body i s with
+      | none => rw [step] at ok; contradiction
+      | some pair =>
+        rw [step] at ok
+        obtain ⟨flag, post⟩ := pair
+        cases flag with
+        | recur j => exact ih (i := j) (s := post) (by omega) ok
+        | normal | skip | stop | returned | yielded => exact ok
 
 /-- Giving a value loop more iterations cannot change its first result. -/
 theorem repeatValue_mono {body : σ → Outcome σ α} {n m : Nat} {s : σ}
@@ -73,7 +106,7 @@ theorem repeatValue_mono {body : σ → Outcome σ α} {n m : Nat} {s : σ}
         obtain ⟨flag, post⟩ := pair
         cases flag with
         | normal | skip => exact ih (s := post) (by omega) ok
-        | stop | returned | yielded => exact ok
+        | stop | recur | returned | yielded => exact ok
 
 /-- Sized loops use their evaluated bounds rather than a fuel limit. -/
 def forRange (body : Nat → σ → Outcome σ α) : Nat → Nat → σ → Outcome σ α
@@ -148,6 +181,6 @@ theorem repeat_mono {test : σ → Option Bool} {body : σ → Outcome σ α}
             obtain ⟨flow, t⟩ := pair
             cases flow with
             | normal | skip => exact ih (s := t) (by omega) h
-            | stop | returned | yielded => exact h
+            | stop | recur | returned | yielded => exact h
 
 end Blood.Prove.Source.Typed.Control

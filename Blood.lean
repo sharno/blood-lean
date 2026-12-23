@@ -49,7 +49,9 @@ import Blood.Compiler.Infer.Resolve.Execute
 import Blood.Compiler.Infer.Resolve.Fixed
 import Blood.Compiler.Infer.Union.Join
 import Blood.Compiler.Infer.Union.Execute
-import Blood.Compiler.Infer.Union.Sample
+import Blood.Compiler.Infer.Occurs.Path
+import Blood.Compiler.Infer.Occurs.Source.Execute
+import Blood.Compiler.Infer.Samples
 import Blood.Compiler.Types.Exact
 import Blood.Compiler.Types.Matrix
 import Blood.Compiler.Types.Inline
