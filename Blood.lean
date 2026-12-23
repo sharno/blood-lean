@@ -43,3 +43,8 @@ import Blood.Compiler.Types.Matrix
 import Blood.Compiler.Types.Inline
 import Blood.Compiler.Types.Nested
 import Blood.Compiler.Types.Program.Decoder
+import Blood.Compiler.Types.Program.Cast
+import Blood.Compiler.Types.Program.ChildExact
+import Blood.Compiler.Types.Program.Collect
+import Blood.Compiler.Types.Program.Rebuild
+import Blood.Compiler.Types.Append

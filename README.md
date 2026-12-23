@@ -541,6 +541,24 @@ and excludes the first two for closed tables and valid roots. The outer
 walks and name resolvers are Lean models. The interpreter uses
 mathematical indices and assumes representable vector lengths.
 
+The [child traversal proofs](Tests/Types/Children.lean) check the
+declarations of `ty_child_at`, `ty_children`, `ty_with_children` and
+`ty_stored`. The interpreter either clones a stored vector or grows
+one prefix until the next lookup reports absence. The replacement
+proof requires the documented child count. The caller supplies it
+automatically when mapping over the collected IDs. The [relocation
+theorem](Tests/Types/Copy.lean) uses these declarations to append a
+graph at fresh offsets and proves comparisons of its roots are unchanged.
+[Subgraph copies](Blood/Compiler/Types/Copy.lean) can share or merge
+rows as long as all edges and resolved names agree.
+
+[`lossless_iff`](Tests/Types/Casts.lean) proves the parsed cast predicate
+accepts two positive-width integers exactly when the destination
+represents all source values. Every rejection loses a minimum or maximum.
+The same file connects those endpoints to the verifier's word bounds.
+This establishes the guard's decision, leaving the runtime semantics of
+casts to a separate proof.
+
 #### Equality of cyclic type graphs
 
 [`Arena.Same`](Blood/Compiler/Types/Observe.lean) means every finite path

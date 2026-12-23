@@ -112,7 +112,7 @@ theorem withChildren_remap (t : Ty) (f : Nat → Nat) :
   rw [withChildren, ite_eq_left (List.length_map (f := f)), ← remap_children,
     ← remap_label t f id, reconstruct]
 
-private theorem split_signature {xs : List Nat} {n : Nat} (h : xs.length = n + 1) :
+theorem split_signature {xs : List Nat} {n : Nat} (h : xs.length = n + 1) :
     ∃ ys r, xs = ys ++ [r] ∧ ys.length = n := by
   cases last : xs.getLast? with
   | none => rw [List.getLast?_eq_none_iff.mp last] at h; simp at h

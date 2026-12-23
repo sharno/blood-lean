@@ -240,7 +240,7 @@ cmp bridge/upstream/grammar.blood "$work/compiler/syntax/parse/expr/grammar.bloo
 (cd "$work" && blood test compiler/own/sig_widen_tests.blood -k sg_path_subsumed -k sg_canonicalize --engine native)
 lake build Tests.WitnessSource Tests.Kernel.Coverage Tests.Overlap.Bridge Tests.Own.Decisions
 lake build Tests.Signature.Library Tests.Signature.Lookup
-lake build Tests.Types.Linked
+lake build Tests.Types.Linked Tests.Types.Copy
 ```
 
 The [source theorem](../Tests/WitnessSource.lean) checks the complete file
