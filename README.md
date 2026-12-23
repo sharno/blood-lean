@@ -517,6 +517,21 @@ logical places, without assuming arbitrary dereferences are disjoint.
 the complete [compiler module](bridge/upstream/place_overlap.blood)
 and reads the [custom equality method](bridge/upstream/path_step.blood).
 
+[`complete`](Tests/Overlap/Bridge.lean) checks every parsed helper against a
+[typed program](Blood/Compiler/Overlap/Source/Scan.lean). The
+[interpreter](Blood/Prove/Source/Typed/Block.lean) has explicit lexical
+bindings, pattern matching, short-circuiting, checked indexing, range
+iteration and returns. Its imports start empty. The [first layer](Tests/Overlap/Project.lean)
+links the checked equality, projection and structural tests. It proves
+hole equality is preserved across lowering with an injective index map.
+[`three_agree`](Tests/Overlap/Scans.lean) proves the reference, CFG and BIR
+scans agree for arbitrary corresponding chains, including unrelated
+register numbers. [`changes_disjoint`](Tests/Overlap/Bridge.lean) proves
+both root-aware routines return false for distinct checked slots when
+one containing parameter is changed. This assumes the root comparison
+and projections are preserved by lowering. It does not verify the pass
+that chooses BIR registers or the machine layout of arbitrary objects.
+
 [Control](Blood/Compiler/Control.lean) translates each raw block to an
 instruction phase and a transfer phase. `Routed.simulate` replays each
 execution of the original block table in that graph. `Routed.progress` and

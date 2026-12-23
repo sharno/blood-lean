@@ -193,7 +193,9 @@ sed -n '1,21p' "$work/compiler/ir/facts.blood" | cmp bridge/upstream/path_step.b
 sed -n '382,400p' "$work/compiler/prove/kernel/propagate.blood" | cmp bridge/upstream/signed_mul_span.blood -
 cmp bridge/upstream/grammar.blood "$work/compiler/syntax/parse/expr/grammar.blood"
 (cd "$work" && blood test compiler/prove/witness_tests.blood --engine native)
-lake build Tests.WitnessSource Tests.Surface Tests.Control
+(cd "$work" && blood test compiler/own/place_overlap_tests.blood --engine vm)
+(cd "$work" && blood test compiler/own/place_overlap_tests.blood --engine native)
+lake build Tests.WitnessSource Tests.Kernel.Coverage Tests.Overlap.Bridge
 ```
 
 The [source theorem](../Tests/WitnessSource.lean) checks the complete file

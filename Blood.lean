@@ -26,3 +26,4 @@ import Blood.Prove.Blocks.Traversal
 import Blood.Surface.Locations
 import Blood.Compiler.Overlap.Typed
 import Blood.Compiler.Overlap.Projection
+import Blood.Compiler.Overlap.Source.Bridge
