@@ -252,6 +252,9 @@ private def fromB : Origins 1 1 := fun _ => [⟨0, [b]⟩]
 private def withB := checkBorrowed borrowB fromB 0 (fun _ => [])
 
 example : withB replaceA withSpare.erase = true := by decide
+-- anomalyco/blood#1187. A helper returns a view of b. Taking and
+-- refilling a is safe even when the view is read while a is empty.
+example : withB (take [a] (read [b] (fill [a] success))) start.erase = true := by decide
 example : withB (take [b] (fill [b] success)) start.erase = false := by decide
 example : withB (take [] (fill [] success)) start.erase = false := by decide
 example : withB (read [] success) start.erase = true := by decide

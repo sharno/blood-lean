@@ -104,6 +104,17 @@ still exposes the original borrowed value. Taking `a` can leave a hole while
 `b` is borrowed. Taking `b` and immediately putting it back is rejected
 because the view would be invalid between the two operations.
 
+## Comparison with Blood
+
+The Lean checker accepts a temporary move of `p.a` while a helper's returned
+view of `p.b` is live. Blood 0.0.19 and [dev at 4cbc7110](https://github.com/anomalyco/blood/commit/4cbc71107d294cf37efdfdc9732e601125c42008)
+accept the direct borrow and reject the helper version. [Blood #1187](https://github.com/anomalyco/blood/issues/1187)
+has the reproducer and controls. Both checkers reject moving the borrowed
+field itself.
+
+Both also reject overwriting an occupied linear field. [Blood #1184](https://github.com/anomalyco/blood/issues/1184)
+tracks the diagnostic that suggests consuming the entire borrowed parameter.
+
 ## Scope
 
 Inputs are Lean terms. The checker validates supplied summaries for all
