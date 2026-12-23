@@ -118,5 +118,6 @@ abbrev meaning (lib : Imports) : Meaning language where
   invoke := invoke lib
   select := select
   collect := fun | .params, ps => ps
+  elements := fun | .params, ps => ps
 
 end Blood.Compiler.Types.Program

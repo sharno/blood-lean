@@ -163,6 +163,9 @@ private def forLoop (sub : Rules) (name : String) : Parser Expr := fun input => 
   | _ => none
 
 private def primary (sub : Rules) (pos : Position) : Parser Expr
+  | .op .bitOr :: .word name :: .op .bitOr :: rest => do
+    let (body, tail) ← sub.expr pos 0 rest
+    return (.lambda name body, tail)
   | .word "for" :: .word name :: rest => do
     let (loop, .word "else" :: .punct '{' :: alt) ← forLoop sub name rest | none
     let (fallback, tail) ← sub.block alt
@@ -273,6 +276,7 @@ private def statements (sub : Rules) : Parser Expr
   | .word "loop" :: .punct '{' :: inside => do
     let (body, after) ← sub.block inside
     continueBlock sub (.forever body) after
+  | .word "break" :: .punct '}' :: rest => some (.breakWith .skip, rest)
   | .word "break" :: result => do
     let (value, rest) ← finalExpr sub result
     return (.breakWith value, rest)

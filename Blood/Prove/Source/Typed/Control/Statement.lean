@@ -73,6 +73,8 @@ inductive Stmt (A : Actions L) (r : Option L.Kind) : L.Scope → Type where
   | discardOrBreak {Γ} (op : A.Op Γ (some L.truth)) : Stmt A r Γ
   /-- Skip an iteration. -/
   | next {Γ} : Stmt A r Γ
+  /-- Leave the nearest loop without yielding a value. -/
+  | stop {Γ} : Stmt A r Γ
   /-- Bind an immutable expression's result. -/
   | bind {Γ k} (name : String) (note : Annotation) (value : Term L Γ k)
       (tail : Stmt A r ((name, k) :: Γ)) : Stmt A r Γ
@@ -99,6 +101,9 @@ inductive Stmt (A : Actions L) (r : Option L.Kind) : L.Scope → Type where
   | branch {Γ} (test : Term L Γ L.truth) (yes no : Stmt A r Γ) : Stmt A r Γ
   /-- Conditional with no else. -/
   | whenTrue {Γ} (test : Term L Γ L.truth) (body : Stmt A r Γ) : Stmt A r Γ
+  /-- Only a successful pattern introduces bindings in the branch. -/
+  | whenLet {Γ k Δ} (x : Term L Γ k) (pattern : L.Pattern k Δ)
+      (body : Stmt A r (Δ ++ Γ)) : Stmt A r Γ
   /-- Pre-test loop. -/
   | whileLoop {Γ} (test : Term L Γ L.truth) (body : Stmt A r Γ) : Stmt A r Γ
   /-- Test a pattern and bind the successful match inside the loop. -/
@@ -146,6 +151,7 @@ def Stmt.erase {Γ : L.Scope} : Stmt A r Γ → Surface.Expr
   | .leaveIf _ test tail => .early test.erase .skip tail.erase
   | .discardOrBreak op => .discardOrBreak (A.erase op)
   | .next => .next
+  | .stop => .breakWith .skip
   | @Stmt.bind _ _ _ _ k name note value tail =>
     .bind name (note.apply (L.spell k)) value.erase tail.erase
   | @Stmt.bindOrReturn _ _ _ _ _ b _ name note _ _ value fallback tail =>
@@ -160,6 +166,7 @@ def Stmt.erase {Γ : L.Scope} : Stmt A r Γ → Surface.Expr
   | .seq first rest => .sequence first.erase rest.erase
   | .branch test yes no => .branch test.erase yes.erase no.erase
   | .whenTrue test body => .branch test.erase body.erase .skip
+  | .whenLet x p body => .branch (.isTag x.erase (L.pattern p)) body.erase .skip
   | .whileLoop test body => .whileLoop test.erase body.erase
   | .whileMatch x pat body => .whileLoop (.isTag x.erase (L.pattern pat)) body.erase
   | .forever body => .forever body.erase

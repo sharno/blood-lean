@@ -1,0 +1,54 @@
+priv fn flow_vacancy_same(a: Vacancy, b: Vacancy) -> bool {
+    a.path == b.path && a.guard_loan == b.guard_loan && a.take_op == b.take_op && a.at == b.at
+}
+
+priv fn flow_vacancy_slot(v: Vacancy, path: OwnPathId, at: Vec<ValId>) -> bool {
+    v.path == path && v.at == at
+}
+
+/// Joins element vacancies monotonically: `(path, guard_loan, take_op, at)` records accumulate by
+/// union, while `maybe` is keyed by slot `(path, at)` and only flips `false -> true` when a
+/// reaching predecessor omits that slot or already carries a `maybe` vacancy for it.
+priv fn flow_join_vacancies(mut slabs: FlowSlabs, block: u64, src: Vec<Vacancy>, first: bool) -> bool {
+    let changed = false
+    if first {
+        for sv in src {
+            if !slabs.block_vacancies[block].any(|e| flow_vacancy_same(e, sv)) {
+                slabs.block_vacancies[block].push(sv.clone())
+                changed = true
+            }
+        }
+        return changed
+    }
+    let prior = slabs.block_vacancies[block].len()
+    for di in 0..prior {
+        if slabs.block_vacancies[block][di].maybe { continue }
+        let matched = false
+        let src_maybe = false
+        for sv in src {
+            if flow_vacancy_slot(sv, slabs.block_vacancies[block][di].path, slabs.block_vacancies[block][di].at) {
+                matched = true
+                if sv.maybe { src_maybe = true; break }
+            }
+        }
+        if !matched || src_maybe {
+            slabs.block_vacancies[block][di].maybe = true
+            changed = true
+        }
+    }
+    for sv in src {
+        if slabs.block_vacancies[block].any(|e| flow_vacancy_same(e, sv)) { continue }
+        let dst_definite = false
+        if !sv.maybe {
+            for di in 0..prior {
+                if flow_vacancy_slot(slabs.block_vacancies[block][di], sv.path, sv.at) {
+                    if slabs.block_vacancies[block][di].maybe { dst_definite = false; break }
+                    dst_definite = true
+                }
+            }
+        }
+        slabs.block_vacancies[block].push(Vacancy { path: sv.path, guard_loan: sv.guard_loan, take_op: sv.take_op, at: sv.at.clone(), maybe: sv.maybe || !dst_definite })
+        changed = true
+    }
+    changed
+}

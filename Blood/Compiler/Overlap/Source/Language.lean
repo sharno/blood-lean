@@ -33,6 +33,7 @@ abbrev meaning (calls : Imports) : Meaning language where
   unary := unary calls
   binary := binary calls
   collect := Empty.elim
+  elements := Empty.elim
   select := Pattern.select
 
 /-- Typed expressions in this module. -/

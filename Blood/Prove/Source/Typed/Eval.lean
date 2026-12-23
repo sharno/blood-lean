@@ -27,6 +27,8 @@ def Term.erase {Γ : L.Scope} {k : L.Kind} : Term L Γ k → Surface.Expr
     .loopElse (.rangeLoop name none lo.erase hi.erase
       (.branch test.erase (.breakWith value.erase) .skip)) fallback.erase
   | .rangeMap name _ lo hi item => .rangeMap name lo.erase hi.erase item.erase
+  | .any name _ xs test =>
+    .call (.field xs.erase "any") (.cons (.lambda name test.erase) .nil)
 
 /-- Keep bindings in declaration order. -/
 def Choices.erase {Γ : L.Scope} {k t : L.Kind} : Choices L Γ k t → Surface.Arms
@@ -91,6 +93,10 @@ def Term.eval (M : Meaning L) : {Γ : L.Scope} → {k : L.Kind} →
     let stop := M.bound (← hi.eval M env)
     let xs ← (List.range (stop - start)).mapM fun i => item.eval M (M.index (start + i), env)
     return M.collect kind xs
+  | _, _, .any _ kind xs test, env => do
+    let values := M.elements kind (← xs.eval M env)
+    let found ← values.anyM fun x => (test.eval M (x, env)).map M.test
+    return M.boolean found
 
 /-- Pattern mismatch continues the match. A failed selected branch does
 not fall through and a missing branch produces no result. -/

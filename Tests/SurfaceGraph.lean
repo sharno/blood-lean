@@ -65,4 +65,14 @@ example : parse "priv fn w() { let x = for i in a..b { break true }; x }" = none
 example : (parse "priv fn w() { push<ParamPath>(mut v, make()) }").map
     (fun f => f.body.calls) = some ["push", "make"] := by decide +kernel
 
+example : parseExpr "items.any(|e| same(e, x))" =
+    some (.call (.field (.var "items") "any") (.cons (.lambda "e"
+      (.call (.var "same") (.cons (.var "e") (.cons (.var "x") .nil)))) .nil)) := by
+  decide +kernel
+example : parseExpr "items.any(|e|)" = none := by decide +kernel
+example : parseExpr "items.any(|e same(e,x))" = none := by decide +kernel
+example : (parse "priv fn w() { for x in xs { if x { break } } }").map Function.body =
+    some (.forEach "x" (.var "xs") (.branch (.var "x") (.breakWith .skip) .skip)) := by
+  decide +kernel
+
 end Blood.Surface.Tests

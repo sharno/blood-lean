@@ -63,6 +63,7 @@ abbrev meaning (eq : Equality) (lib : Calls) : Meaning language where
   binary := binary eq
   invoke := lib
   collect := Empty.elim
+  elements := Empty.elim
   select := select
 
 /-- The only hypothesis used by the equality scans. It is discharged

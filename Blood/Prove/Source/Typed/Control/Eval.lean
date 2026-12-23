@@ -43,6 +43,7 @@ def Stmt.run (M : Runtime A) (fuel : Nat) {Γ : L.Scope} :
     let (present, post) ← M.act op env
     return (if M.test present then .normal else .stop, post)
   | .next, env => some (.skip, env)
+  | .stop, env => some (.stop, env)
   | .bind _ _ value tail, env => do
     let x ← value.eval M.toMeaning env
     unbind (tail.run M fuel (x, env))
@@ -72,6 +73,12 @@ def Stmt.run (M : Runtime A) (fuel : Nat) {Γ : L.Scope} :
     if M.test (← test.eval M.toMeaning env) then yes.run M fuel env else no.run M fuel env
   | .whenTrue test body, env => do
     if M.test (← test.eval M.toMeaning env) then body.run M fuel env else return (.normal, env)
+  | @Stmt.whenLet _ _ _ _ _ Δ x p body, env => do
+    match M.select p (← x.eval M.toMeaning env) with
+    | none => return (.normal, env)
+    | some locals =>
+      (body.run M fuel (prepend locals env)).map fun (flag, post) =>
+        (flag, dropBindings Δ post)
   | .whileLoop test body, env =>
     repeatWhile (fun s => (test.eval M.toMeaning s).map M.test) (body.run M fuel) fuel env
   | @Stmt.whileMatch _ _ _ _ _ Δ x pat body, env =>
@@ -153,6 +160,30 @@ def Routine.run {k : L.Kind} (fn : Routine A Γ (some k)) (M : Runtime A)
     (fuel : Nat) (env : M.Env Γ) : Option (M.Value k) := do
   let (.returned x, _) ← fn.body.run M fuel env | none
   return x
+
+/-- Return both the result and the updated parameters. This is needed
+when the caller observes a mutable argument as well as the answer. -/
+def Routine.runMut {k : L.Kind} (fn : Routine A Γ (some k)) (M : Runtime A)
+    (fuel : Nat) (env : M.Env Γ) : Option (M.Value k × M.Env Γ) := do
+  let (.returned x, final) ← fn.body.run M fuel env | none
+  return (x, final)
+
+theorem Routine.runMut_result {k : L.Kind} (fn : Routine A Γ (some k)) (M : Runtime A)
+    (fuel : Nat) (env : M.Env Γ) :
+    (fn.runMut M fuel env).map Prod.fst = fn.run M fuel env := by
+  unfold runMut run
+  cases fn.body.run M fuel env with
+  | none => rfl
+  | some pair => obtain ⟨flag, _⟩ := pair; cases flag <;> rfl
+
+/-- The same source check for a function whose caller uses both outputs. -/
+def Routine.checkedMut {k : L.Kind} (fn : Routine A Γ (some k)) (text : String) (M : Runtime A)
+    (fuel : Nat) (env : M.Env Γ) : Option (M.Value k × M.Env Γ) :=
+  if Surface.parse text = some fn.erase then fn.runMut M fuel env else none
+
+theorem Routine.checkedMut_eq {k : L.Kind} {fn : Routine A Γ (some k)} {text : String}
+    {M : Runtime A} {fuel : Nat} {env : M.Env Γ} (ok : Surface.parse text = some fn.erase) :
+    fn.checkedMut text M fuel env = fn.runMut M fuel env := ite_eq_left ok
 
 /-- Execute only a source-checked function. -/
 def Routine.checked {k : L.Kind} (fn : Routine A Γ (some k)) (text : String) (M : Runtime A)

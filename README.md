@@ -656,6 +656,28 @@ one containing parameter is changed. This assumes the root comparison
 and projections are preserved by lowering. It does not verify the pass
 that chooses BIR registers or the machine layout of arbitrary objects.
 
+[Indexed ownership transfers](Tests/Vacancies/Linked.lean) links the
+source of `flow_join_vacancies` and `flow_refill` to their four checked
+helpers. The results include the mutated vectors, witness order and change
+flags. A join retains each distinct take. A slot stays definitely empty
+exactly when both predecessors agree that it is empty, even if different
+takes made the holes. A store clears all matching witnesses, including
+uncertain ones. [The progress bound](Blood/Compiler/Own/Vacancies/Progress.lean)
+limits the number of changes to twice the number of possible take keys
+at a block over any sequence of incoming rows.
+
+[`analyze_iff`](Tests/Vacancies/Linked.lean) joins any nonempty finite
+family of event paths within the vector bounds. The store reports a
+refill exactly for an indexed slot left empty on every path.
+[`after_take`](Tests/Vacancies/Identity.lean) connects a single take and
+the checked refill to the original places in a validated ownership table.
+The root and all projections must agree after substituting value names
+for index registers. This implies the same concrete path when the two
+valuations agree on shared names. These theorems take the events and
+value names as input. They do not verify mode analysis, the complete
+flow solver or the BIR verifier. [Blood #2255](https://github.com/anomalyco/blood/issues/2255)
+tracks a same-index case that ownership accepts and BIR rejects.
+
 [Ownership path numbering](Blood/Compiler/Own/Machine.lean) models
 `own_path_finish_euler` with a top-root iterator, a stack of paired
 id/index cursors and two mutable time columns. For a [validated

@@ -75,6 +75,8 @@ structure Meaning (L : Language) where
   select : {k : L.Kind} → {Δ : L.Scope} → L.Pattern k Δ → Value k → Option (Environment Value Δ)
   /-- Construct a vector once all elements have evaluated successfully. -/
   collect : {a b : L.Kind} → L.Collection a b → List (Value a) → Value b
+  /-- Read a vector in iteration order, once per traversal. -/
+  elements : {a b : L.Kind} → L.Collection a b → Value b → List (Value a)
 
 variable {L : Language}
 
@@ -138,6 +140,9 @@ inductive Term (L : Language) : L.Scope → L.Kind → Type where
   /-- A vector comprehension with the range index bound only in its item. -/
   | rangeMap {Γ k t} (name : String) (kind : L.Collection k t)
       (lo hi : Term L Γ L.size) (item : Term L ((name, L.size) :: Γ) k) : Term L Γ t
+  /-- A pure predicate captures the caller and binds one borrowed element. -/
+  | any {Γ k t} (name : String) (kind : L.Collection k t) (xs : Term L Γ t)
+      (test : Term L ((name, k) :: Γ) L.truth) : Term L Γ L.truth
 
 /-- All branches share the result type, each with a separate scope. -/
 inductive Choices (L : Language) : L.Scope → L.Kind → L.Kind → Type where

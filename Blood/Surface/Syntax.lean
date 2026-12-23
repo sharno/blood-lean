@@ -113,6 +113,8 @@ inductive Expr where
   | index (base subscript : Expr)
   /-- Invocation including method calls. -/
   | call (callee : Expr) (args : Args)
+  /-- A single borrowed parameter in an expression-bodied closure. -/
+  | lambda (name : String) (body : Expr)
   /-- Tuple of two values. -/
   | pair (left right : Expr)
   /-- A vector display with its elements in evaluation order. -/

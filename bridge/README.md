@@ -222,6 +222,8 @@ sed -n '1,118p' "$work/compiler/own/types/paths.blood" | cmp bridge/upstream/own
 sed -n '1,318p' "$work/compiler/own/sig/paths.blood" | cmp bridge/upstream/sig_paths.blood -
 sed -n '111,125p' "$work/compiler/own/sig/ceiling.blood" | cmp bridge/upstream/sig_prefix.blood -
 sed -n '69,112p' "$work/compiler/own/flow/slots.blood" | cmp bridge/upstream/flow_slots.blood -
+sed -n '113,166p' "$work/compiler/own/flow/solve.blood" | cmp bridge/upstream/flow_join.blood -
+sed -n '155,179p' "$work/compiler/own/flow/step.blood" | cmp bridge/upstream/flow_refill.blood -
 sed -n '107,154p' "$work/compiler/own/flow/sources.blood" | cmp bridge/upstream/flow_sources.blood -
 sed -n '270,289p' "$work/compiler/own/flow.blood" | cmp bridge/upstream/flow_formals.blood -
 sed -n '454,464p' "$work/compiler/own/types.blood" | cmp bridge/upstream/flow_handles.blood -

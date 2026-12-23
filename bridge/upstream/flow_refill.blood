@@ -1,0 +1,25 @@
+priv fn flow_indices(g: blood.cfg.Cfg, m: ModeResult, place: blood.cfg.PlaceId) -> Vec<ValId> {
+    let out: Vec<ValId> = []
+    for step in g.place_view(place).steps {
+        if step is blood.cfg.Step.Element { at } { out.push(m.temp_val_id[blood.Ordinal.index(at)]) }
+    }
+    out
+}
+/// Clears vacancies matching `dst`'s indexed slot, returning true only when every matching
+/// vacancy is definite (`!maybe`) so the slot is known to be empty.
+priv fn flow_refill(g: blood.cfg.Cfg, d: BodyDomains, m: ModeResult, mut cur: StateCursor, dst: blood.cfg.PlaceId) -> bool {
+    if cur.vacancies.len() == 0 { return false }
+    let at = flow_indices(g, m, dst)
+    let path = flow_path(g, d, dst)
+    let closed = false
+    let definite = true
+    let keep: Vec<Vacancy> = []
+    for v in cur.vacancies {
+        if at.len() > 0 && flow_vacancy_slot(v, path, at) {
+            closed = true
+            if v.maybe { definite = false }
+        } else { keep.push(v.clone()) }
+    }
+    cur.vacancies = keep
+    closed && definite
+}

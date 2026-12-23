@@ -43,6 +43,7 @@ abbrev semantics : Mutable effects where
     | .add, x, y => if x + y < 2^64 then some (x + y) else none
     | .tick, x, y => if x + y < 2^32 then some (x + y) else none
   collect := Empty.elim
+  elements := Empty.elim
   select := Empty.elim
   items := id
   vector := id
