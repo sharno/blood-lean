@@ -9,6 +9,7 @@ import Tests.CompilerIndices
 import Tests.CompilerMachine
 import Tests.CompilerLink
 import Tests.CompilerCalls
+import Tests.CompilerExits
 
 namespace Blood.Tests
 

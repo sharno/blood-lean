@@ -47,8 +47,8 @@ example {i t : Nat} {s out : Store Place} {blk : Block}
     (ran : Arrives Fixtures.flip runBlock (Fixtures.flip.start id) i s)
     (found : Fixtures.flip.blocks[i]? = some blk) (step : runBlock blk s = some out)
     (returned : blk.term = .ret t) (p : Place) :
-    (callerIds Fixtures.flip out).count p = if p ∈ [a, b] then 1 else 0 :=
-  flipProof.once_per_place ran found step returned p
+    (deliveredIds Fixtures.flip t out).count p = if p ∈ [a, b] then 1 else 0 :=
+  flipProof.once_per_place ran found step (.inl returned) p
 
 -- A type-correct block can still return an uninitialized temporary.
 private def noInit : Body := { reader with blocks := [⟨[], .ret 0⟩] }

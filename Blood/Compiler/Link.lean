@@ -167,7 +167,9 @@ def Forward.links (caller callee : Decl) (f : Forward) : Bool :=
   caller.slots[f.target]? == some callee.row &&
   decide (callee.row < caller.row) &&
   caller.body.entry == 0 && caller.body.blocks == [f.block callee] &&
-  caller.body.checkEffects && caller.body.projections.all caller.body.projectionOK &&
+  caller.body.checkEffects &&
+  (caller.body.errors.isEmpty && callee.body.errors.isEmpty &&
+    caller.body.projections.all caller.body.projectionOK) &&
   caller.body.temps[f.result]? == some caller.body.result &&
   agree (caller.interface caller.body.result) (callee.interface callee.body.result) &&
   f.args.map Wire.mode == callee.body.binders &&

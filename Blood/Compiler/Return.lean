@@ -26,7 +26,10 @@ theorem Survives.located {b : Body} {α : Type} {s : Store α} {l : Lender}
     (valid : Survives b s l) (inner : Arguments) (held : Path → Path) (values : Indices) :
     ∃ path, l.location inner held values = some path := by
   cases valid with
-  | storage member _ | held member _ =>
+  | storage member _ =>
+    obtain ⟨i, root, _⟩ := parameter_root (List.mem_filter.mp member).1
+    simp [Lender.location, Place.location, root]
+  | held member _ =>
     obtain ⟨i, root, _⟩ := parameter_root member
     simp [Lender.location, Place.location, root]
 

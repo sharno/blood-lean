@@ -108,11 +108,16 @@ def Body.table (b : Body) : Effect → List (List ParamPath)
 def Body.claims (b : Body) (args : Arguments) (mode : Effect) : List Path :=
   (b.table mode).flatten.map (ParamPath.resolve args)
 
-/-- A direct effect on a formal, with the receiver substituted by the caller. -/
-def Touch.resolve (args : Arguments) (arity : Nat) (values : Indices) (t : Touch) : Option Path :=
+/-- A destructive use of an input passed by move changes private storage.
+Its acquisition is still a read and its identity is tracked by the store. -/
+def Touch.external (binders : List Binder) (i : Nat) (t : Touch) : Bool :=
+  decide (i < binders.length) && !(t.mode == .change && binders[i]? == some .move)
+
+/-- A caller-visible effect with the actual receiver substituted. -/
+def Touch.resolve (args : Arguments) (binders : List Binder) (values : Indices) (t : Touch) : Option Path :=
   match t.place.root with
   | .local i =>
-    if i < arity then some (args i ++ t.place.steps.map (Step.denote values)) else none
+    if t.external binders i then some (args i ++ t.place.steps.map (Step.denote values)) else none
   | .temp _ | .arena _ => none
 
 /-- A formal access is legal when its binder permits it and the corresponding
@@ -123,7 +128,7 @@ def Body.checkTouch (b : Body) (t : Touch) : Bool :=
   | .temp i => decide (i < b.temps.length)
   | .arena _ => false
   | .local i =>
-    if i < b.binders.length then
+    if t.external b.binders i then
       (t.mode == .read || b.binders[i]? != some .view) &&
       ((b.table t.mode)[i]?).any fun row => row.any fun claim =>
         decide (claim.input = i ∧ claim.steps <+: t.place.steps.map Step.eraseIndex)
@@ -139,14 +144,14 @@ variable {b : Body} {t : Touch} {args : Arguments} {target : Path}
 /-- Every direct access to an actual argument is covered after substitution.
 The caller may supply overlapping receivers and may permute the arguments. -/
 theorem effect_covered {values : Indices} (valid : b.checkEffects = true) (seen : t ∈ b.touches)
-    (found : t.resolve args b.binders.length values = some target) :
+    (found : t.resolve args b.binders values = some target) :
     ∃ path ∈ b.claims args t.mode, path <+: target := by
   simp only [Body.checkEffects, Bool.and_eq_true, List.all_eq_true] at valid
   have ok := valid.2 t seen
   cases h : t.place.root with
   | temp | arena => simp [Touch.resolve, h] at found
   | «local» i =>
-    by_cases inside : i < b.binders.length
+    by_cases inside : t.external b.binders i = true
     · simp [Touch.resolve, h, inside] at found
       simp only [Body.checkTouch, h, ite_eq_left inside, Bool.and_eq_true,
         Option.any_eq_true, List.any_eq_true, decide_eq_true_eq] at ok
@@ -163,7 +168,7 @@ instruction from this graph. Allowing reordering and repetition also covers
 arbitrarily many visits to a loop body. -/
 def Changes (b : Body) (args : Arguments) (trace : List Path) : Prop :=
   ∀ target ∈ trace, ∃ t ∈ b.touches, t.mode = .change ∧
-    ∃ values, t.resolve args b.binders.length values = some target
+    ∃ values, t.resolve args b.binders values = some target
 
 /-- Every direct change in the trace satisfies the compiler's claimed bound. -/
 theorem changes_covered {trace : List Path} (valid : b.checkEffects = true)

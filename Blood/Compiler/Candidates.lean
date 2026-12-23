@@ -70,7 +70,7 @@ theorem Verified.reports_candidate (v : Verified b)
   obtain ⟨s, post, included⟩ := List.mem_flatMap.mp atExit
   have checked := v.outputs
   simp only [Routed.checkOutputs, List.all_eq_true] at checked
-  have ok := checked ix (List.mem_finRange ix) s post
+  have ok := (Bool.and_eq_true_iff.mp (checked ix (List.mem_finRange ix) s post)).1
   change b.outputOK (b.blocks.get ix).term s = true at ok
   unfold returnedLoans at included
   split at included

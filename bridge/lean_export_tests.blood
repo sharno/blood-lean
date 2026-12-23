@@ -240,7 +240,8 @@ priv fn lean_graph(c: CheckedBody, env: blood.Sigs) -> str {
     let locals = lean_list(["${blood.Ordinal.index(l.ty)}" for l in g.locals.rows])
     let temps = lean_list(["${blood.Ordinal.index(t)}" for t in g.temps.rows])
     let projections = lean_list([lean_projection(g, p) for p in g.places.rows if p.up is .Some])
-    "⟨$types, $projections, $binders, $locals, $temps, ${blood.Ordinal.index(g.header.ret)}, ${blood.Ordinal.index(g.entry)}, $blocks, ${lean_summary(c.facts.sig)}⟩"
+    let errors = lean_list([if a.forwarded { ".unsupported" } else { lean_list(["$i" for i in a.slots]) } for a in g.header.fails])
+    "⟨$types, $projections, $binders, $locals, $temps, ${blood.Ordinal.index(g.header.ret)}, ${blood.Ordinal.index(g.entry)}, $blocks, ${lean_summary(c.facts.sig)}, $errors⟩"
 }
 
 test "export checked graphs to Lean" {
@@ -274,6 +275,14 @@ test "export checked graphs to Lean" {
         ("maximum", "fn maximum(x: u64, y: u64) -> u64 { if x > y { x } else { y } }"),
         ("drain", "fn drain(mut g: Game) { while g.score > 0u64 { g.score -= 1 } }"),
         ("shifted", "fn shifted(x: u64, y: u64) -> u64 { (x << y) ^ x }"),
+        ("passToken", "linear struct Token { id: u64 }\nfn passToken(move x: Token) -> Token { x }"),
+        ("passStr", "fn passStr(move s: str) -> str { move s }"),
+        ("replace", "linear struct Token { id: u64 }\nfn replace(mut x: Token, move y: Token) -> Token { let old = move x; x = move y; old }"),
+        ("replaceWhen", "linear struct Token { id: u64 }\nfn replaceWhen(mut x: Token, move y: Token, flag: bool) -> Token { if flag { let old = move x; x = move y; old } else { y } }"),
+        ("reject", "struct Bad { id: u64 }\nfn reject(move err: Bad) fails { Bad } { fail err }"),
+        ("raiseIf", "struct Bad {}\nfn raiseIf(f: bool) -> u64 fails { Bad } { if f { fail Bad {} }; 2u64 }"),
+        ("chooseError", "struct Bad {}\nstruct Worse {}\nfn chooseError(f: bool) fails { Bad, Worse } { if f { fail Bad {} } else { fail Worse {} } }"),
+        ("abortSwap", "struct Bad {}\nfn abortSwap(mut p: Pair, f: bool) fails { Bad } { let a = move p.a; p.a = move p.b; p.b = move a; if f { fail Bad {} } }"),
     ]
     for (name, src) in cases {
         let p = compile_probe_closed("$pre$src", ".$name")?
@@ -306,6 +315,10 @@ test "export checked graphs to Lean" {
         ("writeNested", "struct Bundle { g: Game }\nfn writeNested(mut b: Bundle) { writeField(mut b.g) }"),
         ("increment", "fn increment(x: u64) -> u64 { x + 1u64 }"),
         ("incrementVia", "fn incrementVia(x: u64) -> u64 { increment(x) }"),
+        ("pairViews", "struct SavedPair { first: view str, last: view str }\nfn pairViews(x: view str, y: view str) -> SavedPair { SavedPair { first: x, last: y } }"),
+        ("reversedViews", "fn reversedViews(a: view str, b: view str) -> SavedPair { pairViews(b, a) }"),
+        ("arrayViews", "fn arrayViews(p: Pair) -> [view str; 2] { [p.a, p.b] }"),
+        ("viaArray", "fn viaArray(p: Pair) -> [view str; 2] { arrayViews(p) }"),
     ]
     let defs = std.text.join([src.clone() for (_, src) in linked], "\n")
     let together = "$pre$defs"

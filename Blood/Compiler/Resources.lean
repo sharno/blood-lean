@@ -206,46 +206,58 @@ theorem arrivals_conserve {b : Body} {i : Nat} (ran : Arrives b runBlock s i out
   | entry => exact ⟨rfl, .refl _⟩
   | follow _ _ step _ ih => exact ih.finish (runBlock_conserves step)
 
-/-- Resources held by caller-visible slots only. -/
-def callerIds (b : Body) (s : Store α) : List α :=
-  inventory (s.filter fun row => decide (row.1 ∈ b.parameters))
+/-- Exactly one register leaves the frame along a normal or failure edge. -/
+def Sends (term : Term) (t : Nat) : Prop :=
+  term = .ret t ∨ ∃ row, term = .raise row t
 
-private theorem caller_inventory {b : Body}
-    (ok : s.all (fun (p, v) => decide (p ∈ b.parameters) || v.free) = true) :
-    callerIds b s = inventory s := by
+/-- Resources delivered to the caller in the retained arguments and the
+one output register of this particular exit. -/
+def deliveredIds (b : Body) (t : Nat) (s : Store α) : List α :=
+  inventory (s.filter fun row => decide (row.1 ∈ temp t :: b.retained))
+
+private theorem delivered_inventory {b : Body} {t : Nat} (ok : b.accounted t s = true) :
+    deliveredIds b t s = inventory s := by
+  unfold Body.accounted at ok
   induction s with
   | nil => rfl
   | cons entry rest ih =>
     obtain ⟨p, v⟩ := entry
     simp only [List.all_cons, Bool.and_eq_true] at ok
     have tail := ih ok.2
-    unfold callerIds at tail ⊢
-    by_cases h : p ∈ b.parameters
-    · simp [h, tail]
-    · have free : v.free = true := by simpa [h] using ok.1
-      simp [h, tail, ids_free free]
+    unfold deliveredIds at tail ⊢
+    by_cases h : p ∈ temp t :: b.retained
+    · simp only [List.filter_cons, decide_eq_true h, ↓reduceIte, inventory_cons, tail]
+    · have free : v.free = true := by simpa only [decide_eq_false h, Bool.false_or] using ok.1
+      simp only [List.filter_cons, decide_eq_false h, Bool.false_eq_true, ↓reduceIte,
+        tail, inventory_cons, ids_free free, List.nil_append]
 
-/-- Every occurrence of a starting identity ends up in a caller slot on
-return. This excludes both leaked temporaries and duplicate ownership. -/
+theorem Verified.accounted {b : Body} (v : Verified b) {labels : Place → α} {i t : Nat}
+    {block : Block} (ran : Arrives b runBlock (b.start labels) i s)
+    (found : b.blocks[i]? = some block) (step : runBlock block s = some out)
+    (sent : Sends block.term t) : b.accounted t out = true := by
+  have checked := (v.checked_post ran found step).2
+  rcases sent with eq | ⟨_, eq⟩ <;> simpa [eq, Body.closeAt] using checked
+
+/-- Every occurrence of a starting identity is delivered at either kind
+of exit. No identity can be left in the callee frame or duplicated. -/
 theorem Verified.linear {b : Body} (v : Verified b) {labels : Place → α} {i t : Nat}
     {block : Block} (ran : Arrives b runBlock (b.start labels) i s)
     (found : b.blocks[i]? = some block) (step : runBlock block s = some out)
-    (returned : block.term = .ret t) :
-    (callerIds b out).Perm (inventory (b.start labels)) := by
-  have clean := v.clean ran found step returned
-  rw [caller_inventory (Bool.and_eq_true_iff.mp clean).2]
+    (sent : Sends block.term t) :
+    (deliveredIds b t out).Perm (inventory (b.start labels)) := by
+  rw [delivered_inventory (v.accounted ran found step sent)]
   exact ((arrivals_conserve ran).finish (runBlock_conserves step)).resources.symm
 
-/-- With distinct input owners, each original token occurs once in the
-returned parameters. All other identities have multiplicity zero. -/
+/-- With distinct inputs, each original token occurs exactly once in the
+outgoing storage. All other identities have multiplicity zero. -/
 theorem Verified.exactly_once [DecidableEq α] {b : Body} (v : Verified b)
     {labels : Place → α} {i t : Nat} {block : Block}
     (distinct : (inventory (b.start labels)).Nodup)
     (ran : Arrives b runBlock (b.start labels) i s)
     (found : b.blocks[i]? = some block) (step : runBlock block s = some out)
-    (returned : block.term = .ret t) (id : α) :
-    (callerIds b out).count id = if id ∈ inventory (b.start labels) then 1 else 0 :=
-  ((v.linear ran found step returned).count_eq id).trans distinct.count
+    (sent : Sends block.term t) (id : α) :
+    (deliveredIds b t out).count id = if id ∈ inventory (b.start labels) then 1 else 0 :=
+  ((v.linear ran found step sent).count_eq id).trans distinct.count
 
 /-- Only record and text inputs start with an ownership right. -/
 def Body.owners (b : Body) : List Place :=
@@ -288,8 +300,8 @@ theorem Verified.once_per_place {b : Body} (v : Verified b)
     {i t : Nat} {block : Block} {before after : Store Place}
     (ran : Arrives b runBlock (b.start id) i before)
     (found : b.blocks[i]? = some block) (step : runBlock block before = some after)
-    (returned : block.term = .ret t) (p : Place) :
-    (callerIds b after).count p = if p ∈ b.owners then 1 else 0 := by
-  simpa [start_inventory] using v.exactly_once (v.distinct Function.injective_id) ran found step returned p
+    (sent : Sends block.term t) (p : Place) :
+    (deliveredIds b t after).count p = if p ∈ b.owners then 1 else 0 := by
+  simpa [start_inventory] using v.exactly_once (v.distinct Function.injective_id) ran found step sent p
 
 end Blood.Compiler

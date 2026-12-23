@@ -68,7 +68,8 @@ def Body.scalarOp (b : Body) : Op → Bool
 /-- Closed fragment for concrete execution. All used payloads and the
 normal result are scalars. Aggregates may supply scalar fields or elements. -/
 def Body.scalarBody (b : Body) : Bool :=
-  (b.types[b.result]?).any Ty.bits && b.blocks.all fun block => block.ops.all b.scalarOp
+  (b.types[b.result]?).any Ty.bits && b.errors.isEmpty &&
+    b.blocks.all fun block => block.ops.all b.scalarOp
 
 variable {b : Body} {op : Op} {m out : Memory} {a : Action}
 

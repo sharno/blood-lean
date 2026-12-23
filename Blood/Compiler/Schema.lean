@@ -332,6 +332,8 @@ structure Body where
   changes : List (List ParamPath)
   /-- Loan sources by exit then output path. -/
   origins : List (List ResultOrigin)
+  /-- Declared failure types in row order, as dependency slot paths. -/
+  errors : List (List Nat)
 deriving DecidableEq
 
 /-- A function and its resolver environment within one compilation unit.

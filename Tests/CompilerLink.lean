@@ -6,7 +6,7 @@ open Fixtures
 
 private def direct (c d : Decl) : Bool := c.forward.any (Forward.links c d)
 
-example : linked.length = 17 := by decide
+example : linked.length = 21 := by decide
 example : linked.all (fun d => d.body.checkEffects) = true := by decide
 example : direct relay leafB = true := by decide
 example : direct relayAgain relay = true := by decide

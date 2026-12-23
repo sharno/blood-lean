@@ -16,6 +16,11 @@ example : sources relayAgain = some [field 1] := by decide
 example : sources nestedField = some [⟨[], .storage ⟨.local 0, [.field 0, .field 1]⟩⟩] := by decide
 example : sources pickSwap = some [field 1] := by decide
 example : sources relayHeld = some [⟨[], .held (slot 0)⟩] := by decide
+example : sources reversedViews = some [
+    ⟨[.field 0], .held (slot 1)⟩, ⟨[.field 1], .held (slot 0)⟩] := by decide
+example : sources viaArray = some [
+    ⟨[.element], .storage ⟨.local 0, [.field 0]⟩⟩,
+    ⟨[.element], .storage ⟨.local 0, [.field 1]⟩⟩] := by decide
 example : (sources relayChoice).any (fun ls => decide (field 0 ∈ ls ∧ field 1 ∈ ls)) = true := by
   decide
 

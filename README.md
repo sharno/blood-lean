@@ -132,7 +132,7 @@ case and a write on a disjoint branch.
 
 The [bridge](bridge/README.md) exports checked graphs from a pinned Blood
 compiler. [CompilerEffects](Tests/CompilerEffects.lean) checks the real read
-and change summaries on 28 example functions, including a swap of linear
+and change summaries on 36 example functions, including a swap of linear
 fields and a loop. It also tests deliberately altered claims.
 
 [Effects](Blood/Compiler/Effects.lean) scans every instruction, including
@@ -175,9 +175,8 @@ proves the following for every certified body.
 
 - `Verified.instruction` gives an executable next step anywhere in a
   reachable block, including inside the interval between a move and a fill.
-- `Verified.clean` restores the caller's slots on a normal return. This
-  fragment allows returning scalars, views and packages of shared views.
-  No owner may remain in a temporary.
+- `Verified.clean` restores every borrowed argument on a normal return.
+  `Verified.clean_raise` proves the same for declared failures.
 - `Verified.view` gives a surviving lender for a returned view and a matching
   shared root entry in the exported result origins. A storage claim can
   cover a larger record. A forwarded claim must name the exact input handle.
@@ -187,7 +186,7 @@ proves the following for every certified body.
   checks constructor arity and the type at each field ordinal.
 
 [CompilerSafety](Tests/CompilerSafety.lean) produces certificates for all
-28 fixtures by kernel reduction. It checks the actual identities after the
+36 fixtures by kernel reduction. It checks the actual identities after the
 linear swap, specializes the theorems to the loop and branch examples, and
 rejects mutations that leave registers empty, use a revoked loan or omit a
 possible return origin. [Package tests](Tests/CompilerPackages.lean) check
@@ -195,10 +194,20 @@ field permutation, shared sources, missing fields and omitted alternatives.
 
 [Resources](Blood/Compiler/Resources.lean) proves conservation of resource
 identities through each instruction, block prefix and graph arrival.
-`Verified.linear` shows every starting identity is back in caller storage
-on return. With input places as names, `Verified.once_per_place` proves
-each appears exactly once. Disjointness of the checked layout supplies
-uniqueness directly.
+`Verified.linear` shows every starting identity is delivered to the caller
+in a retained argument or the outgoing register. With input places as
+names, `Verified.once_per_place` proves each appears exactly once across
+both locations. Disjointness of the checked layout supplies uniqueness.
+
+[Exits](Blood/Compiler/Exits.lean) covers normal and failure exits.
+Moving out of an argument passed by value consumes private storage.
+The moved argument cannot retain an owner when its frame disappears
+or lend its storage to a result. `Verified.failure` also checks that the
+error register has the declared nominal type at the one-based row.
+[Exit tests](Tests/CompilerExits.lean) include a conditional exchange of
+linear tokens and a swap that can fail. Failure payloads here are
+transferred owners or empty records. The model does not verify the
+declaration's Discard constraint, destruction or allocating fresh owners.
 
 ## Concrete scalar execution
 
@@ -232,8 +241,8 @@ ownership pass also handles the resource and loan graphs described above.
 
 ## Linking calls
 
-The bridge also exports 17 declarations from one shared program, including
-ten direct tail calls. [Link](Blood/Compiler/Link.lean) resolves nominal
+The bridge also exports 21 declarations from one shared program, including
+twelve direct tail calls. [Link](Blood/Compiler/Link.lean) resolves nominal
 types through each function's own dependency table. It checks the whole
 wrapper against its proposed argument acquisitions, target, conventions,
 callee summary and return. A mutable argument must originate in a mutable
@@ -255,7 +264,8 @@ protects caller storage against writes from any of those frames.
 [Return](Blood/Compiler/Return.lean) proves that every returned view and
 every component of a package has the same defined lender at the leaf
 and the root. The root's origin table must cover it. [Call tests](Tests/CompilerCalls.lean)
-check all 17 functions, including a two-call chain. They reject a missing
+check all 21 functions, including a two-call chain, a record with reversed
+view fields and an array of views. They reject a missing
 branch alternative, a loan from a copied argument, a dropped nested write,
 and missing or ambiguous callees. The proof covers direct wrappers that
 only prepare arguments and return the call result unchanged. It leaves

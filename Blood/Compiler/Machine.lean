@@ -138,7 +138,7 @@ private theorem dispatch_safe (v : Verified b) (body : b.scalarBody = true)
         (.follow ran found ok (by rw [e]; exact .yes)) valid sizes⟩
   | ret t =>
     obtain ⟨ret, _⟩ := typed_return v.typed found e
-    have forms := (Bool.and_eq_true_iff.mp body).1
+    have forms := (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp body).1).1
     simp only [Option.any_eq_true] at forms
     obtain ⟨ty, result, bits⟩ := forms
     have typ : b.typeOf (temp t) = some ty := by
@@ -146,7 +146,11 @@ private theorem dispatch_safe (v : Verified b) (body : b.scalarBody = true)
     exact ⟨_, rfl, .returned result (valid _ _ typ bits out.memory.reg)
       (v.clean ran found ok e) valid sizes⟩
   | trap => exact ⟨_, rfl, .trapped⟩
-  | raise | unreachable => simp [e, Body.termOK] at term
+  | raise =>
+    have empty := List.isEmpty_iff.mp (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp body).1).2
+    obtain ⟨_, _, _, issued, _⟩ := typed_raise v.typed found e
+    simp [empty] at issued
+  | unreachable => simp [e, Body.termOK] at term
 
 /-- Progress and preservation for one dynamic branch decision. The proof
 rejects invalid booleans and uses the actual chosen edge. -/

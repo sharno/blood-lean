@@ -145,12 +145,18 @@ def Body.opOK (b : Body) : Op → Bool
   | .intrinsic dst kind args => (b.typeOf (temp dst)).any fun out => b.intrinsicOK out kind args
   | .call .. | .bind .. | .enter _ | .leave _ => false
 
-/-- Branch conditions must be booleans. A return must match its declaration. -/
+/-- Failure row zero is reserved for a successful result. -/
+def Body.errorType (b : Body) : Nat → Option Ty
+  | 0 => none
+  | n + 1 => b.errors[n]?.map fun path => .named path false []
+
+/-- Branches require booleans. A return or raise must match its row. -/
 def Body.termOK (b : Body) : Term → Bool
   | .jump _ | .trap => true
   | .branch cond _ _ => b.typeOf (temp cond) == some .bool
   | .ret result => b.temps[result]? == some b.result
-  | .raise .. | .unreachable => false
+  | .raise row t => (b.errorType row).any fun ty => b.typeOf (temp t) == some ty
+  | .unreachable => false
 
 /-- Validate graph indices and operand types before the data-flow pass. -/
 def Body.typed (b : Body) : Bool :=
@@ -175,6 +181,19 @@ theorem typed_return (ok : b.typed = true) (found : b.blocks[i]? = some block)
   simp [ends, Body.termOK] at h
   simp only [Body.typed, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at ok
   exact ⟨h, ok.1.2 _ (by simp)⟩
+
+/-- Every raise names a declared failure and a payload of its exact type. -/
+theorem typed_raise (ok : b.typed = true) (found : b.blocks[i]? = some block)
+    {row t : Nat} (endAt : block.term = .raise row t) :
+    ∃ n path, row = n + 1 ∧ b.errors[n]? = some path ∧
+      b.typeOf (temp t) = some (.named path false []) := by
+  have h := (typed_block ok found).2
+  cases row with
+  | zero => simp [endAt, Body.termOK, Body.errorType] at h
+  | succ n =>
+    simp [endAt, Body.termOK, Body.errorType, Option.any_eq_true] at h
+    obtain ⟨_, ⟨path, declared, rfl⟩, value⟩ := h
+    exact ⟨n, path, rfl, declared, value⟩
 
 private theorem map_fields {parts fields : List Nat}
     (ok : parts.mapM (b.temps[·]?) = some fields) :

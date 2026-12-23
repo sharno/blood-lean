@@ -46,11 +46,27 @@ def Body.start {α : Type} (b : Body) (labels : Place → α) : Store α :=
 /-- Abstract entry does not depend on the caller's choice of resource IDs. -/
 def Body.input (b : Body) : Store Unit := b.start (fun _ => ())
 
-/-- A structured exit must restore every input slot, and neither locals nor
-temporaries may retain an owner. This fragment returns scalars or views. -/
+/-- The caller retains the slots passed by reference. A moved parameter
+belongs to the callee and must be accounted for separately. -/
+def Body.retained (b : Body) : List Place :=
+  b.parameters.filter fun p => match p.root with
+    | .local i => b.binders[i]? != some .move
+    | .temp _ | .arena _ => false
+
+/-- Every borrowed input has its original shape again on a structured exit. -/
 def Body.restored (b : Body) {α : Type} (s : Store α) : Bool :=
-  (b.parameters.all fun p => (s.lookup p).map Cell.erase == b.input.lookup p) &&
-  s.all fun (p, v) => decide (p ∈ b.parameters) || v.free
+  b.retained.all fun p => (s.lookup p).map Cell.erase == b.input.lookup p
+
+/-- Owners can cross the boundary in a borrowed slot or in the one value
+sent to the caller. Unused moved parameters and stale temporaries fail. -/
+def Body.accounted (b : Body) {α : Type} (t : Nat) (s : Store α) : Bool :=
+  s.all fun (p, v) => decide (p ∈ temp t :: b.retained) || v.free
+
+/-- Structured exits identify their outgoing register. -/
+def Body.closeAt (b : Body) (term : Term) (s : Store Unit) : Bool :=
+  match term with
+  | .ret t | .raise _ t => b.accounted t s
+  | .jump _ | .branch .. | .trap | .unreachable => true
 
 /-- A storage claim may cover a whole enclosing record. A forwarded borrow
 must identify the exact incoming holder. -/
@@ -90,12 +106,17 @@ def Shape.fits (shape : Shape) (size : Nat) (ty : Ty) : Bool :=
 /-- A direct borrow must refer to storage retained by the caller. A forwarded
 loan comes from an incoming view and keeps its own external provenance. -/
 def Body.survives (b : Body) (s : Store Unit) : Lender → Bool
-  | .storage p => decide (p ∈ b.parameters) && (Store.fetch p s).isSome
+  | .storage p => decide (p ∈ b.retained) && (Store.fetch p s).isSome
   | .held p => decide (p ∈ b.parameters) && b.input.lookup p == some (.loan (.held p))
 
 /-- Each output view has its own origin obligation. -/
 def Body.loanOK (b : Body) (s : Store Unit) (path : List (Step Unit)) (l : Lender) : Bool :=
   b.listedAt path l && b.survives s l
+
+/-- A failure carries an owner or an empty record in this fragment. -/
+def Cell.errorOK {α : Type} : Cell α → Bool
+  | .owner _ | .package (.record _ []) [] => true
+  | .package .. | .loan _ | .bits | .hole => false
 
 /-- Check the complete output operand, including every contained view. -/
 def Body.outputOK (b : Body) (term : Term) (s : Store Unit) : Bool :=
@@ -107,16 +128,19 @@ def Body.outputOK (b : Body) (term : Term) (s : Store Unit) : Bool :=
       shape.fits sources.length ty &&
         sources.zipIdx.all fun (l, i) => b.loanOK s (shape.output i) l
     | some ty, some .bits => ty.bits
-    | none, _ | some _, none | some _, some .hole | some _, some (.owner _) |
+    | some ty, some (.owner _) => ty.resource
+    | none, _ | some _, none | some _, some .hole |
       some _, some (.loan _) => false
+  | .raise _ t => (Store.fetch (temp t) s).any Cell.errorOK
   | .jump _ | .branch .. | .trap => true
-  | .raise .. | .unreachable => false
+  | .unreachable => false
 
 /-- Inspect the states after each block's instructions, before dispatch. -/
 def Routed.checkOutputs (p : Routed) (cert : Graph.Certificate (Store Unit) (p.size + p.size)) :
     Bool :=
   (List.finRange p.size).all fun ix =>
-    (cert (p.last ix)).all (p.val.outputOK (p.val.blocks.get ix).term)
+    (cert (p.last ix)).all fun s =>
+      p.val.outputOK (p.val.blocks.get ix).term s && p.val.closeAt (p.val.blocks.get ix).term s
 
 /-- Verification evidence for an exported body. -/
 structure Verified (b : Body) where

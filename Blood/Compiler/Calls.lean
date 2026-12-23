@@ -150,7 +150,7 @@ theorem Entered.preservation (entered : Entered program root outer d inner)
 theorem Entered.effect (entered : Entered program root outer d inner)
     (ok : Checked program root loans) {t : Touch} {values : Indices} {path : Path}
     (seen : t ∈ d.body.touches)
-    (hit : t.resolve inner d.body.binders.length values = some path) :
+    (hit : t.resolve inner d.body.binders values = some path) :
     ∃ top ∈ root.body.claims outer t.mode, top <+: path := by
   obtain ⟨_, sub, covers, _⟩ := entered.preservation ok
   obtain ⟨mid, mem, under⟩ := effect_covered sub.direct seen hit
@@ -164,7 +164,7 @@ theorem view_preserved (ok : Checked program root loans)
     (safe : avoids view (root.body.claims outer .change) = true)
     (events : ∀ path ∈ trace, ∃ d inner, Entered program root outer d inner ∧
       ∃ t ∈ d.body.touches, t.mode = .change ∧
-        ∃ values, t.resolve inner d.body.binders.length values = some path)
+        ∃ values, t.resolve inner d.body.binders values = some path)
     (writes : ApplyWrites before trace after) : after.read view = before.read view := by
   have bound : Covers (root.body.claims outer .change) trace := by
     intro path hit
