@@ -284,7 +284,7 @@ test "export checked graphs to Lean" {
         ("wrapSub", "@overflow(wrap)\nfn wrapSub(x: u64, y: u64) -> u64 { x - y }"),
         ("wrapMul", "@overflow(wrap)\nfn wrapMul(x: u64, y: u64) -> u64 { x * y }"),
         ("wrapShift", "@overflow(wrap)\nfn wrapShift(x: u64, y: u64) -> u64 { (x << y) ^ (x >> y) }"),
-        ("wrapDiv", "@overflow(wrap)\nfn wrapDiv(x: u64, y: u64) -> u64 { x / y }"),
+        ("wrapDiv", "@overflow(wrap)\nfn wrapDiv(x: u64, y: u64) -> u64 { (x / y) + 1u64 }"),
         ("trapOrder", "fn trapOrder(x: u64, y: u64) -> u64 { (x / y) + (y - x) }"),
         ("safeDiv", "fn safeDiv(x: u64, y: u64) -> u64 { if y > 0u64 { x / y } else { x } }"),
         ("nestedOps", "fn nestedOps(x: u64, y: u64) -> u64 { (if x > y { x - y } else { y - x }) * 2u64 }"),

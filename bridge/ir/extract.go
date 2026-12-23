@@ -14,6 +14,26 @@ import (
 )
 
 var header = regexp.MustCompile(`^define [^@]*@blood\$probe_probe\.([A-Za-z0-9_]+)\$`)
+var exported = regexp.MustCompile(`(?m)^@export\("([a-z][A-Za-z0-9_]*)"\) pub fn ([a-z][A-Za-z0-9_]*)\(`)
+
+func targets(source string) ([]string, error) {
+	matches := exported.FindAllStringSubmatch(source, -1)
+	if len(matches) == 0 || len(matches) != strings.Count(source, "@export(") {
+		return nil, fmt.Errorf("expected named scalar exports")
+	}
+	names := make([]string, len(matches))
+	for i, match := range matches {
+		if match[1] != match[2] {
+			return nil, fmt.Errorf("export alias %q for %q", match[1], match[2])
+		}
+		names[i] = match[1]
+	}
+	slices.Sort(names)
+	if len(slices.Compact(names)) != len(names) {
+		return nil, fmt.Errorf("duplicate scalar export")
+	}
+	return names, nil
+}
 
 func definitions(modules []string, names []string) (string, error) {
 	selected := make(map[string]string, len(names))
@@ -63,6 +83,14 @@ func extract(compiler string) (string, error) {
 			return "", err
 		}
 	}
+	code, err := os.ReadFile(filepath.Join(dir, "functions.blood"))
+	if err != nil {
+		return "", err
+	}
+	names, err := targets(string(code))
+	if err != nil {
+		return "", err
+	}
 	cmd := exec.Command(compiler, "build", "probe.main", "--emit", "ir", "-o", "output", "--no-color")
 	cmd.Dir = dir
 	if log, err := cmd.CombinedOutput(); err != nil {
@@ -82,7 +110,7 @@ func extract(compiler string) (string, error) {
 			modules = append(modules, string(data))
 		}
 	}
-	return definitions(modules, []string{"checkedAdd", "maximum", "quotient", "shifted", "sliceRead", "wrapped"})
+	return definitions(modules, names)
 }
 
 func main() {

@@ -258,7 +258,7 @@ bound limits the depth of control flow accepted by this checker.
   word-producing operators in both overflow modes. A wrapping function
   still checks division by zero.
 
-The validator handles the six translations below and [14 more graphs](Tests/MoreGraphs.lean),
+The validator handles [20 translations](Tests/Translation.lean),
 including an expression containing a conditional, a guarded division,
 and `xs[xs[i]]`. [Negative controls](Tests/GraphResults.lean) check
 that computing an extra quotient and discarding it can change the outcome.
@@ -266,7 +266,7 @@ that computing an extra quotient and discarding it can change the outcome.
 ## Source through emitted LLVM
 
 [`validated`](Tests/Translation.lean) proves that **every input to each of
-six functions** has the same return value or specific trap in three places.
+20 functions** has the same return value or specific trap in three places.
 
 1. A [typed source expression](Blood/Scalar/Source.lean) with checked or
    wrapping arithmetic.
@@ -276,14 +276,14 @@ six functions** has the same return value or specific trap in three places.
 3. The [emitted LLVM definition](Tests/LLVMProof.lean) under the target
    semantics below.
 
-[`exact_source`](Tests/SourceText.lean) checks the six bodies and annotations
+[`exact_source`](Tests/SourceText.lean) checks all 20 bodies and annotations
 against the package source. The surrounding driver is literal text.
 The native comparison checks that the compiler probe uses the same
 definitions without the public export annotation. The probe and executable
 are separate compilations. These proofs validate their selected outputs.
 Proving the compiler algorithm correct for arbitrary programs remains open.
 
-[Six internal definitions](bridge/ir/functions.ll) come from compiling
+[The 20 internal definitions](bridge/ir/functions.ll) come from compiling
 [this package](bridge/ir/input/functions.blood) at the pinned Blood revision.
 [The text theorem](Tests/LLVMText.lean) checks every byte of these definitions
 against the printer for the LLVM terms. [Execution proofs](Tests/LLVMProof.lean)
@@ -302,21 +302,20 @@ interpreter to a known function preserves every answer, including failure
 to produce a defined value. The resulting program keeps every dynamic
 check while removing resolved SSA names, stack slots and labels. In
 particular, unsigned no-wrap arithmetic requires an in-range result.
-The model conservatively rejects even unused poison.
+The model conservatively rejects even unused poison. The
+[arithmetic proofs](Tests/LLVMArithmetic.lean) justify optimized forms. For
+example, Blood emits an unchecked division on the positive branch of
+`safeDiv`. In `trapOrder` the final addition has the `nuw` flag. Reaching
+it implies `x ≤ y` and `y ≠ 0`, so `x / y + (y - x) ≤ y`. The proof also
+checks which earlier operation traps and covers both indices in `xs[xs[i]]`.
 
 These statements assume the specified behavior of the handlers and
 the validity of the argument allocations. They cover the internal
 definitions before LLVM optimization. They do not cover the C wrappers,
 metadata definitions, backend optimization, the runtime or machine code.
 
-With the pinned compiler and its standard store, reproduce the projection
-from the repository root using
-
-```sh
-go test bridge/ir/*.go
-go run bridge/ir/extract.go "$BLOOD_DEV" > /tmp/blood-functions.ll
-cmp bridge/ir/functions.ll /tmp/blood-functions.ll
-```
+The [reproduction steps](bridge/README.md#llvm-definitions) include building
+the pinned compiler and comparing the generated terms.
 
 ## Linking calls
 

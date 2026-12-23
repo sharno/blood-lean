@@ -6,6 +6,24 @@ namespace probe;
 @export("quotient") pub fn quotient(x: u64, y: u64) -> u64 { x / y }
 @export("maximum") pub fn maximum(x: u64, y: u64) -> u64 { if x > y { x } else { y } }
 @export("shifted") pub fn shifted(x: u64, y: u64) -> u64 { (x << y) ^ x }
+@export("wordSub") pub fn wordSub(x: u64, y: u64) -> u64 { x - y }
+@export("wordMul") pub fn wordMul(x: u64, y: u64) -> u64 { x * y }
+@export("wordMod") pub fn wordMod(x: u64, y: u64) -> u64 { x % y }
+@export("rightShift") pub fn rightShift(x: u64, y: u64) -> u64 { x >> y }
+@export("wordOr") pub fn wordOr(x: u64, y: u64) -> u64 { x | y }
+@export("wordAnd") pub fn wordAnd(x: u64, y: u64) -> u64 { x & y }
+@overflow(wrap)
+@export("wrapSub") pub fn wrapSub(x: u64, y: u64) -> u64 { x - y }
+@overflow(wrap)
+@export("wrapMul") pub fn wrapMul(x: u64, y: u64) -> u64 { x * y }
+@overflow(wrap)
+@export("wrapShift") pub fn wrapShift(x: u64, y: u64) -> u64 { (x << y) ^ (x >> y) }
+@overflow(wrap)
+@export("wrapDiv") pub fn wrapDiv(x: u64, y: u64) -> u64 { (x / y) + 1u64 }
+@export("trapOrder") pub fn trapOrder(x: u64, y: u64) -> u64 { (x / y) + (y - x) }
+@export("safeDiv") pub fn safeDiv(x: u64, y: u64) -> u64 { if y > 0u64 { x / y } else { x } }
+@export("nestedOps") pub fn nestedOps(x: u64, y: u64) -> u64 { (if x > y { x - y } else { y - x }) * 2u64 }
+@export("nestedSlice") pub fn nestedSlice(xs: [u64], i: u64) -> u64 { xs[xs[i]] }
 pub fn main() {
     let _ = checkedAdd(1u64)
     let _ = wrapped(5u64)
@@ -13,5 +31,19 @@ pub fn main() {
     let _ = shifted(1u64, 0u64)
     let _ = maximum(42u64, 7u64)
     let _ = sliceRead([7u64, 8u64], 0u64)
+    let _ = wordSub(6u64, 2u64)
+    let _ = wordMul(6u64, 2u64)
+    let _ = wordMod(6u64, 2u64)
+    let _ = rightShift(6u64, 2u64)
+    let _ = wordOr(6u64, 2u64)
+    let _ = wordAnd(6u64, 2u64)
+    let _ = wrapSub(6u64, 2u64)
+    let _ = wrapMul(6u64, 2u64)
+    let _ = wrapShift(6u64, 2u64)
+    let _ = wrapDiv(6u64, 2u64)
+    let _ = trapOrder(6u64, 2u64)
+    let _ = safeDiv(6u64, 2u64)
+    let _ = nestedOps(6u64, 2u64)
+    let _ = nestedSlice([1u64, 0u64], 0u64)
     ()
 }

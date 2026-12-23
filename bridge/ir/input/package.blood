@@ -1,5 +1,5 @@
 Package {
     name: "probe"
     version: "0.1.0"
-    ffi: Ffi { symbols: ["sliceRead", "checkedAdd", "wrapped", "quotient", "maximum", "shifted"] }
+    ffi: Ffi { symbols: ["sliceRead", "checkedAdd", "wrapped", "quotient", "maximum", "shifted", "wordSub", "wordMul", "wordMod", "rightShift", "wordOr", "wordAnd", "wrapSub", "wrapMul", "wrapShift", "wrapDiv", "trapOrder", "safeDiv", "nestedOps", "nestedSlice"] }
 }

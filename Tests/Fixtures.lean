@@ -292,10 +292,11 @@ def wrapShift : Body :=
 
 /-- Checked body for wrapDiv. -/
 def wrapDiv : Body :=
-  ⟨[.unit, .int false 64], [], [.view, .view], [1, 1], [1, 1, 1], 1, 0, [⟨[.read 0 ⟨⟨.local 0,
-    []⟩, .value, .copy⟩, .read 1 ⟨⟨.local 1, []⟩, .value, .copy⟩,
-    .pure 2 (.binary .div) [.temp 0, .temp 1] .checked], .ret 2⟩], [[⟨0, []⟩], [⟨1, []⟩]], [[],
-    []], [[]], []⟩
+  ⟨[.unit, .int false 64], [], [.view, .view], [1, 1], [1, 1, 1, 1, 1], 1, 0,
+    [⟨[.read 0 ⟨⟨.local 0, []⟩, .value, .copy⟩, .read 1 ⟨⟨.local 1, []⟩, .value, .copy⟩,
+    .pure 2 (.binary .div) [.temp 0, .temp 1] .checked, .pure 3 (.bits 1) [] .wrap,
+    .pure 4 (.binary .add) [.temp 2, .temp 3] .wrap], .ret 4⟩], [[⟨0, []⟩], [⟨1, []⟩]], [[], []],
+    [[]], []⟩
 
 /-- Checked body for trapOrder. -/
 def trapOrder : Body :=

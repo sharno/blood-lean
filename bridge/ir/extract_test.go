@@ -1,6 +1,23 @@
 package main
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
+
+func TestTargets(t *testing.T) {
+	const a = "@export(\"a\") pub fn a() {}\n"
+	const b = "@export(\"b\") pub fn b() {}\n"
+	got, err := targets(b + a)
+	if err != nil || !slices.Equal(got, []string{"a", "b"}) {
+		t.Fatalf("unexpected names %v (%v)", got, err)
+	}
+	for _, src := range []string{"", a + a, a + "@export(\n", "@export(\"x\") pub fn y() {}"} {
+		if _, err := targets(src); err == nil {
+			t.Fatalf("accepted malformed export %q", src)
+		}
+	}
+}
 
 func TestDefinitions(t *testing.T) {
 	const a = "define internal i64 @blood$probe_probe.a$id() {\n  ret i64 7\n}\n"

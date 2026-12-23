@@ -5,7 +5,7 @@ namespace Blood.LLVM.Sample
 open Residual Scalar
 
 set_option maxRecDepth 8192 in
-theorem all_specialize : emitted.all (fun f => (compile f 5).isSome) = true := by decide +kernel
+theorem all_specialize : emitted.all (fun f => (compile f 6).isSome) = true := by decide +kernel
 
 -- Compute solely on the closed target syntax. The argument-dependent
 -- computation is the much smaller Plan.eval on the right.

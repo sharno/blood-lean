@@ -1,4 +1,5 @@
 import Blood.Scalar.Source
+import Tests.MoreGraphs
 
 namespace Blood.Scalar.Sample
 
@@ -28,9 +29,17 @@ def shifted : Definition :=
     .binary .bitXor (.binary .shl (.var .left) (.var .right)) (.var .left)⟩
 
 /-- Order in the package passed to the real compiler. -/
-def definitions : List Definition := [sliceRead, wrapped, checkedAdd, quotient, maximum, shifted]
+def definitions : List Definition :=
+  [sliceRead, wrapped, checkedAdd, quotient, maximum, shifted] ++ more.map Prod.fst
 
--- Only the six exported definitions carry semantics here. The driver
+private def keep (f : Definition) : String :=
+  let args := match f.abi with
+    | .unary => "1u64"
+    | .binary => "6u64, 2u64"
+    | .slice => "[1u64, 0u64], 0u64"
+  "    let _ = " ++ f.name ++ "(" ++ args ++ ")\n"
+
+-- Only the exported definitions carry semantics here. The driver
 -- keeps them reachable when compiling an executable.
 private def driver : String :=
   "pub fn main() {\n" ++
@@ -40,8 +49,10 @@ private def driver : String :=
   "    let _ = shifted(1u64, 0u64)\n" ++
   "    let _ = maximum(42u64, 7u64)\n" ++
   "    let _ = sliceRead([7u64, 8u64], 0u64)\n" ++
+  String.join (more.map fun p => keep p.1) ++
   "    ()\n}\n"
 
+set_option maxRecDepth 8192 in
 theorem exact_source :
     "namespace probe;\n" ++ String.join (definitions.map Definition.render) ++ driver =
     include_str "../bridge/ir/input/functions.blood" := by decide +kernel

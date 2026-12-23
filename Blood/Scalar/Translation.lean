@@ -80,6 +80,6 @@ structure Translation.Valid (t : Translation) : Prop where
   /-- Every evaluation has the source value or reaches its specific trap. -/
   runs : ∀ (a : Inputs t.src.abi) (outside extra : Nat),
     graph t.ir (memory t.src.abi a outside) = some (answer (t.src.call a)) ∧
-    t.dst.eval (5 + extra) (t.args a) = some (answer (t.src.call a))
+    t.dst.eval (6 + extra) (t.args a) = some (answer (t.src.call a))
 
 end Blood.Scalar

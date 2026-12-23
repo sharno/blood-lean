@@ -70,11 +70,47 @@ The exporter refuses unsupported constructors, nonempty block parameter
 lists and edge arguments. The test suite checks the number of bodies and
 rechecks the claims, including negative controls with modified summaries.
 
+## LLVM definitions
+
+Build the pinned Blood revision and its own standard store in a temporary
+directory. Run from the root of this repository with Blood 0.0.19 on PATH.
+
+```sh
+work="$(mktemp -d)"
+mkdir "$work/compiler"
+git -C "$HOME/src-sharno/blood" archive 05c5a1ce22e43727360824d182130f9f1e2b1394 |
+  tar -x -C "$work/compiler"
+(
+  cd "$work/compiler" &&
+  blood load --stage-only . &&
+  blood build --dev blood.drive.main -o "$work/blood-dev" &&
+  BLOOD_STD_STORE=0 "$work/blood-dev" build --std-store "$work/std-store"
+)
+go test bridge/ir/*.go
+(cd bridge/ir/decode && go test *.go)
+BLOOD_STD_STORE="$work/std-store" go run bridge/ir/extract.go "$work/blood-dev" > "$work/functions.ll"
+cmp bridge/ir/functions.ll "$work/functions.ll"
+go run bridge/ir/decode/main.go < "$work/functions.ll" > "$work/Emitted.lean"
+cmp Tests/Emitted.lean "$work/Emitted.lean"
+lake test
+```
+
+[The extractor](ir/extract.go) takes every named export in the input,
+requires a single full internal definition, and sorts by function name.
+[The decoder](ir/decode/main.go) generates a proposal for the typed LLVM
+syntax. The [kernel checks](../Tests/LLVMText.lean) the printed form
+against the original definition bytes. Repeating this on
+[dev at e7dca729](https://github.com/anomalyco/blood/commit/e7dca729e184ff7cf081346f13fbd16dc12f0967)
+produced the same LLVM bytes, 50 checked bodies and 21 linked declarations.
+
 ## Trust boundary
 
 The compiler supplies the graph and the claims. The Blood helper and Go
 renderer are trusted to transcribe the selected data. The proofs apply to
 the resulting Lean terms. The projection omits source positions, text
 contents, nominal declarations, backend plans, drop timing and facts outside
-the selected rows. The bridge does not prove that Blood produced the
-right graph for a source file or emitted equivalent machine code.
+the selected rows. For the 20 selected scalar functions, the [validation
+proof](../Tests/Translation.lean) compares the source, checked graph and
+internal LLVM semantics for all inputs. The compiler invocation, extraction
+of the selected definitions, LLVM implementation and actual machine code
+remain outside the proof.
