@@ -1,4 +1,5 @@
-import Tests.Control
+import Tests.Kernel.Verdicts
+import Blood.Prove.Numeric.Control.Link
 import Blood.Prove.Stamped.Product
 
 namespace Blood.Prove.Numeric.Kernel.Products

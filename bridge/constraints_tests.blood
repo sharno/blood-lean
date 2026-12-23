@@ -63,3 +63,60 @@ test "scaled signed updates respect the direction and widths" {
     let result = tighten_le_scaled_signed(p, 3, q, -4)
     assert result is .Narrowed { a: .Some(x), b: .Some(y) } && x == low && y == high
 }
+
+test "unsigned sums with one extra bit round in opposite directions" {
+    let m = std.u64.MAX
+    let half = 9223372036854775808u64
+    let all = Span.Unsigned { bits: 64, lo: 0, hi: m }
+    let high = Span.Unsigned { bits: 64, lo: m, hi: m }
+    let down = Span.Unsigned { bits: 64, lo: 0, hi: half - 1 }
+    let up = Span.Unsigned { bits: 64, lo: half, hi: m }
+    let first = tighten_scaled(all, 3, high, 1, std.i64.MAX)
+    let last = tighten_scaled(high, 1, all, 3, std.i64.MIN)
+    assert first is .Narrowed { a: .Some(x), b: .None } && x == down
+    assert last is .Narrowed { a: .None, b: .Some(y) } && y == up
+    assert tighten_scaled(all, 2, high, 2, std.i64.MIN) is .Same
+    assert tighten_scaled(all, 3, high, 1, 0) is .Narrowed { a: .Some(_), b: .None }
+}
+
+test "scaled unsigned propagation updates both operands in caller order" {
+    let a = Span.Unsigned { bits: 8, lo: 1, hi: 18 }
+    let b = Span.Unsigned { bits: 8, lo: 5, hi: 90 }
+    let upper = Span.Unsigned { bits: 8, lo: 5, hi: 50 }
+    let lower = Span.Unsigned { bits: 8, lo: 3, hi: 18 }
+    let out = tighten_scaled(b, 1, a, 3, -4)
+    assert out is .Narrowed { a: .Some(x), b: .Some(y) } && x == upper && y == lower
+    let c = Span.Unsigned { bits: 16, lo: 0, hi: 41 }
+    let l = Span.Unsigned { bits: 8, lo: 1, hi: 12 }
+    let r = Span.Unsigned { bits: 16, lo: 7, hi: 41 }
+    let mixed = tighten_scaled(a, 3, c, 1, -4)
+    assert mixed is .Narrowed { a: .Some(x), b: .Some(y) } && x == l && y == r
+    assert tighten_scaled(c, 1, a, 3, -4) is .Same
+    assert tighten_scaled(a, 3, c, 1, -42) is .Conflict
+}
+
+test "positive offset cancels an extra product bit" {
+    let m = std.u64.MAX
+    let all = Span.Unsigned { bits: 64, lo: 0, hi: m }
+    let half = 9223372036854775808u64
+    let below = Span.Unsigned { bits: 64, lo: half - 1, hi: half - 1 }
+    let at = Span.Unsigned { bits: 64, lo: half, hi: half }
+    let only = Span.Unsigned { bits: 64, lo: m, hi: m }
+    let control = tighten_scaled(below, 2, all, 1, -1)
+    assert control is .Narrowed { a: .None, b: .Some(y) } && y == only
+    let result = tighten_scaled(at, 2, all, 1, 1)
+    assert result is .Same
+}
+
+test "negative offset cancels an extra product bit" {
+    let m = std.u64.MAX
+    let all = Span.Unsigned { bits: 64, lo: 0, hi: m }
+    let half = 9223372036854775808u64
+    let below = Span.Unsigned { bits: 64, lo: half - 1, hi: half - 1 }
+    let at = Span.Unsigned { bits: 64, lo: half, hi: half }
+    let target = Span.Unsigned { bits: 64, lo: 0, hi: m - 1 }
+    let control = tighten_scaled(all, 1, below, 2, 0)
+    assert control is .Narrowed { a: .Some(x), b: .None } && x == target
+    let result = tighten_scaled(all, 1, at, 2, -2)
+    assert result is .Same
+}

@@ -22,8 +22,7 @@ import Tests.Signed
 import Tests.Surface
 import Tests.Numeric
 import Tests.Kernel.Limits
-import Tests.Kernel.OffsetFacts
-import Tests.Kernel.ScaleReverse
+import Tests.Control
 import Tests.Constraints
 import Tests.Stamped
 import Tests.LLVMProof

@@ -19,4 +19,4 @@ import Blood.Prove.Stamped.Disequality
 import Blood.Prove.Stamped.Order
 import Blood.Prove.Stamped.Multiply
 import Blood.Prove.Stamped.Offset
-import Blood.Prove.Stamped.ReverseSigned
+import Blood.Prove.Stamped.Dispatch

@@ -1,27 +1,22 @@
-import Tests.Kernel.Verdicts
-import Blood.Prove.Numeric.Control.Link
+import Tests.Kernel.ScaleFacts
 
 namespace Blood.Prove.Numeric.Control.Tests
-open Blood.Surface.Tests
+open Blood.Surface.Tests Kernel.Scales
 
 set_option maxRecDepth 65536
 set_option maxHeartbeats 16000000
 
-/-- Source for the five local-update functions. -/
-def updates : List String := imperativeSites.map (fun s => excerpt kernel s.first s.last)
+/-- Manifest independent of dependency order. This compares the list
+of parsed definitions with all the entries proved in the closed library. -/
+def expected : List String :=
+  (sites ++ payloadSites ++ imperativeSites).map Site.name ++ ["signed_mul_span"]
 
-/-- A closed module with no primitive implementations of source functions. -/
-def all : Module :=
-  ⟨Kernel.Verdicts.declarations, productSource :: updates ++
-    [excerpt kernel 631 647, excerpt kernel 726 748]⟩
-
-/-- Resolve every call, type-check all paths and check the public names
-against the input manifest. This is separate from semantic correctness. -/
-theorem linked : all.load.map (fun fs => fs.reverse.map (·.header.name)) =
-    some ((sites ++ directSites).map Site.name ++ ["signed_mul_span"] ++
-       imperativeSites.map Site.name ++ ["tighten_scaled", "check_mul_nowrap"]) := by
-  rw [all, Module.load, Kernel.Verdicts.exact_library, Option.bind_some]
+theorem linked : ∃ fs, Kernel.Scales.module.load = some fs ∧
+    (fs.map (·.header.name)).Perm expected := by
+  refine ⟨_, exact_library, ?_⟩
   decide +kernel
+
+theorem count : library.length = 41 := rfl
 
 private def signature : Header := ⟨"f", [("x", .sint)], .sint⟩
 

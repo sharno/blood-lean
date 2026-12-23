@@ -246,13 +246,15 @@ proves that every possible input to an accepted payload match can select
 an arm even if every guard is false. An error evaluating a guard stops
 execution. It cannot cause a fallthrough into a later arm.
 
-[`Control.Tests.linked`](Tests/Control.lean) type-checks these 33 functions
-together with seven more kernel functions and [one helper](bridge/upstream/signed_mul_span.blood)
-from `kernel/propagate.blood`. All 41 implementations are read from Blood
-source. This theorem checks every branch and call for the supported
-numeric types. It does not prove arithmetic correctness or termination
-without a trap. The two graph functions `dom_between_with` and `sort_rpo`
-are outside this selection.
+[`Control.Tests.linked`](Tests/Control.lean) checks the complete numeric
+manifest of 40 functions and [one helper](bridge/upstream/signed_mul_span.blood)
+from `kernel/propagate.blood`. [`Scales.exact_library`](Tests/Kernel/ScaleFacts.lean)
+proves that loading these definitions from source produces the stated
+implementations. [`Scales.sound`](Tests/Kernel/ScaleFacts.lean) proves
+that every entry point finishes without a primitive trap and returns
+a valid value for every valid typed input. The separate arithmetic
+theorems below specify what the results mean. The two graph functions
+`dom_between_with` and `sort_rpo` are outside this selection.
 
 The [block interpreter](Blood/Prove/Numeric/Control/Build.lean) supports
 local assignments, pattern bindings and returns inside initializers.
@@ -400,6 +402,21 @@ divides a widened sum before converting back to a signed word.
 The [reverse calculation](Blood/Prove/Stamped/ReverseSigned.lean)
 compares against the high endpoint before converting. Rounding up
 can require exactly `2^63`, which cannot be represented as an `i64`.
+
+[`Scales.solves`](Tests/Kernel/ScaleFacts.lean) proves the property for
+the dispatcher `tighten_scaled` on every pair of valid spans and all
+signed coefficients and offsets. It includes the order of the two
+results after the reverse call. [Quotients and remainders](Blood/Prove/Stamped/SplitQuotient.lean)
+handle unsigned sums needing a 65th bit. Lean checks that each
+intermediate fits and both rounding directions agree with division
+over unbounded integers.
+
+Preserving solutions allows missed refinements. At `a = 2^63`, the
+constraint `2*a - b ≤ 1` forces an unsigned 64-bit `b` to equal
+`u64.MAX`. The product exceeds `u64` before subtracting the offset,
+so the solver leaves `b` unchanged. [`lost_lower` and `lost_upper`](Tests/Kernel/ScaleFacts.lean)
+compare the forward and reverse cases to equivalent in-range inputs.
+The [Blood tests](bridge/constraints_tests.blood) check the observed results.
 
 ## Checking compiler output
 
