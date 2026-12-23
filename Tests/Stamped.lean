@@ -1,4 +1,5 @@
-import Blood.Prove.Stamped.Validity
+import Blood.Prove.Stamped.Disequality
+import Blood.Prove.Stamped.Order
 
 namespace Blood.Prove.Stamped.Tests
 
@@ -42,5 +43,50 @@ example : point (.unsigned 64 9223372036854775807 9223372036854775807) =
 -- The validity hypothesis cannot simply be dropped. Inverted endpoints
 -- can violate the bound on a product formed after checking only the high end.
 example : scaleExact (.unsigned 64 9223372036854775808 1) 2 = none := by decide
+
+private def small := Span.unsigned 8 1 3
+private def high := Span.unsigned 8 255 255
+private def signed := Span.signed 8 (-64) 63
+private def sixtyFour := Span.signed 8 64 64
+
+example : tightenNe small (.unsigned 8 1 1) =
+    some (.narrowed (.unsigned 8 2 3)) := by decide
+example : tightenNe small (.unsigned 8 2 2) = some .same := by decide
+example : tightenNe small (.unsigned 8 3 3) =
+    some (.narrowed (.unsigned 8 1 2)) := by decide
+example : tightenNe small (.unsigned 16 1 1) = some .same := by decide
+example : tightenNe small small = some .same := by decide
+example : tightenNe high high = some .conflict := by decide
+example : tightenNe signed (.signed 8 (-64) (-64)) =
+    some (.narrowed (.signed 8 (-63) 63)) := by decide
+example : tightenNe (.signed 64 Int64.maxValue Int64.maxValue)
+    (.signed 64 Int64.maxValue Int64.maxValue) = some .conflict := by decide
+example : tightenNe (.signed 64 Int64.minValue Int64.minValue)
+    (.signed 64 Int64.minValue Int64.minValue) = some .conflict := by decide
+
+example : checkAdd 8 false small (.unsigned 8 252 252) = .holds := by decide
+example : checkAdd 8 false small high = .breaks := by decide
+example : checkAdd 16 false small high = .unshown := by decide
+example : checkAdd 8 true signed sixtyFour = .holds := by decide
+example : checkAdd 8 true sixtyFour sixtyFour = .unshown := by decide
+example : checkAdd 64 true (.signed 64 Int64.maxValue Int64.maxValue)
+    (.signed 64 Int64.maxValue Int64.maxValue) = .unshown := by decide
+example : checkSub 8 true false signed sixtyFour = .holds := by decide
+example : checkSub 8 true false sixtyFour signed = .unshown := by decide
+example : checkSub 8 false false small high = .breaks := by decide
+example : checkSub 8 false false small small = .unshown := by decide
+
+-- v0 + 1 ≤ v1 and v1 < v2 imply v0 + 2 ≤ v2.
+private def facts : List Witness.Guard :=
+  [⟨0, 1, 1, 0, .inclusive⟩, ⟨1, 0, 2, 0, .strict⟩]
+
+private def difference (ids : List UInt32) :=
+  checkSub 8 false (orderProof facts ids ⟨2, 0⟩ ⟨0, 2⟩) small small
+
+example : difference [0, 1] = .holds := by decide
+example : difference [1, 0] = .unshown := by decide
+example : orderProof facts [0, 1] ⟨2, 0⟩ ⟨0, 3⟩ = false := by decide
+example : orderProof facts [0, 1] ⟨0, 2⟩ ⟨2, 0⟩ = false := by decide
+example : orderProof facts [0, 1] ⟨2, Int64.maxValue⟩ ⟨0, -1⟩ = false := by decide
 
 end Blood.Prove.Stamped.Tests

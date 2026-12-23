@@ -14,3 +14,5 @@ import Blood.Prove.Signed.Multiply
 import Blood.Prove.Witness.Offsets
 import Blood.Scalar.Batch
 import Blood.Prove.Numeric.Contract
+import Blood.Prove.Stamped.Disequality
+import Blood.Prove.Stamped.Order

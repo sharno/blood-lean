@@ -51,3 +51,40 @@ test "different widths and exact signed constants" {
     let last = Span.Unsigned { bits: 64u8, lo: 9223372036854775807u64, hi: 9223372036854775807u64 }
     assert span_point(last) is .Some(n) && n == std.i64.MAX
 }
+
+test "disequality keeps an interior gap and trims exactly one endpoint" {
+    let s = Span.Unsigned { bits: 8u8, lo: 1, hi: 3 }
+    let a = Span.Unsigned { bits: 8u8, lo: 1, hi: 1 }
+    let b = Span.Unsigned { bits: 8u8, lo: 2, hi: 2 }
+    let c = Span.Unsigned { bits: 8u8, lo: 3, hi: 3 }
+    let lower = Span.Unsigned { bits: 8u8, lo: 2, hi: 3 }
+    let upper = Span.Unsigned { bits: 8u8, lo: 1, hi: 2 }
+    assert tighten_ne_const(s, a) is .Narrowed { span: out } && out == lower
+    assert tighten_ne_const(s, b) is .Same
+    assert tighten_ne_const(s, c) is .Narrowed { span: out } && out == upper
+    assert tighten_ne_const(a, a) is .Conflict
+    let min = Span.Signed { bits: 64u8, lo: std.i64.MIN, hi: std.i64.MIN }
+    let max = Span.Signed { bits: 64u8, lo: std.i64.MAX, hi: std.i64.MAX }
+    assert tighten_ne_const(min, min) is .Conflict
+    assert tighten_ne_const(max, max) is .Conflict
+}
+
+test "addition and subtraction guards on signed and unsigned bytes" {
+    let a = Span.Unsigned { bits: 8u8, lo: 1, hi: 3 }
+    let b = Span.Unsigned { bits: 8u8, lo: 252, hi: 252 }
+    let c = Span.Unsigned { bits: 8u8, lo: 255, hi: 255 }
+    assert check_add_nowrap(8u8, false, a, b) is .Holds
+    assert check_add_nowrap(8u8, false, a, c) is .Breaks
+    assert check_add_nowrap(16u8, false, a, c) is .Unshown
+    assert check_sub_nowrap(8u8, false, a, b, false) is .Breaks
+    assert check_sub_nowrap(8u8, false, a, a, false) is .Unshown
+    assert check_sub_nowrap(8u8, false, a, a, true) is .Holds
+    let x = Span.Signed { bits: 8u8, lo: -64, hi: 63 }
+    let y = Span.Signed { bits: 8u8, lo: 64, hi: 64 }
+    assert check_add_nowrap(8u8, true, x, y) is .Holds
+    assert check_add_nowrap(8u8, true, y, y) is .Unshown
+    assert check_sub_nowrap(8u8, true, x, y, false) is .Holds
+    assert check_sub_nowrap(8u8, true, y, x, false) is .Unshown
+    let top = Span.Signed { bits: 64u8, lo: std.i64.MAX, hi: std.i64.MAX }
+    assert check_add_nowrap(64u8, true, top, top) is .Unshown
+}

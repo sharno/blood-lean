@@ -335,6 +335,24 @@ the wider width within a sign family and gives the least enclosing range.
 [Point extraction](Blood/Prove/Stamped/Point.lean) succeeds precisely on
 singletons representable as signed 64-bit constants.
 
+[`Verdicts.sound`](Tests/Kernel/Verdicts.lean) extends this result to
+33 functions, including the parsed [disequality](Tests/Kernel/Disequality.lean)
+and [overflow tests](Tests/Kernel/Wrap.lean). For a constant of the same
+format, [exclusion](Blood/Prove/Stamped/Exclude.lean) returns a conflict
+exactly when no value survives. Otherwise its result is the smallest
+interval covering all survivors. An excluded interior value stays inside
+that interval.
+
+For [addition and subtraction](Blood/Prove/Stamped/Wrap.lean), `Holds`
+guarantees that the result fits and `Breaks` guarantees that it does
+not. `Unshown` gives no guarantee. The unsigned subtraction test can
+use a separate proof that the subtrahend is no larger than the minuend.
+[`subtraction_checked`](Tests/Kernel/Verdicts.lean) supplies this fact by
+[replaying a chain of guards](Blood/Prove/Stamped/Order.lean) on variables
+with signed offsets. It assumes the guards hold at the program point.
+Blood's complete [order search](https://github.com/anomalyco/blood/blob/05c5a1ce22e43727360824d182130f9f1e2b1394/compiler/prove/domain/queries.blood#L956-L964)
+also uses other facts. Its implementation remains outside this theorem.
+
 ## Checking compiler output
 
 The [bridge](bridge/README.md) exports checked graphs from a pinned Blood
