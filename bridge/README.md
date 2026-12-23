@@ -134,6 +134,23 @@ bodies, 21 linked declarations, 18 callback declarations with 14
 inner graphs, eight cleanup declarations and six scope graphs with
 eight worker bodies.
 
+## Verifier source
+
+[witness.blood](upstream/witness.blood) is the complete upstream file
+under [its MIT license](upstream/LICENSE). To check the copy and run the
+upstream tests with the bootstrap compiler, set `work` to an unpacked
+archive of the revision above and run
+
+```sh
+cmp bridge/upstream/LICENSE "$work/LICENSE"
+cmp bridge/upstream/witness.blood "$work/compiler/prove/witness.blood"
+(cd "$work" && blood test compiler/prove/witness_tests.blood --engine native)
+lake build Tests.WitnessSource
+```
+
+The [source theorem](../Tests/WitnessSource.lean) checks the complete file
+independently of the compiler bridge or LLVM extraction.
+
 ## Trust boundary
 
 The compiler supplies the graph and the claims. The Blood helper and Go

@@ -148,11 +148,35 @@ Each witness entry picks one active constraint by index.
   the active constraints. `cycle_unsatisfiable` proves there is no such
   assignment when a negative cycle passes replay.
 
-[Tests](Tests/Witness.lean) exercise all ten diagnostics, both signed
-boundaries and an inactive constraint that would otherwise close a negative
-cycle. The theorems concern the executable Lean model. Blood uses this
-checker for optional shadow verification. Search, caching, the choice of
-active facts and whether a caller requests a check are separate obligations.
+### Checking the verifier's source
+
+[`exact_file`](Tests/WitnessSource.lean) checks all 5,921 bytes of the
+[pinned file](bridge/upstream/witness.blood). The function signatures and
+statements come from the [typed trees](Blood/Prove/Source/Program.lean)
+used for execution. Comments and the surrounding declarations are fixed.
+
+[Simulation](Blood/Prove/Source/Simulation.lean) proves that interpreting
+all four bodies produces the model answers on arbitrary inputs, including
+every rejection and diagnostic offset. For the loop, the source retains
+the entire vector. The model consumes a suffix. The inductive relation
+connects the current index, remaining length, vertex and weight. In
+particular, every vector lookup actually evaluated is in bounds.
+
+[Source correctness](Blood/Prove/Source/Correct.lean) links the calls and
+proves the inequality and contradiction results directly for executions
+of these trees. It proves that word and natural loop counters agree up to
+any representable endpoint. A result position never exceeds the witness
+length. [Tests](Tests/Witness.lean) exercise all ten diagnostics, both signed
+boundaries and an inactive edge that would otherwise close a negative cycle.
+
+This uses a typed source semantics with immutable input vectors, explicit
+local assignments, early returns and short-circuit conditions. It assumes
+the specified primitive and vector operations, name resolution and parse
+of these four functions. The byte equality checks the printer on these
+trees. It does not prove Blood's parser or compiled executable correct.
+Blood uses this checker for optional shadow verification. Search, caching,
+the choice of active facts and whether a caller requests a check remain
+separate obligations.
 
 ## Checking compiler output
 
