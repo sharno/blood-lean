@@ -89,10 +89,13 @@ and work queue on both successful and unsuccessful searches. Shared
 tuples, cyclic inputs, a missing child, generation wrap and a binding
 under an open mark exercise the queue and its fast paths. Both the
 ownership and inference probes use [the same type encoder](type_rows.blood).
+The `BIND` rows record both sides of a call to `bind_var`, including the
+resolved IDs in any diagnostic. Lean checks the rank bound using class
+populations and verifies the original argument names before replay.
 
 ```sh
 go run bridge/export.go "$BLOOD" --inference | cmp Tests/Infer/Fixtures.lean -
-lake build Tests.Infer.Union.Cross Tests.Infer.Occurs.Cross
+lake build Tests.Infer.Union.Cross Tests.Infer.Occurs.Cross Tests.Infer.Bind.Cross
 ```
 
 `REGION` bodies use the compiler test prelude for `std.slice.new`. The
@@ -292,6 +295,7 @@ sed -n '151,183p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream
 sed -n '198,269p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream/infer_find.blood -
 sed -n '274,310p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream/infer_occurs.blood -
 sed -n '316,361p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream/infer_union.blood -
+sed -n '364,382p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream/infer_bind.blood -
 sed -n '581p;2683,2685p;10418,10424p' "$work/compiler/prove/verify_bir_own.blood" | cmp bridge/upstream/bir_store_guard.blood -
 sed -n '107,154p' "$work/compiler/own/flow/sources.blood" | cmp bridge/upstream/flow_sources.blood -
 sed -n '270,289p' "$work/compiler/own/flow.blood" | cmp bridge/upstream/flow_formals.blood -

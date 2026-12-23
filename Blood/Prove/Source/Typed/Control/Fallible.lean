@@ -32,6 +32,15 @@ inductive Fallible (A : Actions L) (err : L.Kind) : L.Scope → Option L.Kind �
   | leaveIf {Γ} (test : Term L Γ L.truth) (tail : Fallible A err Γ none) : Fallible A err Γ none
   /-- A conditional effect. -/
   | whenTrue {Γ} (test : Term L Γ L.truth) (body : Fallible A err Γ none) : Fallible A err Γ none
+  /-- Mutations in the condition survive either outcome. -/
+  | whenEffect {Γ} (test : A.Op Γ (some L.truth)) (body : Fallible A err Γ none) :
+      Fallible A err Γ none
+  /-- Bind a pattern only inside the successful arm. -/
+  | whenLet {Γ a Δ} (x : Term L Γ a) (pat : L.Pattern a Δ)
+      (body : Fallible A err (Δ ++ Γ) none) : Fallible A err Γ none
+  /-- A fallible unit call followed by a question mark. An optional
+  error payload terminates the enclosing procedure with the updated state. -/
+  | propagate {Γ a} (reason : A.Optional a err) (call : A.Op Γ (some a)) : Fallible A err Γ none
   /-- Keep the type and scope of each effect. -/
   | act {Γ k} (op : A.Op Γ k) : Fallible A err Γ k
   /-- A block in the common control language without typed failures. -/
@@ -59,6 +68,9 @@ def erase {Γ : L.Scope} {k : Option L.Kind} : Fallible A err Γ k → Surface.E
   | .raise e => .raise e.erase
   | .leaveIf test tail => .early test.erase .skip tail.erase
   | .whenTrue test body => .branch test.erase body.erase .skip
+  | .whenEffect test body => .branch (A.erase test) body.erase .skip
+  | .whenLet x pat body => .branch (.isTag x.erase (L.pattern pat)) body.erase .skip
+  | .propagate _ call => .propagate (A.erase call)
   | .act op => A.erase op
   | .plain body => body.erase
   | @Fallible.bind _ _ _ _ a _ name note x tail =>
@@ -91,6 +103,18 @@ def run (M : Runtime A) (fuel : Nat) :
     if M.test (← test.eval M.toMeaning env) then return (.leave, env) else tail.run M fuel env
   | _, _, .whenTrue test body, env => do
     if M.test (← test.eval M.toMeaning env) then body.run M fuel env else return (.value (), env)
+  | _, _, .whenEffect test body, env => do
+    let (answer, post) ← M.act test env
+    if M.test answer then body.run M fuel post else return (.value (), post)
+  | _, _, .whenLet x pat body, env => do
+    match M.select pat (← x.eval M.toMeaning env) with
+    | some locals => pop _ (body.run M fuel (prepend locals env))
+    | none => return (.value (), env)
+  | _, _, .propagate reason call, env => do
+    let (result, post) ← M.act call env
+    match M.payload reason result with
+    | some e => return (.failed e, post)
+    | none => return (.value (), post)
   | _, _, .act op, env => do
     let (result, post) ← M.act op env
     return (.value result, post)

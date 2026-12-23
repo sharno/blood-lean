@@ -137,3 +137,53 @@ test "export indirect occurrences and transactional compression" {
     infer_search_row(mut f, "compressionHit", x, slice)
     infer_search_row(mut f, "afterUndo", x, ty)
 }
+
+priv fn infer_bind_row(mut f: TyFx, name: str, v: blood.UVarId, t: blood.TyId) {
+    let nodes = lean_list([lean_type(n) for n in f.types.nodes])
+    let before = infer_search_state(f.inf)
+    let result = try { InferTable.bind_var(mut f.inf, f.types, v, t)?; "none" } catch {
+        UnifyErr.Mismatch { left, right } => "some (.mismatch ⟨${blood.Ordinal.index(left)}⟩ ⟨${blood.Ordinal.index(right)}⟩)"
+        UnifyErr.Cycle { var, ty } => "some (.cycle ⟨${blood.Ordinal.index(var)}⟩ ⟨${blood.Ordinal.index(ty)}⟩)"
+        UnifyErr.ViewMismatch { .. } => ".unsupported"
+    }
+    let after = infer_search_state(f.inf)
+    provide { std.sys.SystemStdio } {
+        std.sys.Stdio.eprintln("BIND $name ⟨$nodes, $before, ⟨${blood.Ordinal.index(v)}⟩, ⟨${blood.Ordinal.index(t)}⟩, $result, $after⟩")
+    }
+}
+
+test "export binding diagnostics, aliases, indirect cycles and recovery" {
+    let f = TyFx {}
+    let (a, ta) = tfx_var(mut f, tfx_at(0))
+    let (b, tb) = tfx_var(mut f, tfx_at(1))
+    let (c, tc) = tfx_var(mut f, tfx_at(2))
+    let (d, td) = tfx_var(mut f, tfx_at(3))
+    let slice = tfx_ty(mut f, blood.TyNode.Slice { elem: tb })
+    let pair = tfx_ty(mut f, blood.TyNode.Tuple { items: [tc, tc] })
+    let chain = tfx_ty(mut f, blood.TyNode.Buf { elem: td })
+    let outer = InferTable.mark(mut f.inf)
+    infer_bind_row(mut f, "bindMissing", a, blood.Ordinal.of(999))
+    infer_bind_row(mut f, "bindAlias", a, tb)
+    infer_bind_row(mut f, "sameAlias", b, ta)
+    infer_bind_row(mut f, "aliasCycle", b, slice)
+    infer_bind_row(mut f, "bindPair", a, pair)
+    let inner = InferTable.mark(mut f.inf)
+    infer_bind_row(mut f, "indirectCycle", c, slice)
+    infer_bind_row(mut f, "bindChain", c, chain)
+    infer_bind_row(mut f, "deepCycle", d, slice)
+    infer_bind_row(mut f, "resolvedCycle", d, ta)
+    InferTable.rollback(mut f.inf, inner)
+    infer_bind_row(mut f, "resolvedHead", d, tb)
+    infer_bind_row(mut f, "bindUnit", c, blood.Ordinal.of(0))
+    InferTable.rollback(mut f.inf, outer)
+    infer_bind_row(mut f, "bindOutside", b, pair)
+}
+
+test "export a propagated union failure under a binding checkpoint" {
+    let f = TyFx {}
+    let (v, _) = InferTable.fresh(mut f.inf, mut f.types, mut f.ix, tfx_at(1), .IntLit { high: 0, low: 31 })?
+    let (_, t) = InferTable.fresh(mut f.inf, mut f.types, mut f.ix, tfx_at(2), .FloatLit { bits: 4.0f64.to_bits() })?
+    let m = InferTable.mark(mut f.inf)
+    infer_bind_row(mut f, "bindMismatch", v, t)
+    InferTable.rollback(mut f.inf, m)
+}

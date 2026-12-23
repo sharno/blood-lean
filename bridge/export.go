@@ -67,13 +67,17 @@ func renderStores(transcript string) ([]byte, error) {
 }
 
 func renderInference(transcript string) ([]byte, error) {
-	if !strings.Contains("\n"+transcript, "\nOCCURS ") {
-		return nil, fmt.Errorf("missing occurs rows in inference output")
+	calls := []group{
+		{"UNION", "unions", "Sample", "Inference union", "Calls to union_vars in execution order"},
+		{"OCCURS", "searches", "Occurs.Sample", "Occurrence search", "Calls to occurs with all scratch fields"},
+		{"BIND", "bindings", "BindingSample", "Variable binding", "Calls to bind_var including failures"},
 	}
-	return renderSet(transcript, "Infer.Samples", "Infer.Fixtures",
-		group{"UNION", "unions", "Sample", "Inference union", "Calls to union_vars in execution order"},
-		group{"OCCURS", "searches", "Occurs.Sample", "Occurrence search", "Calls to occurs with all scratch fields"},
-	)
+	for _, call := range calls {
+		if !strings.Contains("\n"+transcript, "\n"+call.tag+" ") {
+			return nil, fmt.Errorf("missing %s rows in inference output", call.tag)
+		}
+	}
+	return renderSet(transcript, "Infer.Samples", "Infer.Fixtures", calls[0], calls[1:]...)
 }
 
 func renderTypes(transcript string) ([]byte, error) {

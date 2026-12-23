@@ -1,0 +1,19 @@
+pub fn InferTable.bind_var(mut inf: InferTable, types: blood.Types, var: blood.UVarId, ty: blood.TyId) fails { UnifyErr } {
+    let root = InferTable.find(mut inf, var)
+    let target = InferTable.resolve(mut inf, types, ty)
+    let ri = blood.Ordinal.index(root)
+    let ti = blood.Ordinal.index(target)
+    if ti >= types.nodes.len() {
+        let left: blood.TyId = if ri < inf.tys.len() { inf.tys[ri] } else { blood.Ordinal.of(0) }
+        fail UnifyErr.Mismatch { left, right: target }
+    }
+    if types.nodes[ti] is blood.TyNode.Infer { var: other } {
+        InferTable.union_vars(mut inf, root, other)?
+        return
+    }
+    if InferTable.occurs(mut inf, types, root, target) {
+        fail UnifyErr.Cycle { var: root, ty: target }
+    }
+    if ri >= inf.slots.len() || ri >= inf.ranks.len() { return }
+    infer_set_slot(mut inf, ri, InferState.Bound { ty: target })
+}

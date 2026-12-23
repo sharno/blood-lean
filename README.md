@@ -689,6 +689,24 @@ The interpreter models vector resizing, the uniform stamp clear and
 primitive arithmetic directly. [Fourteen native calls](Tests/Infer/Occurs/Cross.lean)
 check both the answer and the resulting arena, stamps and queue.
 
+[`bind_correct`](Tests/Infer/Bind/Linked.lean) executes the parsed
+`bind_var` with all five parsed callees. On a valid ranked table with
+an unsolved left variable and the space required by union and search,
+a successful call gives every alias in that class and the input type
+the same resolved head. A failure can compress paths and change scratch,
+but leaves the classes and their labels unchanged. The parsed rollback
+and commit laws cover both outcomes.
+
+The [type dependency graph](Blood/Compiler/Infer/Bind/Dependency.lean)
+has an edge for each child and an edge from each reference to a bound
+class to its assigned type. This is separate from the parent forest.
+Starting with a well-founded graph, binding preserves well-foundedness.
+For a concrete target, [`bind_cycle_iff`](Tests/Infer/Bind/Linked.lean)
+proves a cycle error occurs exactly when the proposed assignment would
+break that property. The proof includes indirect occurrences through
+earlier bindings. [Thirteen native calls](Tests/Infer/Bind/Cross.lean)
+exercise both forms of success, both kinds of failure and two rollbacks.
+
 ### Place overlap and hole identity
 
 The [shared rule](Blood/Compiler/Overlap/Specification.lean) distinguishes
