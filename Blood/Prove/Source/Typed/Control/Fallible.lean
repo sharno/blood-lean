@@ -1,0 +1,139 @@
+import Blood.Prove.Source.Typed.Control.Eval
+
+/-! Fallible procedures and value-producing blocks inside them. A Blood
+failure carries a diagnostic *and* the caller-visible state. The outer
+Option is reserved for malformed or unsupported execution. -/
+namespace Blood.Prove.Source.Typed.Control
+
+variable {L : Language} {A : Actions L}
+
+/-- Control from a block in a unit-returning fallible procedure. -/
+inductive Transfer (ε α : Type) where
+  /-- Leave the block normally with a local value. -/
+  | value (x : α)
+  /-- Exit the surrounding procedure, skipping any continuation. -/
+  | leave
+  /-- Propagate an error past remaining local statements. -/
+  | failed (error : ε)
+deriving DecidableEq
+
+/-- Type of a procedure block result, including mutations on failure. -/
+abbrev Execution (M : Runtime A) (err : L.Kind) (Γ : L.Scope) (k : Option L.Kind) :=
+  Option (Transfer (M.Value err) (Output M.Value k) × M.Env Γ)
+
+/-- A procedure may contain an expression-valued block, so failure
+cannot be represented as the absence of the expression's value. -/
+inductive Fallible (A : Actions L) (err : L.Kind) : L.Scope → Option L.Kind → Type where
+  /-- Read an ordinary expression. -/
+  | value {Γ k} (x : Term L Γ k) : Fallible A err Γ (some k)
+  /-- Return an error from a block of any result type. -/
+  | raise {Γ k} (e : Term L Γ err) : Fallible A err Γ k
+  /-- Conditional early exit from a procedure. -/
+  | leaveIf {Γ} (test : Term L Γ L.truth) (tail : Fallible A err Γ none) : Fallible A err Γ none
+  /-- A conditional effect. -/
+  | whenTrue {Γ} (test : Term L Γ L.truth) (body : Fallible A err Γ none) : Fallible A err Γ none
+  /-- Keep the type and scope of each effect. -/
+  | act {Γ k} (op : A.Op Γ k) : Fallible A err Γ k
+  /-- A block in the common control language without typed failures. -/
+  | plain {Γ} (body : Stmt A none Γ) : Fallible A err Γ none
+  /-- A let binding whose initializer may fail or mutate the caller. -/
+  | bind {Γ a k} (name : String) (note : Annotation) (init : Fallible A err Γ (some a))
+      (tail : Fallible A err ((name, a) :: Γ) k) : Fallible A err Γ k
+  /-- Unwrap or execute the explicit else block in the old scope. -/
+  | unpack {Γ a b k} (name : String) (wrap : A.Optional a b) (x : Term L Γ a)
+      (fallback : Fallible A err Γ k) (tail : Fallible A err ((name, b) :: Γ) k) :
+      Fallible A err Γ k
+  /-- A two-arm match. The second arm must match explicitly. -/
+  | matchTwo {Γ a k Δ} (x : Term L Γ a) (pat : L.Pattern a Δ)
+      (body : Fallible A err (Δ ++ Γ) k) (other : L.Pattern a []) (alt : Fallible A err Γ k) :
+      Fallible A err Γ k
+  /-- Apply the continuation only following normal exit. -/
+  | seq {Γ k} (first : Fallible A err Γ none) (tail : Fallible A err Γ k) : Fallible A err Γ k
+
+namespace Fallible
+variable {err : L.Kind} {Γ : L.Scope}
+
+/-- Preserve the checked syntax and the exact failure site. -/
+def erase {Γ : L.Scope} {k : Option L.Kind} : Fallible A err Γ k → Surface.Expr
+  | .value x => x.erase
+  | .raise e => .raise e.erase
+  | .leaveIf test tail => .early test.erase .skip tail.erase
+  | .whenTrue test body => .branch test.erase body.erase .skip
+  | .act op => A.erase op
+  | .plain body => body.erase
+  | @Fallible.bind _ _ _ _ a _ name note x tail =>
+    .bind name (note.apply (L.spell a)) x.erase tail.erase
+  | .unpack name _ x alt tail => .unpackBlock name x.erase alt.erase tail.erase
+  | .matchTwo x pat body other alt => .casesOf x.erase
+      (.cons (L.pattern pat) body.erase (.cons (L.pattern other) alt.erase .nil))
+  | .seq first tail => .sequence first.erase tail.erase
+
+/-- Propagate failure and early return, regardless of the continuation's
+result type. The continuation receives the new environment on success. -/
+def proceed {M : Runtime A} {i k : Option L.Kind} (x : Execution M err Γ i)
+    (tail : Output M.Value i → M.Env Γ → Execution M err Γ k) : Execution M err Γ k := do
+  match ← x with
+  | (.value item, post) => tail item post
+  | (.failed e, post) => return (.failed e, post)
+  | (.leave, post) => return (.leave, post)
+
+/-- Drop only the locals introduced by a pattern, on every exit path. -/
+def pop {M : Runtime A} {k : Option L.Kind} (Δ : L.Scope) (x : Execution M err (Δ ++ Γ) k) :
+    Execution M err Γ k :=
+  x.map fun (result, post) => (result, dropBindings Δ post)
+
+/-- Evaluate the block in lexical order, checking every physical read. -/
+def run (M : Runtime A) (fuel : Nat) :
+    {Γ : L.Scope} → {k : Option L.Kind} → Fallible A err Γ k → M.Env Γ → Execution M err Γ k
+  | _, _, .value x, env => do return (.value (← x.eval M.toMeaning env), env)
+  | _, _, .raise e, env => do return (.failed (← e.eval M.toMeaning env), env)
+  | _, _, .leaveIf test tail, env => do
+    if M.test (← test.eval M.toMeaning env) then return (.leave, env) else tail.run M fuel env
+  | _, _, .whenTrue test body, env => do
+    if M.test (← test.eval M.toMeaning env) then body.run M fuel env else return (.value (), env)
+  | _, _, .act op, env => do
+    let (result, post) ← M.act op env
+    return (.value result, post)
+  | _, _, .plain body, env => do
+    match ← body.run M fuel env with
+    | (.normal, post) => return (.value (), post)
+    | (.returned (), post) => return (.leave, post)
+    | (.skip, _) | (.stop, _) | (.yielded _, _) => none
+  | _, _, .bind name _ init tail, env =>
+    proceed (init.run M fuel env) fun x post =>
+      pop [(name, _)] (tail.run M fuel (x, post))
+  | _, _, .unpack name wrap x alt tail, env => do
+    match M.payload wrap (← x.eval M.toMeaning env) with
+    | none => alt.run M fuel env
+    | some item => pop [(name, _)] (tail.run M fuel (item, env))
+  | _, _, .matchTwo x pat body other alt, env => do
+    let subject ← x.eval M.toMeaning env
+    match M.select pat subject with
+    | some locals => pop _ (body.run M fuel (prepend locals env))
+    | none =>
+      let _ ← M.select other subject
+      alt.run M fuel env
+  | _, _, .seq first tail, env =>
+    proceed (first.run M fuel env) fun _ post => tail.run M fuel post
+
+/-- Expose a typed error or successful return and the final environment. -/
+def exec (q : Fallible A err Γ none) (M : Runtime A) (fuel : Nat) (env : M.Env Γ) :
+    Option (Except (M.Value err) Unit × M.Env Γ) := do
+  match ← q.run M fuel env with
+  | (.leave, post) | (.value (), post) => return (.ok (), post)
+  | (.failed e, post) => return (.error e, post)
+
+/-- Source signature includes the parameter modes and error declaration. -/
+def declare (q : Fallible A err Γ none) (visibility : Surface.Visibility)
+    (name : String) (passing : String → Passing) : Surface.Function :=
+  ⟨visibility, name, Γ.map (fun p => (p.1, (passing p.1).apply (L.spell p.2))),
+   .unit, .fails (L.spell err) [] q.erase⟩
+
+/-- Refuse any change to the parsed procedure before execution. -/
+def checked (q : Fallible A err Γ none) (visibility : Surface.Visibility)
+    (name : String) (passing : String → Passing) (text : String) (M : Runtime A) (fuel : Nat)
+    (env : M.Env Γ) :=
+  if Surface.parse text = some (q.declare visibility name passing) then q.exec M fuel env else none
+
+end Fallible
+end Blood.Prove.Source.Typed.Control

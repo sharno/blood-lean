@@ -19,6 +19,8 @@ inductive Token where
   | arm
   /-- Fallback on an absent option. -/
   | coalesce
+  /-- Compound assignment, kept distinct from an infix expression. -/
+  | update (operation : Op)
   /-- A delimiter on a new line cannot continue the previous call,
   index or record construction. A touching prefix minus also starts a term. -/
   | boundary
@@ -43,6 +45,8 @@ private def double : Char → Char → Option Token
   | '-', '>' => some .arrow
   | '=', '>' => some .arm
   | '?', '?' => some .coalesce
+  | '+', '=' => some (.update .add)
+  | '-', '=' => some (.update .sub)
   | '=', '=' => some (.op .eq)
   | '!', '=' => some (.op .ne)
   | '<', '=' => some (.op .le)
@@ -70,7 +74,8 @@ private def startsTerm (token : Token) (rest : List Char) : Bool :=
   -- A lowercase field or method still belongs to the preceding value.
   | .punct '.' => (rest.dropWhile Char.isWhitespace).head?.any (fun c => c.isUpper || c == '{')
   | .op .sub => rest.head?.any (!·.isWhitespace)
-  | .punct _ | .op _ | .number _ | .word _ | .arrow | .arm | .coalesce | .boundary => false
+  | .punct _ | .op _ | .number _ | .word _ | .arrow | .arm | .coalesce | .boundary
+  | .update _ => false
 
 private def scan : Nat → Bool → List Char → Option (List Token)
   | _, _, [] => some []

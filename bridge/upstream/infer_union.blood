@@ -1,0 +1,46 @@
+priv fn infer_join_kind(parent: InferKind, child: InferKind) -> Option<InferKind> {
+    match (parent, child) {
+        (InferKind.General, k) => .Some(k)
+        (k, InferKind.General) => .Some(k)
+        (InferKind.IntLit { high, low }, InferKind.IntLit { .. }) => .Some(InferKind.IntLit { high, low })
+        (InferKind.FloatLit { bits }, InferKind.FloatLit { .. }) => .Some(InferKind.FloatLit { bits })
+        (InferKind.IntLit { .. }, InferKind.FloatLit { .. }) | (InferKind.FloatLit { .. }, InferKind.IntLit { .. }) => .None
+    }
+}
+
+/// Union two unbound variable equivalence classes by rank, keeping the joined `InferKind` on
+/// the surviving root. Fails `UnifyErr.Mismatch` without mutating either root or linking the
+/// classes when unifying `IntLit` with `FloatLit`.
+pub fn InferTable.union_vars(mut inf: InferTable, a: blood.UVarId, b: blood.UVarId) fails { UnifyErr } {
+    let ra = InferTable.find(mut inf, a)
+    let rb = InferTable.find(mut inf, b)
+    if ra == rb { return }
+    let ia = blood.Ordinal.index(ra)
+    let ib = blood.Ordinal.index(rb)
+    if ia >= inf.slots.len() || ib >= inf.slots.len() || ia >= inf.ranks.len() || ib >= inf.ranks.len() { return }
+    let a_loses = inf.ranks[ia] < inf.ranks[ib]
+    let parent_id = if a_loses { rb } else { ra }
+    let parent_i = if a_loses { ib } else { ia }
+    let child_i = if a_loses { ia } else { ib }
+    let bump_rank = inf.ranks[ia] == inf.ranks[ib]
+    let next_parent: Option<InferState> = match inf.slots[parent_i] {
+        InferState.Unbound { site, origin, kind: pk } => match inf.slots[child_i] {
+            InferState.Unbound { kind: ck, .. } => {
+                let .Some(joined) = infer_join_kind(pk, ck) else {
+                    let left: blood.TyId = if ia < inf.tys.len() { inf.tys[ia] } else { blood.Ordinal.of(0) }
+                    let right: blood.TyId = if ib < inf.tys.len() { inf.tys[ib] } else { blood.Ordinal.of(0) }
+                    fail UnifyErr.Mismatch { left, right }
+                }
+                if joined == pk { .None } else { .Some(InferState.Unbound { site, origin, kind: joined }) }
+            }
+            InferState.Link { .. } | InferState.Bound { .. } => .None
+        }
+        InferState.Link { .. } | InferState.Bound { .. } => .None
+    }
+    if next_parent is .Some(_) || bump_rank {
+        if inf.marks.len() != 0 { inf.undo.push(InferUndo { index: parent_i, slot: inf.slots[parent_i], rank: inf.ranks[parent_i] }) }
+        if next_parent is .Some(slot) { inf.slots[parent_i] = slot }
+        if bump_rank { inf.ranks[parent_i] += 1 }
+    }
+    infer_set_slot(mut inf, child_i, InferState.Link { parent: parent_id })
+}

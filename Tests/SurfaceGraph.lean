@@ -97,4 +97,17 @@ example : parse "priv fn f() -> u64 { let n = loop { match x { A => break y, B =
   by decide +kernel
 example : parse "priv fn f() { let n = loop { break y }" = none := by decide +kernel
 
+example : (parse "priv fn f() { a[i()] += g() }").map (fun f => f.body.calls) =
+    some ["i", "g"] := by decide +kernel
+example : parse "priv fn f() { f() += 1 }" = none := by decide +kernel
+example : parse "priv fn f() { a[i] + = 1 }" = none := by decide +kernel
+example : (parse "priv fn f() { let .Some(k) = src() else { fail err() }; use(k) }").map
+    (fun f => f.body.calls) = some ["src", "err", "use"] := by decide +kernel
+example : (parse "priv fn f() { try { step()? } catch { E => { cleanup(); fail E } } }").map
+    (fun f => f.body.calls) = some ["step", "cleanup"] := by decide +kernel
+example : parse "priv fn f() { try { step()? } }" = none := by decide +kernel
+example : (parse "priv fn f() { loop (i: u64 = init()) { continue(step(i)) } }").map
+    (fun f => f.body.calls) = some ["init", "step"] := by decide +kernel
+example : parse "priv fn f() { loop (i: u64 = 0) { continue() } }" = none := by decide +kernel
+
 end Blood.Surface.Tests

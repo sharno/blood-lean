@@ -653,6 +653,24 @@ Children of a concrete head may still contain unresolved variables.
 The separate correspondence theorem `resolve_eq` needs only the size
 bound, including for malformed tables.
 
+[`union_correct`](Tests/Infer/Union/Linked.lean) runs the parsed
+`union_vars` with its three parsed imports. Given two unsolved variables,
+a valid ranked table and space to log two writes, success identifies
+[exactly the two input classes](Blood/Compiler/Infer/Union/Spec.lean).
+Concrete bindings and the winning origin survive. Candidate literal
+families are the intersection of the two original restrictions. Fitting
+each literal to its numeric width is a separate operation. Incompatible
+families report the original left and right root IDs. An open checkpoint
+prevents even compression writes on that failure.
+
+The [rank invariant](Blood/Compiler/Infer/Union/Rank.lean) requires a
+class of rank `r` to have at least `2^r` members. Merging equal ranks
+adds their populations, so this invariant survives. It puts every rank
+below 64 when the number of variables fits in a `u64`, justifying the
+byte increment. The proof also covers the shared undo entry when both
+the rank and the constraint change. [Twelve native calls](Tests/Infer/Union/Cross.lean)
+check the resulting columns, three mismatches and two nested rollbacks.
+
 ### Place overlap and hole identity
 
 The [shared rule](Blood/Compiler/Overlap/Specification.lean) distinguishes

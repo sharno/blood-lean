@@ -165,6 +165,15 @@ private def forLoop (sub : Rules) (name : String) : Parser Expr := fun input => 
   | _ => none
 
 private def primary (sub : Rules) (pos : Position) : Parser Expr
+  | .word "try" :: .punct '{' :: inside => do
+    let (body, .word "catch" :: .punct '{' :: cases) ← sub.block inside | none
+    let (handlers, tail) ← sub.arms cases
+    return (.handle body handlers, tail)
+  | .word "loop" :: .punct '(' :: .word name :: rest => do
+    let (note, .punct '=' :: start) ← annotation rest | none
+    let (init, .punct ')' :: .punct '{' :: inside) ← sub.expr .value 0 start | none
+    let (body, tail) ← sub.block inside
+    return (.iterate name note init body, tail)
   | .word "loop" :: .punct '{' :: inside => do
     let (body, rest) ← sub.block inside
     return (.forever body, rest)
@@ -291,6 +300,9 @@ private def statements (sub : Rules) : Parser Expr
     let (value, rest) ← finalExpr sub result
     return (.breakWith value, rest)
   | .word "continue" :: .punct '}' :: rest => some (.next, rest)
+  | .word "continue" :: .punct '(' :: rest => do
+    let (arg, .punct ')' :: .punct '}' :: tail) ← sub.expr .value 0 rest | none
+    return (.recur arg, tail)
   | .word "while" :: rest => do
     let (test, .punct '{' :: inside) ← sub.expr .condition 0 rest | none
     let (body, after) ← sub.block inside
@@ -318,11 +330,12 @@ private def statements (sub : Rules) : Parser Expr
     return (.destructure pattern value fallback tail, more)
   | .word "let" :: .punct '.' :: .word "Some" :: .punct '(' :: .word key ::
     .punct ')' :: .punct '=' :: rest => do
-    let (value, .word "else" :: .punct '{' :: .word "return" :: alt) ← sub.expr .value 0 rest
-      | none
-    let (fallback, after) ← finalExpr sub alt
+    let (value, .word "else" :: .punct '{' :: alt) ← sub.expr .value 0 rest | none
+    let (fallback, after) ← sub.block alt
     let (tail, more) ← sub.block (afterStatement after)
-    return (.unpack key value fallback tail, more)
+    match fallback with
+    | .leave answer => return (.unpack key value answer tail, more)
+    | _ => return (.unpackBlock key value fallback tail, more)
   | .word "let" :: .word name :: rest => do
     let (type, .punct '=' :: rhs) ← annotation rest | none
     let (value, after) ← rightHand sub rhs
@@ -337,12 +350,15 @@ private def statements (sub : Rules) : Parser Expr
     match after with
     | .coalesce :: .word "break" :: tail => continueBlock sub (.assign name (.orBreak value)) tail
     | _ => continueBlock sub (.assign name value) after
-  | input@(.word "if" :: _) | input@(.word "match" :: _) => do
+  | input@(.word "if" :: _) | input@(.word "match" :: _) | input@(.word "try" :: _) => do
     let (value, after) ← sub.expr .value 0 input
     continueBlock sub value after
   | input => do
     let (value, after) ← sub.expr .value 0 input
     match value, after with
+    | .var _, .update op :: rhs | .field .., .update op :: rhs | .index .., .update op :: rhs =>
+      let (delta, tail) ← sub.expr .value 0 rhs
+      continueBlock sub (.update op value delta) tail
     | .field .., .punct '=' :: rhs | .index .., .punct '=' :: rhs =>
       let (newValue, tail) ← sub.expr .value 0 rhs
       continueBlock sub (.store value newValue) tail

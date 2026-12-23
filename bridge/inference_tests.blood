@@ -1,0 +1,83 @@
+/// Export the physical input and output of each operation independently.
+/// Site.Expr and ExpectOrigin.Slot are the only origins used by these probes.
+namespace blood.check;
+
+priv fn infer_list(xs: Vec<str>) -> str { "[${std.text.join(xs, ", ")}]" }
+
+priv fn infer_site(site: blood.Site) -> str {
+    match site { blood.Site.Expr { id } => "$id", _ => ".unsupported" }
+}
+
+priv fn infer_reason(o: ExpectOrigin) -> str {
+    match o { ExpectOrigin.Slot { site } => infer_site(site), _ => ".unsupported" }
+}
+
+priv fn infer_label(k: InferKind) -> str {
+    match k {
+        .General => ".general"
+        .IntLit { high, low } => if high < 0 { ".unsupported" } else { "(.intLit $high $low)" }
+        .FloatLit { bits } => "(.floatLit $bits)"
+    }
+}
+
+priv fn infer_state(s: InferState) -> str {
+    match s {
+        .Link { parent } => ".link ⟨${blood.Ordinal.index(parent)}⟩"
+        .Bound { ty } => ".bound ⟨${blood.Ordinal.index(ty)}⟩"
+        .Unbound { site, origin, kind } => ".unbound ⟨${infer_site(site)}, ${infer_reason(origin)}⟩ ${infer_label(kind)}"
+    }
+}
+
+priv fn infer_snapshot(t: InferTable) -> str {
+    let slots = infer_list([infer_state(s) for s in t.slots])
+    let ranks = infer_list(["$r" for r in t.ranks])
+    let names = infer_list(["⟨${blood.Ordinal.index(id)}⟩" for id in t.tys])
+    let origins = infer_list(["⟨${infer_site(ExpectOrigin.site(o))}, ${infer_reason(o)}⟩" for o in t.origins])
+    // Lean represents both stacks with their most recent entry first.
+    let saved: Vec<str> = []
+    for i in 0..t.undo.len() {
+        let e = t.undo[t.undo.len() - 1 - i]
+        saved.push("⟨${e.index}, ⟨${infer_state(e.slot)}, ${e.rank}⟩⟩")
+    }
+    let marks = infer_list(["${t.marks[t.marks.len() - 1 - i]}" for i in 0..t.marks.len()])
+    "⟨⟨⟨⟨$slots, $ranks⟩, ${infer_list(saved)}⟩, $marks⟩, $names, $origins⟩"
+}
+
+priv fn infer_union_row(mut f: TyFx, name: str, x: u64, y: u64) {
+    let before = infer_snapshot(f.inf)
+    let result = try { InferTable.union_vars(mut f.inf, blood.Ordinal.of(x), blood.Ordinal.of(y))?; "none" } catch {
+        UnifyErr.Mismatch { left, right } => "some (.mismatch ⟨${blood.Ordinal.index(left)}⟩ ⟨${blood.Ordinal.index(right)}⟩)"
+        UnifyErr.ViewMismatch { .. } | UnifyErr.Cycle { .. } => ".unsupported"
+    }
+    let after = infer_snapshot(f.inf)
+    provide { std.sys.SystemStdio } {
+        std.sys.Stdio.eprintln("UNION $name ⟨$before, ⟨$x⟩, ⟨$y⟩, $result, $after⟩")
+    }
+}
+
+test "export rank choices, partial paths and inference rollback state" {
+    let f = TyFx {}
+    let kinds: Vec<InferKind> = [
+        .General, .General, .IntLit { high: 0, low: 42 }, .IntLit { high: 1, low: std.u64.MAX },
+        .FloatLit { bits: 1.5f64.to_bits() }, .FloatLit { bits: 2.5f64.to_bits() }
+    ]
+    for i in 0..kinds.len() {
+        let _ = InferTable.fresh(mut f.inf, mut f.types, mut f.ix, tfx_at(i.to_u32()), kinds[i])?
+    }
+    let outer = InferTable.mark(mut f.inf)
+    infer_union_row(mut f, "tieNarrow", 0, 2)
+    infer_union_row(mut f, "higherRight", 1, 2)
+    let inner = InferTable.mark(mut f.inf)
+    infer_union_row(mut f, "bothFloats", 4, 5)
+    infer_union_row(mut f, "conflict", 3, 5)
+    infer_union_row(mut f, "bothInts", 1, 3)
+    infer_union_row(mut f, "sameClass", 2, 3)
+    InferTable.rollback(mut f.inf, inner)
+    infer_union_row(mut f, "restored", 3, 4)
+    InferTable.rollback(mut f.inf, outer)
+    infer_union_row(mut f, "tieGeneral", 0, 1)
+    infer_union_row(mut f, "wideParent", 3, 2)
+    infer_union_row(mut f, "twoTrees", 1, 2)
+    infer_union_row(mut f, "compress", 2, 1)
+    infer_union_row(mut f, "reverseConflict", 5, 2)
+}

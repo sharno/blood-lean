@@ -143,6 +143,8 @@ inductive Expr where
   | bind (name : String) (type : Option Ty) (value tail : Expr)
   /-- Bind the payload of Some or return on None. -/
   | unpack (name : String) (value fallback tail : Expr)
+  /-- Unpack or execute an explicit fallback block, which may fail. -/
+  | unpackBlock (name : String) (value fallback tail : Expr)
   /-- Dispatch on an expression with ordered patterns. -/
   | casesOf (subject : Expr) (arms : Arms)
   /-- An empty effect, e.g. the absent else of a statement. -/
@@ -151,6 +153,8 @@ inductive Expr where
   | assign (name : String) (value : Expr)
   /-- Update an indexed place or a field. -/
   | store (target value : Expr)
+  /-- A compound write evaluates its target only once. -/
+  | update (op : Op) (target value : Expr)
   /-- Evaluate an option, discard its payload or break on None. -/
   | discardOrBreak (option : Expr)
   /-- Handle a failed operation with an assertion. -/
@@ -165,6 +169,12 @@ inductive Expr where
   | breakWith (value : Expr)
   /-- Repeat a block until it exits. -/
   | forever (body : Expr)
+  /-- State passed explicitly through a single loop parameter. -/
+  | iterate (name : String) (type : Option Ty) (initial body : Expr)
+  /-- Tail transfer to the next iteration with fresh state. -/
+  | recur (value : Expr)
+  /-- A fallible block and ordered handlers for its errors. -/
+  | handle (body : Expr) (handlers : Arms)
   /-- Return immediately from the surrounding procedure. -/
   | leave (value : Expr)
   /-- Skip the rest of this iteration. -/

@@ -74,6 +74,23 @@ func TestRenderStores(t *testing.T) {
 	}
 }
 
+func TestRenderInference(t *testing.T) {
+	const record = "UNION conflict ⟨⟨[], []⟩, ⟨3⟩, ⟨4⟩, some (.mismatch ⟨4⟩ ⟨5⟩), ⟨[], []⟩⟩"
+	data, err := renderInference("STORES unrelated ⟨[]⟩\n" + record + "\n")
+	if err != nil || strings.Contains(string(data), "unrelated") ||
+		!strings.Contains(string(data), "import Blood.Compiler.Infer.Union.Sample") ||
+		!strings.Contains(string(data), "def conflict : Sample") ||
+		!strings.Contains(string(data), "def unions : List Sample :=\n  [conflict]") {
+		t.Fatalf("unexpected inference result %q (%v)", data, err)
+	}
+	for _, bad := range []string{"ok\n", record + "\nUNION x ⟨[]",
+		strings.Replace(record, ".mismatch", ".unsupported", 1)} {
+		if data, err := renderInference(bad); err == nil || len(data) != 0 {
+			t.Errorf("accepted bad inference record %q", bad)
+		}
+	}
+}
+
 func TestRejectIncompleteOutput(t *testing.T) {
 	for _, transcript := range []string{
 		"ok\n",
