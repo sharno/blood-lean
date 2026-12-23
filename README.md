@@ -132,7 +132,7 @@ case and a write on a disjoint branch.
 
 The [bridge](bridge/README.md) exports checked graphs from a pinned Blood
 compiler. [CompilerEffects](Tests/CompilerEffects.lean) checks the real read
-and change summaries on 36 example functions, including a swap of linear
+and change summaries on 50 example functions, including a swap of linear
 fields and a loop. It also tests deliberately altered claims.
 
 [Effects](Blood/Compiler/Effects.lean) scans every instruction, including
@@ -146,9 +146,10 @@ elements. It assumes the supplied graph and uses the tree memory model.
 initialized at the point of use. Separate slots stay disjoint under any
 runtime indices, even across visits to a block. The caller protects the
 parent collection at a wildcard. Element reads copy a scalar or forward a
-shared view. Element writes require scalars. [Tests](Tests/CompilerIndices.lean)
-reject a missing index operand and a layout that assumes distinct registers
-denote distinct elements. Bounds and numeric values are abstract in this pass.
+shared view. Element writes require scalars. Two shared scalar reads can
+name the same element. `overlapping_reads` proves that every access to the
+parent must then be a read. [Tests](Tests/CompilerIndices.lean) reject
+overlapping mutable slots and missing index operands.
 
 [Control](Blood/Compiler/Control.lean) translates each raw block to an
 instruction phase and a transfer phase. `Routed.simulate` replays each
@@ -186,7 +187,7 @@ proves the following for every certified body.
   checks constructor arity and the type at each field ordinal.
 
 [CompilerSafety](Tests/CompilerSafety.lean) produces certificates for all
-36 fixtures by kernel reduction. It checks the actual identities after the
+50 fixtures by kernel reduction. It checks the actual identities after the
 linear swap, specializes the theorems to the loop and branch examples, and
 rejects mutations that leave registers empty, use a revoked loan or omit a
 possible return origin. [Package tests](Tests/CompilerPackages.lean) check
@@ -239,6 +240,29 @@ arms of a comparison, checked and wrapping arithmetic, and indexed reads
 and writes. This concrete layer covers unit, Bool and u64 payloads. The
 ownership pass also handles the resource and loan graphs described above.
 
+## Source to graph validation
+
+[`Recover.correct`](Blood/Scalar/Scan.lean) checks any exported graph
+accepted by the expression validator. For every input and any contents
+outside the accessible slice, the graph must produce exactly the value
+or trap of the [source expression](Blood/Scalar/Source.lean). The search
+bound limits the depth of control flow accepted by this checker.
+
+- [Source normalization](Blood/Scalar/Trace.lean) records arithmetic and
+  subscript evaluation order and keeps the two branches separate.
+- [Graph reconstruction](Blood/Scalar/Recover.lean) re-encodes each
+  proposed action and compares it with the original. [Simulation](Blood/Scalar/Replay.lean)
+  preserves the source interpretation of each computed register or
+  propagates the precise fault through every remaining continuation.
+- [Operator correspondence](Blood/Scalar/Operators.lean) covers all ten
+  word-producing operators in both overflow modes. A wrapping function
+  still checks division by zero.
+
+The validator handles the six translations below and [14 more graphs](Tests/MoreGraphs.lean),
+including an expression containing a conditional, a guarded division,
+and `xs[xs[i]]`. [Negative controls](Tests/GraphResults.lean) check
+that computing an extra quotient and discarding it can change the outcome.
+
 ## Source through emitted LLVM
 
 [`validated`](Tests/Translation.lean) proves that **every input to each of
@@ -246,7 +270,7 @@ six functions** has the same return value or specific trap in three places.
 
 1. A [typed source expression](Blood/Scalar/Source.lean) with checked or
    wrapping arithmetic.
-2. The actual [checked graph](Tests/GraphResults.lean) exported from the
+2. The actual [checked graph](Tests/Fixtures.lean) exported from the
    compiler's closed probe. Every graph also passes the ownership and type
    checkers.
 3. The [emitted LLVM definition](Tests/LLVMProof.lean) under the target
@@ -353,7 +377,7 @@ the proof.
 
 The exported ownership semantics explores both outcomes of a branch and
 abstracts scalar data, arithmetic traps and text contents. It requires a
-fixed set of disjoint direct slots. The checker accepts only a subset of the
+fixed set of direct slots with disjoint owners. The checker accepts only a subset of the
 schema. It handles declared failures with owned payloads and owned
 returns, but rejects general calls, indirect storage and region operations.
 The emitter and

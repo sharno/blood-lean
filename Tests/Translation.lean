@@ -1,4 +1,6 @@
 import Tests.LLVMProof
+import Blood.Scalar.Scan
+import Tests.Fixtures
 import Tests.GraphResults
 import Tests.SourceText
 
@@ -22,15 +24,14 @@ def translations : List Translation :=
 
 private theorem agree {t : Translation} (a : Inputs t.src.abi) (outside extra : Nat)
     {v : Answer} {n : Nat}
-    (mid : graph t.ir (memory t.src.abi a outside) = some v)
+    (mid : Recover.check t.src t.ir 4 = true)
     (dest : t.dst.eval n (t.args a) = some v)
     (enough : n ≤ 5) (src : answer (t.src.call a) = v) :
     graph t.ir (memory t.src.abi a outside) = some (answer (t.src.call a)) ∧
     t.dst.eval (5 + extra) (t.args a) = some (answer (t.src.call a)) := by
-  rw [src]
   have done := LLVM.Function.eval_more dest (5 + extra - n)
   rw [Nat.add_sub_of_le (by omega : n ≤ 5 + extra)] at done
-  exact ⟨mid, done⟩
+  exact ⟨Recover.correct mid a outside, src.symm ▸ done⟩
 
 theorem source_coverage : translations.map Translation.src = definitions := rfl
 
@@ -45,35 +46,35 @@ theorem validated (t : Translation) (mem : t ∈ translations) : t.Valid := by
     intro a outside extra
   · change Slice × U64 at a
     obtain ⟨xs, i⟩ := a
-    refine agree _ outside extra (Compiler.Sample.slice_result xs i outside)
+    refine agree _ outside extra (by decide)
       (LLVM.Sample.slice_result xs i) (by decide) ?_
     change answer (xs.get i) = _
     unfold Slice.get
     split <;> rfl
   · change U64 at a
-    exact agree _ outside extra (Compiler.Sample.wrapped_result a)
+    exact agree _ outside extra (by decide)
       (LLVM.Sample.wrapped_result a) (by decide) rfl
   · change U64 at a
-    refine agree _ outside extra (Compiler.Sample.checked_result a)
+    refine agree _ outside extra (by decide)
       (LLVM.Sample.checked_result a) (by decide) ?_
     change answer (if h : a.val + 1 < 2^64 then .ok ⟨a.val + 1, h⟩ else .error .overflow) = _
     split <;> rfl
   · change U64 × U64 at a
     obtain ⟨x, y⟩ := a
-    refine agree _ outside extra (Compiler.Sample.quotient_result x y)
+    refine agree _ outside extra (by decide)
       (LLVM.Sample.quotient_result x y) (by decide) ?_
     change answer (Operator.div.eval .checked x y) = _
     simp only [Operator.eval]
     split <;> rfl
   · change U64 × U64 at a
     obtain ⟨x, y⟩ := a
-    refine agree _ outside extra (Compiler.Sample.maximum_result x y)
+    refine agree _ outside extra (by decide)
       (LLVM.Sample.maximum_result x y) (by decide) ?_
     change answer (if x.val > y.val then .ok x else .ok y) = _
     split <;> rfl
   · change U64 × U64 at a
     obtain ⟨x, y⟩ := a
-    refine agree _ outside extra (Compiler.Sample.shifted_result x y)
+    refine agree _ outside extra (by decide)
       (LLVM.Sample.shifted_result x y) (by decide) ?_
     change answer (Except.bind
       (if y.val < 64 then .ok (low (x.val <<< y.val)) else .error .shift)

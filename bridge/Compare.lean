@@ -1,6 +1,7 @@
 import Blood.Compiler.Machine
 import Tests.Fixtures
 import Tests.SourceText
+import Tests.MoreGraphs
 import Lean.Data.Json
 
 /-! See bridge/README.md for the command. Expected results
@@ -37,6 +38,19 @@ private def readAt (i : Nat) : Case :=
     | _, _ => 0, fun _ => 2⟩
   ⟨"sliceRead", sliceRead, s!"sliceRead([4u64, 9u64], {i}u64)", m⟩
 
+private def extraCases (row : Blood.Scalar.Definition × Body) : List Case :=
+  let (f, graph) := row
+  let edge := modulus - 1
+  match f.abi with
+  | .unary => [0, 1, edge].map (unary f.name graph)
+  | .binary => [(0, 1), (9, 3), (2, 5), (edge, 2), (edge, 64), (1, 0)].map (binary f.name graph)
+  | .slice => [0, 1, 2, 3].map fun i =>
+    let m : Memory := ⟨fun a => match a.root, a.steps with
+      | .local 0, [.index n] => if n.position = 0 then 1 else if n.position = 1 then 0 else 3
+      | .local 1, [] => i
+      | _, _ => 0, fun _ => 3⟩
+    ⟨f.name, graph, s!"{f.name}([1u64, 0u64, 3u64], {i}u64)", m⟩
+
 private def cases : List Case :=
   let edge := modulus - 1
   let inputs := [0, 41, edge - 1, edge]
@@ -45,7 +59,7 @@ private def cases : List Case :=
   [(0, 1), (122, 4), (edge, 1), (1, 0)].map (binary "quotient" quotient) ++
   [(5, 6), (42, 6), (3, 3), (0, edge)].map (binary "maximum" maximum) ++
   [(7, 2), (edge, 63), (2, 64)].map (binary "shifted" shifted) ++
-  [0, 1, 2].map readAt
+  [0, 1, 2].map readAt ++ Blood.Scalar.Sample.more.flatMap extraCases
 
 /-- A native test either asserts the exact value or deliberately reaches
 a particular runtime trap. -/
@@ -113,7 +127,8 @@ private def agrees (want : Expected) (got : ObservationRow) : Bool :=
 private def comparison (compiler : String) (dir : System.FilePath) : IO Unit := do
   let lines := (← IO.FS.readFile "bridge/lean_export_tests.blood").splitOn "\n"
   let rows := lines.map (·.trimAscii.toString)
-  let definitions ← Blood.Scalar.Sample.definitions.mapM fun f => do
+  let originals := Blood.Scalar.Sample.definitions ++ Blood.Scalar.Sample.more.map Prod.fst
+  let definitions ← originals.mapM fun f => do
     let actual ← IO.ofExcept (source rows f.name)
     unless actual == f.probe do
       throw (IO.userError s!"compiler probe differs from the proved source for {f.name}")

@@ -225,6 +225,117 @@ def shifted : Body :=
     .pure 4 (.binary .bitXor) [.temp 2, .temp 3] .checked], .ret 4⟩], [[⟨0, []⟩], [⟨1, []⟩]],
     [[], []], [[]], []⟩
 
+/-- Checked body for wordSub. -/
+def wordSub : Body :=
+  ⟨[.unit, .int false 64], [], [.view, .view], [1, 1], [1, 1, 1], 1, 0, [⟨[.read 0 ⟨⟨.local 0,
+    []⟩, .value, .copy⟩, .read 1 ⟨⟨.local 1, []⟩, .value, .copy⟩,
+    .pure 2 (.binary .sub) [.temp 0, .temp 1] .checked], .ret 2⟩], [[⟨0, []⟩], [⟨1, []⟩]], [[],
+    []], [[]], []⟩
+
+/-- Checked body for wordMul. -/
+def wordMul : Body :=
+  ⟨[.unit, .int false 64], [], [.view, .view], [1, 1], [1, 1, 1], 1, 0, [⟨[.read 0 ⟨⟨.local 0,
+    []⟩, .value, .copy⟩, .read 1 ⟨⟨.local 1, []⟩, .value, .copy⟩,
+    .pure 2 (.binary .mul) [.temp 0, .temp 1] .checked], .ret 2⟩], [[⟨0, []⟩], [⟨1, []⟩]], [[],
+    []], [[]], []⟩
+
+/-- Checked body for wordMod. -/
+def wordMod : Body :=
+  ⟨[.unit, .int false 64], [], [.view, .view], [1, 1], [1, 1, 1], 1, 0, [⟨[.read 0 ⟨⟨.local 0,
+    []⟩, .value, .copy⟩, .read 1 ⟨⟨.local 1, []⟩, .value, .copy⟩,
+    .pure 2 (.binary .rem) [.temp 0, .temp 1] .checked], .ret 2⟩], [[⟨0, []⟩], [⟨1, []⟩]], [[],
+    []], [[]], []⟩
+
+/-- Checked body for rightShift. -/
+def rightShift : Body :=
+  ⟨[.unit, .int false 64], [], [.view, .view], [1, 1], [1, 1, 1], 1, 0, [⟨[.read 0 ⟨⟨.local 0,
+    []⟩, .value, .copy⟩, .read 1 ⟨⟨.local 1, []⟩, .value, .copy⟩,
+    .pure 2 (.binary .shr) [.temp 0, .temp 1] .checked], .ret 2⟩], [[⟨0, []⟩], [⟨1, []⟩]], [[],
+    []], [[]], []⟩
+
+/-- Checked body for wordOr. -/
+def wordOr : Body :=
+  ⟨[.unit, .int false 64], [], [.view, .view], [1, 1], [1, 1, 1], 1, 0, [⟨[.read 0 ⟨⟨.local 0,
+    []⟩, .value, .copy⟩, .read 1 ⟨⟨.local 1, []⟩, .value, .copy⟩,
+    .pure 2 (.binary .bitOr) [.temp 0, .temp 1] .checked], .ret 2⟩], [[⟨0, []⟩], [⟨1, []⟩]], [[],
+    []], [[]], []⟩
+
+/-- Checked body for wordAnd. -/
+def wordAnd : Body :=
+  ⟨[.unit, .int false 64], [], [.view, .view], [1, 1], [1, 1, 1], 1, 0, [⟨[.read 0 ⟨⟨.local 0,
+    []⟩, .value, .copy⟩, .read 1 ⟨⟨.local 1, []⟩, .value, .copy⟩,
+    .pure 2 (.binary .bitAnd) [.temp 0, .temp 1] .checked], .ret 2⟩], [[⟨0, []⟩], [⟨1, []⟩]],
+    [[], []], [[]], []⟩
+
+/-- Checked body for wrapSub. -/
+def wrapSub : Body :=
+  ⟨[.unit, .int false 64], [], [.view, .view], [1, 1], [1, 1, 1], 1, 0, [⟨[.read 0 ⟨⟨.local 0,
+    []⟩, .value, .copy⟩, .read 1 ⟨⟨.local 1, []⟩, .value, .copy⟩,
+    .pure 2 (.binary .sub) [.temp 0, .temp 1] .wrap], .ret 2⟩], [[⟨0, []⟩], [⟨1, []⟩]], [[], []],
+    [[]], []⟩
+
+/-- Checked body for wrapMul. -/
+def wrapMul : Body :=
+  ⟨[.unit, .int false 64], [], [.view, .view], [1, 1], [1, 1, 1], 1, 0, [⟨[.read 0 ⟨⟨.local 0,
+    []⟩, .value, .copy⟩, .read 1 ⟨⟨.local 1, []⟩, .value, .copy⟩,
+    .pure 2 (.binary .mul) [.temp 0, .temp 1] .wrap], .ret 2⟩], [[⟨0, []⟩], [⟨1, []⟩]], [[], []],
+    [[]], []⟩
+
+/-- Checked body for wrapShift. -/
+def wrapShift : Body :=
+  ⟨[.unit, .int false 64], [], [.view, .view], [1, 1], [1, 1, 1, 1, 1, 1, 1], 1, 0,
+    [⟨[.read 0 ⟨⟨.local 0, []⟩, .value, .copy⟩, .read 1 ⟨⟨.local 1, []⟩, .value, .copy⟩,
+    .pure 2 (.binary .shl) [.temp 0, .temp 1] .wrap, .read 3 ⟨⟨.local 0, []⟩, .value, .copy⟩,
+    .read 4 ⟨⟨.local 1, []⟩, .value, .copy⟩, .pure 5 (.binary .shr) [.temp 3, .temp 4] .wrap,
+    .pure 6 (.binary .bitXor) [.temp 2, .temp 5] .wrap], .ret 6⟩], [[⟨0, []⟩], [⟨1, []⟩]], [[],
+    []], [[]], []⟩
+
+/-- Checked body for wrapDiv. -/
+def wrapDiv : Body :=
+  ⟨[.unit, .int false 64], [], [.view, .view], [1, 1], [1, 1, 1], 1, 0, [⟨[.read 0 ⟨⟨.local 0,
+    []⟩, .value, .copy⟩, .read 1 ⟨⟨.local 1, []⟩, .value, .copy⟩,
+    .pure 2 (.binary .div) [.temp 0, .temp 1] .checked], .ret 2⟩], [[⟨0, []⟩], [⟨1, []⟩]], [[],
+    []], [[]], []⟩
+
+/-- Checked body for trapOrder. -/
+def trapOrder : Body :=
+  ⟨[.unit, .int false 64], [], [.view, .view], [1, 1], [1, 1, 1, 1, 1, 1, 1], 1, 0,
+    [⟨[.read 0 ⟨⟨.local 0, []⟩, .value, .copy⟩, .read 1 ⟨⟨.local 1, []⟩, .value, .copy⟩,
+    .pure 2 (.binary .div) [.temp 0, .temp 1] .checked, .read 3 ⟨⟨.local 1, []⟩, .value, .copy⟩,
+    .read 4 ⟨⟨.local 0, []⟩, .value, .copy⟩, .pure 5 (.binary .sub) [.temp 3, .temp 4] .checked,
+    .pure 6 (.binary .add) [.temp 2, .temp 5] .checked], .ret 6⟩], [[⟨0, []⟩], [⟨1, []⟩]], [[],
+    []], [[]], []⟩
+
+/-- Checked body for safeDiv. -/
+def safeDiv : Body :=
+  ⟨[.unit, .int false 64, .bool], [], [.view, .view], [1, 1], [1, 1, 2, 1, 1, 1, 1, 1, 1], 1, 0,
+    [⟨[.pure 0 (.bits 0) [] .checked, .read 1 ⟨⟨.local 1, []⟩, .value, .copy⟩,
+    .pure 2 (.binary .gt) [.temp 1, .temp 0] .checked], .branch 2 2 3⟩, ⟨[.read 7 ⟨⟨.local 0,
+    []⟩, .value, .copy⟩, .fill ⟨.temp 8, []⟩ 7], .jump 4⟩, ⟨[.read 3 ⟨⟨.local 0, []⟩, .value,
+    .copy⟩, .read 4 ⟨⟨.local 1, []⟩, .value, .copy⟩, .pure 5 (.binary .div) [.temp 3,
+    .temp 4] .checked, .fill ⟨.temp 8, []⟩ 5], .jump 4⟩, ⟨[], .jump 1⟩, ⟨[.read 6 ⟨⟨.temp 8, []⟩,
+    .move, .take⟩], .ret 6⟩], [[⟨0, []⟩], [⟨1, []⟩]], [[], []], [[]], []⟩
+
+/-- Checked body for nestedOps. -/
+def nestedOps : Body :=
+  ⟨[.unit, .int false 64, .bool], [], [.view, .view], [1, 1], [1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1,
+    1, 1], 1, 0, [⟨[.read 0 ⟨⟨.local 0, []⟩, .value, .copy⟩, .read 1 ⟨⟨.local 1, []⟩, .value,
+    .copy⟩, .pure 2 (.binary .gt) [.temp 0, .temp 1] .checked], .branch 2 2 3⟩,
+    ⟨[.read 6 ⟨⟨.local 1, []⟩, .value, .copy⟩, .read 7 ⟨⟨.local 0, []⟩, .value, .copy⟩,
+    .pure 8 (.binary .sub) [.temp 6, .temp 7] .checked, .fill ⟨.temp 12, []⟩ 8], .jump 4⟩,
+    ⟨[.read 3 ⟨⟨.local 0, []⟩, .value, .copy⟩, .read 4 ⟨⟨.local 1, []⟩, .value, .copy⟩,
+    .pure 5 (.binary .sub) [.temp 3, .temp 4] .checked, .fill ⟨.temp 12, []⟩ 5], .jump 4⟩, ⟨[],
+    .jump 1⟩, ⟨[.read 9 ⟨⟨.temp 12, []⟩, .move, .take⟩, .pure 10 (.bits 2) [] .checked,
+    .pure 11 (.binary .mul) [.temp 9, .temp 10] .checked], .ret 11⟩], [[⟨0, []⟩], [⟨1, []⟩]],
+    [[], []], [[]], []⟩
+
+/-- Checked body for nestedSlice. -/
+def nestedSlice : Body :=
+  ⟨[.unit, .int false 64, .slice 1], [⟨2, .index 0, 1⟩, ⟨2, .index 1, 1⟩], [.view, .view], [2,
+    1], [1, 1, 1], 1, 0, [⟨[.read 0 ⟨⟨.local 1, []⟩, .value, .copy⟩, .read 1 ⟨⟨.local 0,
+    [.index 0]⟩, .value, .copy⟩, .read 2 ⟨⟨.local 0, [.index 1]⟩, .value, .copy⟩], .ret 2⟩],
+    [[⟨0, [.element]⟩], [⟨1, []⟩]], [[], []], [[]], []⟩
+
 /-- Checked body for passToken. -/
 def passToken : Body :=
   ⟨[.unit, .named [0] false []], [], [.move], [1], [1], 1, 0, [⟨[.read 0 ⟨⟨.local 0, []⟩, .value,
@@ -484,8 +595,11 @@ def bodies : List Body :=
    reader, getToken, getPlain, flip, selectToken, countdown,
    heldText, heldToken, wrapText, twoViews, aliasViews, wrapToken,
    packed, sliceLoan, sliceRead, sliceWrite, wrapped, checkedAdd,
-   quotient, maximum, drain, shifted, passToken, passStr,
-   replace, replaceWhen, reject, raiseIf, chooseError, abortSwap]
+   quotient, maximum, drain, shifted, wordSub, wordMul,
+   wordMod, rightShift, wordOr, wordAnd, wrapSub, wrapMul,
+   wrapShift, wrapDiv, trapOrder, safeDiv, nestedOps, nestedSlice,
+   passToken, passStr, replace, replaceWhen, reject, raiseIf,
+   chooseError, abortSwap]
 
 /-- Functions from one shared resolver environment. -/
 def linked : List Decl :=

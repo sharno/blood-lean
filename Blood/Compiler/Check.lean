@@ -23,10 +23,25 @@ instance (p q : Place) : Decidable (Separate p q) := by
   unfold Separate
   infer_instance
 
-/-- The flat slot representation requires only disjoint, inhabited formals.
-Aliasing through incoming views is represented separately by held lenders. -/
+/-- A scalar subscript of a shared parameter is only an initialization
+fact. Its bits always come from memory at the evaluated address. -/
+def Body.sharedIndex (b : Body) (p : Place) : Bool :=
+  match p.root, p.steps with
+  | .local i, [.index _] => b.binders[i]? == some .view && (b.typeOf p).any Ty.bits
+  | _, _ => false
+
+/-- Distinct registers may address the same read-only scalar element.
+Overlapping ownership or mutable permissions still require separation. -/
+def Body.Compatible (b : Body) (p q : Place) : Prop :=
+  p ≠ q ∧ (Separate p q ∨ (b.sharedIndex p = true ∧ b.sharedIndex q = true))
+
+instance (b : Body) (p q : Place) : Decidable (b.Compatible p q) := by
+  unfold Body.Compatible
+  infer_instance
+
+/-- Stable slot layout with no duplicated owner or ambiguous write. -/
 def Body.layoutOK (b : Body) : Bool :=
-  decide (b.parameters.Pairwise Separate) && b.parameters.all fun p =>
+  decide (b.parameters.Pairwise b.Compatible) && b.parameters.all fun p =>
     (b.typeOf p).any fun ty => ty != .never
 
 /-- Initial contents of an input slot, before any instruction runs. -/

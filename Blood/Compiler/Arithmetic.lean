@@ -21,14 +21,17 @@ deriving DecidableEq
 /-- The modulus of a 64-bit unsigned operation. -/
 abbrev modulus : Nat := 2^64
 
-private def narrow (n : Nat) : Except Trap Nat := .ok (n % modulus)
+/-- Retain the low word even when the mathematical result is larger. -/
+def narrow (n : Nat) : Except Trap Nat := .ok (n % modulus)
 
-private def unsigned (mode : Overflow) (n : Nat) : Except Trap Nat :=
+/-- Apply the arithmetic policy to a nonnegative result. -/
+def unsigned (mode : Overflow) (n : Nat) : Except Trap Nat :=
   match mode with
   | .checked => if n < modulus then .ok n else .error .overflow
   | .wrap => narrow n
 
-private def shift (mode : Overflow) (count : Nat) (f : Nat → Nat) : Except Trap Nat :=
+/-- Check or mask a count before performing a word shift. -/
+def shift (mode : Overflow) (count : Nat) (f : Nat → Nat) : Except Trap Nat :=
   match mode with
   | .checked => if count < 64 then narrow (f count) else .error .shift
   | .wrap => narrow (f (count % 64))

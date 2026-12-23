@@ -50,8 +50,9 @@ After `lake test`, run the following from the repository root.
 LEAN_PATH="$PWD/.lake/build/lib/lean" lean --run bridge/Compare.lean
 ```
 
-[Compare.lean](Compare.lean) reads the same function definitions as the
-compiler probe. It runs their graphs in the Lean machine, then builds a
+[Compare.lean](Compare.lean) checks that the 20 definitions read from the
+compiler probe match the typed source printer. It runs their graphs in
+the Lean machine, then builds a
 temporary Blood package with assertions for each computed value. It checks
 the native test runner's JSON for every named test and each expected trap
 code. The temporary package is removed on exit. These comparisons are

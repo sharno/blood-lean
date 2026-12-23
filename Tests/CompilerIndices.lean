@@ -46,15 +46,18 @@ example : (verify { sliceLoan with origins := [[⟨[], .view, [.held 0 []]⟩]] 
 example : (verify { sliceLoan with origins := [[⟨[], .view, [.storage 0 [.element]]⟩]] } 20).isSome =
     false := by decide
 
--- Using two ordinals for overlapping index classes must not allocate two
--- independent owners. This proposed graph uses the same actual slice twice.
+-- Two shared scalar reads can name the same element. Their payload comes
+-- from the actual address. Neither access owns or mutates the element.
 private def twoRegisters : Body := { sliceRead with
   temps := [1, 1, 1]
   blocks := [⟨[.read 0 ⟨slot 1, .value, .copy⟩, .read 1 ⟨slot 1, .value, .copy⟩,
     .read 2 ⟨element 0, .value, .copy⟩, .read 2 ⟨element 1, .value, .copy⟩], .ret 2⟩] }
 
 example : twoRegisters.typed = true := by decide
-example : twoRegisters.layoutOK = false := by decide
-example : (verify twoRegisters 20).isSome = false := by decide
+example : twoRegisters.layoutOK = true := by decide
+example : (verify twoRegisters 20).isSome = true := by decide
+example : { twoRegisters with binders := [.mut, .view] }.layoutOK = false := by decide
+example : ¬ twoRegisters.Compatible (element 0) (element 0) := by decide
+example : ¬ sliceLoan.Compatible (element 0) (element 1) := by decide
 
 end Blood.Compiler.Tests.Indices

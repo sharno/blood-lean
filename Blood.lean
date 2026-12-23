@@ -4,3 +4,4 @@ import Blood.Compiler.Return
 import Blood.Compiler.Exits
 import Blood.LLVM.Eval
 import Blood.Scalar.Translation
+import Blood.Scalar.Scan

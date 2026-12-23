@@ -75,12 +75,14 @@ deriving DecidableEq
 /-- Truncation is explicit in the source semantics. -/
 def low (n : Nat) : U64 := ⟨n % 2^64, Nat.mod_lt n (by decide)⟩
 
-private def arithmetic (mode : Mode) (n : Nat) : Result :=
+/-- Convert a mathematical nonnegative result under the source policy. -/
+def arithmetic (mode : Mode) (n : Nat) : Result :=
   match mode with
   | .wrap => .ok (low n)
   | .checked => if h : n < 2^64 then .ok ⟨n, h⟩ else .error .overflow
 
-private def shift (mode : Mode) (count : U64) (op : Nat → Nat) : Result :=
+/-- Apply the function's overflow policy to a logical shift. -/
+def shift (mode : Mode) (count : U64) (op : Nat → Nat) : Result :=
   match mode with
   | .checked => if count.val < 64 then .ok (low (op count.val)) else .error .shift
   | .wrap => .ok (low (op (count.val % 64)))
@@ -116,6 +118,7 @@ inductive Expr : ABI → Type where
   | ifGt {k} (x y yes no : Expr k) : Expr k
   /-- Load an element of the live slice. -/
   | read (index : Expr .slice) : Expr .slice
+deriving DecidableEq
 
 /-- Reading a source slice requires an actual in-bounds witness. -/
 def Slice.get (xs : Slice) (i : U64) : Result :=

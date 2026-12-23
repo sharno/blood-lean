@@ -11,6 +11,7 @@ import Tests.CompilerLink
 import Tests.CompilerCalls
 import Tests.CompilerExits
 import Tests.Translation
+import Tests.MoreGraphs
 
 namespace Blood.Tests
 

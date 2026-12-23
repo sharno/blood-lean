@@ -50,6 +50,41 @@ theorem held_indices {input : Nat} {pattern : List (Step Unit)} {place : Place}
 
 variable {b : Body} {i : Nat} {block : Block}
 
+/-- A shared index slot can carry no resource. Every operation touching
+its entire parent allocation is a read, even through another register. -/
+theorem shared_index_safe {p : Place} (typed : b.typed = true) (shared : b.sharedIndex p = true) :
+    (∃ ty, b.typeOf p = some ty ∧ ty.bits = true) ∧
+    ∀ t ∈ b.touches, t.place.root = p.root → t.mode = .read := by
+  unfold Body.sharedIndex at shared
+  split at shared <;> try contradiction
+  rename_i j _ root _
+  simp only [Bool.and_eq_true, beq_iff_eq, Option.any_eq_true] at shared
+  refine ⟨shared.2, ?_⟩
+  intro t member same
+  have valid : b.checkEffects = true := by
+    simp only [Body.typed, Bool.and_eq_true] at typed
+    exact typed.1.1.1.1.2
+  have allowed := List.all_eq_true.mp (Bool.and_eq_true_iff.mp valid).2 t member
+  have inside : j < b.binders.length := (List.getElem?_eq_some_iff.mp shared.1).choose
+  cases action : t.mode with
+  | read => rfl
+  | change =>
+    simp only [Body.checkTouch, same, root, Touch.external, decide_eq_true inside,
+      shared.1, action] at allowed
+    simp at allowed
+
+/-- When two compatible slots have overlapping runtime addresses, neither
+can be changed by the verified body. -/
+theorem overlapping_reads {p q : Place} (typed : b.typed = true)
+    (slots : b.Compatible p q) (same : p.root = q.root) (left right : Indices)
+    (overlap : p.steps.map (Step.evaluate left) <+: q.steps.map (Step.evaluate right) ∨
+      q.steps.map (Step.evaluate right) <+: p.steps.map (Step.evaluate left)) :
+    ∀ t ∈ b.touches, t.place.root = p.root → t.mode = .read := by
+  rcases slots.2 with separate | shared
+  · have disjoint := separate.evaluated same left right
+    exact False.elim (overlap.elim disjoint.1 disjoint.2)
+  · exact (shared_index_safe typed shared.1).2
+
 /-- Indexing cannot move ownership out of the selected element in the
 supported slice fragment. The result is a bit copy or a forwarded handle. -/
 theorem indexed_read (typed : b.typed = true) (found : b.blocks[i]? = some block)

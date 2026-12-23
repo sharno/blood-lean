@@ -291,9 +291,7 @@ theorem Verified.distinct {b : Body} (v : Verified b) {labels : Place → α}
   apply List.pairwise_map.mpr
   apply (apart.filter (fun p => (b.typeOf p).any Ty.resource)).imp
   intro a c sep eq
-  have same := inj eq
-  subst c
-  simp [Separate] at sep
+  exact sep.1 (inj eq)
 
 /-- An exact-once result with the identity of each input given by its place. -/
 theorem Verified.once_per_place {b : Body} (v : Verified b)
