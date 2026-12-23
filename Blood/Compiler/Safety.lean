@@ -9,6 +9,7 @@ variable {α : Type} {b : Body} {st out : Store α} {labels : Place → α}
     Store.erase (b.start labels) = b.input := by
   simp [Body.input, Body.start, Store.erase, Function.comp_def, Cell.erase]
   intro p _
+  unfold Body.initialCell
   cases b.typeOf p with
   | none => rfl
   | some ty => cases ty <;> rfl

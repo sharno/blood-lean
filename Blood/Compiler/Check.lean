@@ -24,15 +24,17 @@ def Body.layoutOK (b : Body) : Bool :=
   decide (b.parameters.Pairwise Separate) && b.parameters.all fun p =>
     (b.typeOf p).any fun ty => ty != .never
 
+/-- Initial contents of an input slot, before any instruction runs. -/
+def Body.initialCell {α : Type} (b : Body) (labels : Place → α) (p : Place) : Cell α :=
+  match b.typeOf p with
+  | some (.view _) => .loan (.held p)
+  | some (.named ..) | some .text => .owner (labels p)
+  | some .unit | some .bool | some (.int ..) => .bits
+  | none | some .never | some (.slice _) | some (.mut _) => .hole
+
 /-- Formals start full and all other slots start empty. -/
 def Body.start {α : Type} (b : Body) (labels : Place → α) : Store α :=
-  let inputs := b.parameters.map fun p =>
-    let cell := match b.typeOf p with
-      | some (.view _) => Cell.loan (.held p)
-      | some (.named ..) | some .text => .owner (labels p)
-      | some .unit | some .bool | some (.int ..) => .bits
-      | none | some .never | some (.slice _) | some (.mut _) => .hole
-    (p, cell)
+  let inputs := b.parameters.map fun p => (p, b.initialCell labels p)
   let locals := (List.range b.locals.length).drop b.binders.length
   inputs ++ (locals.map fun i => (slot i, .hole)) ++ (List.range b.temps.length).map (temp ·, .hole)
 

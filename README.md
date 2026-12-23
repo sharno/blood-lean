@@ -180,6 +180,13 @@ linear swap, specializes the theorems to the loop and branch examples, and
 rejects mutations that leave registers empty, use a revoked loan or omit a
 possible return origin.
 
+[Resources](Blood/Compiler/Resources.lean) proves conservation of resource
+identities through each instruction, block prefix and graph arrival.
+`Verified.linear` shows every starting identity is back in caller storage
+on return. With input places as names, `Verified.once_per_place` proves
+each appears exactly once. Disjointness of the checked layout supplies
+uniqueness directly.
+
 ## Comparison with Blood
 
 The Lean checker accepts a temporary move of `p.a` while a helper's returned

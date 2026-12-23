@@ -1,4 +1,4 @@
-import Blood.Compiler.Safety
+import Blood.Compiler.Resources
 import Tests.Fixtures
 
 namespace Blood.Compiler.Tests
@@ -37,6 +37,18 @@ private def swapped : Option (Store Place) := do
 
 example : (swapped.bind (Store.fetch a)) = some (.owner b) := by decide
 example : (swapped.bind (Store.fetch b)) = some (.owner a) := by decide
+
+private def flipProof : Verified Fixtures.flip := (verify Fixtures.flip 120).get (by decide)
+
+example : Fixtures.flip.owners = [a, b] := by decide
+
+-- Arbitrary successful returns, without a distinctness premise.
+example {i t : Nat} {s out : Store Place} {blk : Block}
+    (ran : Arrives Fixtures.flip runBlock (Fixtures.flip.start id) i s)
+    (found : Fixtures.flip.blocks[i]? = some blk) (step : runBlock blk s = some out)
+    (returned : blk.term = .ret t) (p : Place) :
+    (callerIds Fixtures.flip out).count p = if p ∈ [a, b] then 1 else 0 :=
+  flipProof.once_per_place ran found step returned p
 
 -- A type-correct block can still return an uninitialized temporary.
 private def noInit : Body := { reader with blocks := [⟨[], .ret 0⟩] }
