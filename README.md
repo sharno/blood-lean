@@ -552,7 +552,17 @@ CFG path translation and erasure of index registers for each place.
 applies to all 5,728 ordered pairs within these tables. The graph
 theorem assumes the stored address corresponds to the place. The
 certificate discharges that premise for each exported binding.
-The iterative traversal itself is modeled separately from the parser.
+The [typed mutable procedure](Blood/Compiler/Own/Euler/Code.lean)
+matches all of `own_path_finish_euler`. [Its semantics](Blood/Prove/Source/Typed/Command.lean)
+uses separate vectors for ids and cursors. Each subscript, assignment,
+clock increment, push and conditional pop is interpreted. The [refinement
+proof](Blood/Compiler/Own/Euler/Checked.lean) shows agreement with the
+paired cursor machine. [`all_tables`](Tests/Own/Traversal.lean) ties the
+parsed procedure to every recorded timestamp, starting from arbitrary
+marks. Vector operations here assume ordinary list semantics and
+sufficient allocation. The theorem is about this typed interpretation
+of the declaration, before lowering by Blood.
+
 The interning implementation and the choice of which paths to demand
 are outside this result.
 

@@ -68,6 +68,8 @@ deriving DecidableEq, Repr
 
 /-- Type names in the supported signature syntax. -/
 inductive Ty where
+  /-- No declared result type on a procedure. -/
+  | unit
   /-- A name resolved in module scope. -/
   | named (name : String)
   /-- A unary type constructor applied to a type. -/
@@ -125,6 +127,10 @@ inductive Expr where
   | skip
   /-- Replace an existing local. -/
   | assign (name : String) (value : Expr)
+  /-- Update an indexed place or a field. -/
+  | store (target value : Expr)
+  /-- Evaluate an option, discard its payload or break on None. -/
+  | discardOrBreak (option : Expr)
   /-- Return immediately from the surrounding procedure. -/
   | leave (value : Expr)
   /-- Skip the rest of this iteration. -/
@@ -133,6 +139,8 @@ inductive Expr where
   | sequence (first rest : Expr)
   /-- A half-open range with both bounds evaluated before the body. -/
   | rangeLoop (name : String) (first limit body : Expr)
+  /-- Iterate over a collection evaluated once on entry. -/
+  | forEach (name : String) (collection body : Expr)
   /-- A pre-test loop. -/
   | whileLoop (test body : Expr)
   /-- Match or return, with the extracted fields in scope in the tail. -/

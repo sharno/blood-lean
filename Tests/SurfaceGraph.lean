@@ -23,14 +23,28 @@ example : parseExpr "[x for x xs]" = none := by decide +kernel
 example : parseExpr "[a,,b]" = none := by decide +kernel
 example : parseExpr "[a,b" = none := by decide +kernel
 example : parse "pub fn f(x: u64) -> u64 { while x }" = none := by decide +kernel
-example : parse "pub fn f(x: u64) -> u64 { for i in 0.x { f(i) } x }" =
+example : parse "pub fn f(x: u64) -> u64 { for i in 0.. { f(i) }; x }" =
     none := by decide +kernel
-example : parse "pub fn f(mut x: u64) -> u64 { for i in 0..x { f(i) } x }" =
+-- A single dot before an identifier denotes field selection. Whether
+-- that field is iterable is a type question.
+example : (parse "pub fn f(t: Tree) { for i in t.x { f(i) } }").map Function.body =
+    some (.forEach "i" (.field (.var "t") "x") (.call (.var "f") (.cons (.var "i") .nil))) :=
+  by decide +kernel
+example : parse "pub fn f(mut x: u64) -> u64 { for i in 0..x { f(i) }; x }" =
     some ⟨.pub, "f", [("x", .mutable (.named "u64"))], .named "u64",
       .sequence (.rangeLoop "i" (.number "0") (.var "x")
         (.call (.var "f") (.cons (.var "i") .nil))) (.var "x")⟩ := by decide +kernel
 example : parseImpl "impl std.Ord for T { fn test() -> bool { true } } extra" =
     none := by decide +kernel
 example : parse "fn test() -> bool { true }" = none := by decide +kernel
+example : parse "priv fn w(mut t: Tree) { t.paths[f()].tin = g() }" =
+    some ⟨.priv, "w", [("t", .mutable (.named "Tree"))], .unit,
+      .store (.field (.index (.field (.var "t") "paths") (.call (.var "f") .nil)) "tin")
+        (.call (.var "g") .nil)⟩ := by decide +kernel
+example : parse "priv fn w(mut t: Tree) { t.x[0] = }" = none := by decide +kernel
+example : parse "priv fn w() { while c { let _ = s.pop() ? ? break } }" = none := by
+  decide +kernel
+example : parse "priv fn w() { while c { let x = s.pop() ?? break } }" = none := by
+  decide +kernel
 
 end Blood.Surface.Tests

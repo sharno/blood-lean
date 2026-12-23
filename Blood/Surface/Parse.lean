@@ -208,10 +208,16 @@ private def statements (sub : Rules) : Parser Expr
     let (body, after) ← sub.block inside
     continueBlock sub (.whileLoop test body) after
   | .word "for" :: .word name :: .word "in" :: rest => do
-    let (lo, .punct '.' :: .punct '.' :: high) ← sub.expr .condition 0 rest | none
-    let (hi, .punct '{' :: inside) ← sub.expr .condition 0 high | none
-    let (body, after) ← sub.block inside
-    continueBlock sub (.rangeLoop name lo hi body) after
+    let (first, more) ← sub.expr .condition 0 rest
+    match more with
+    | .punct '{' :: inside =>
+      let (body, after) ← sub.block inside
+      continueBlock sub (.forEach name first body) after
+    | .punct '.' :: .punct '.' :: high =>
+      let (hi, .punct '{' :: inside) ← sub.expr .condition 0 high | none
+      let (body, after) ← sub.block inside
+      continueBlock sub (.rangeLoop name first hi body) after
+    | _ => none
   | .word "return" :: result => do
     let (value, rest) ← finalExpr sub result
     return (.leave value, rest)
@@ -233,8 +239,12 @@ private def statements (sub : Rules) : Parser Expr
   | .word "let" :: .word name :: rest => do
     let (type, .punct '=' :: rhs) ← annotation rest | none
     let (value, after) ← sub.expr .value 0 rhs
-    let (tail, more) ← sub.block (afterStatement after)
-    return (.bind name type value tail, more)
+    match name, type, after with
+    | "_", none, .coalesce :: .word "break" :: more =>
+      continueBlock sub (.discardOrBreak value) more
+    | _, _, _ =>
+      let (tail, more) ← sub.block (afterStatement after)
+      return (.bind name type value tail, more)
   | .word name :: .punct '=' :: rest => do
     let (value, after) ← sub.expr .value 0 rest
     continueBlock sub (.assign name value) after
@@ -244,6 +254,9 @@ private def statements (sub : Rules) : Parser Expr
   | input => do
     let (value, after) ← sub.expr .value 0 input
     match value, after with
+    | .field .., .punct '=' :: rhs | .index .., .punct '=' :: rhs =>
+      let (newValue, tail) ← sub.expr .value 0 rhs
+      continueBlock sub (.store value newValue) tail
     | .call .., _ => continueBlock sub value after
     | _, .punct '}' :: rest => return (value, rest)
     | _, _ => none
@@ -286,8 +299,10 @@ private def parameter : Parser (String × Ty)
 
 private def withVisibility (sub : Rules) (visibility : Visibility) : Parser Function
   | .word "fn" :: .word name :: .punct '(' :: tail => do
-    let (params, .arrow :: result) ← separated parameter ')' 64 tail | none
-    let (type, .punct '{' :: input) ← ty 8 result | none
+    let (params, result) ← separated parameter ')' 64 tail
+    let (type, .punct '{' :: input) ← (match result with
+      | .arrow :: rest => ty 8 rest
+      | _ => some (Ty.unit, result)) | none
     let (body, rest) ← sub.block input
     return (⟨visibility, name, params, type, body⟩, rest)
   | _ => none
