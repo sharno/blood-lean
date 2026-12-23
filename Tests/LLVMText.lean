@@ -14,13 +14,13 @@ private def inputs : List Inst := [.load "r_0" "slot_0", .load "r_1" "slot_1"]
 /-- Unchecked modular addition. -/
 def wrapped : Function :=
   ⟨"wrapped", "724616857f7ac4634c1ba1d42e8118a4", .unary, .pure,
-    [unary, ⟨"bb_0", [.load "r_1" "slot_0", .binary "r_2" .add (.reg "r_1") (.lit 1)],
+    [unary, ⟨"bb_0", [.load "r_1" "slot_0", .binary "r_2" (.arith .add .modular) (.reg "r_1") (.lit 1)],
       .ret (.reg "r_2")⟩]⟩
 
 /-- Unsigned addition through the checked intrinsic. -/
 def checkedAdd : Function :=
   ⟨"checkedAdd", "4f2a809baf6aa0b5492721aa003154fa", .unary, .plain,
-    [unary, ⟨"bb_0", [.load "r_1" "slot_0", .addCarry "ovp_0" (.reg "r_1") (.lit 1),
+    [unary, ⟨"bb_0", [.load "r_1" "slot_0", .checked "ovp_0" .add (.reg "r_1") (.lit 1),
         .extract "ovb_0" "ovp_0" .carry], .branch "ovb_0" "ov_trap_0" "ov_ok_0" .cold⟩,
       ⟨"ov_trap_0", [], .trap .overflow 0⟩,
       ⟨"ov_ok_0", [.extract "r_2" "ovp_0" .sum], .ret (.reg "r_2")⟩]⟩

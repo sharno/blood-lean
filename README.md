@@ -297,6 +297,13 @@ the [LLVM language reference](https://llvm.org/docs/LangRef.html).
 It rejects undefined division, invalid shifts, failed assumptions and
 invalid memory accesses. Only a call to the corresponding runtime handler
 can produce a trap. Changing the division guard tests that distinction.
+[`Residual.correct`](Blood/LLVM/Correct.lean) proves that specializing the
+interpreter to a known function preserves every answer, including failure
+to produce a defined value. The resulting program keeps every dynamic
+check while removing resolved SSA names, stack slots and labels. In
+particular, unsigned no-wrap arithmetic requires an in-range result.
+The model conservatively rejects even unused poison.
+
 These statements assume the specified behavior of the handlers and
 the validity of the argument allocations. They cover the internal
 definitions before LLVM optimization. They do not cover the C wrappers,

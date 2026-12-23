@@ -29,17 +29,43 @@ inductive Word where
   | lit (value : Nat)
 deriving DecidableEq
 
+/-- Integer operations with both a wrapping form and a checked intrinsic. -/
+inductive Arith where
+  /-- Addition. -/
+  | add
+  /-- Subtraction. -/
+  | sub
+  /-- Multiplication. -/
+  | mul
+deriving DecidableEq, Repr
+
+/-- An arithmetic no-wrap assertion is a semantic obligation. -/
+inductive Wrap where
+  /-- No flags. -/
+  | modular
+  /-- No unsigned overflow is permitted. -/
+  | nuw
+deriving DecidableEq, Repr
+
 /-- LLVM integer binary operations in this projection. -/
 inductive Bin where
-  /-- Modular addition. -/
-  | add
+  /-- Arithmetic with its actual flags. -/
+  | arith (op : Arith) (flag : Wrap)
   /-- Unsigned quotient. -/
   | udiv
+  /-- Unsigned remainder. -/
+  | urem
   /-- Shift left with no no-wrap flags. -/
   | shl
+  /-- Logical right shift. -/
+  | lshr
+  /-- Bitwise conjunction. -/
+  | bitAnd
+  /-- Bitwise disjunction. -/
+  | bitOr
   /-- Bitwise exclusive disjunction. -/
   | xor
-deriving DecidableEq
+deriving DecidableEq, Repr
 
 /-- Integer comparisons. -/
 inductive Pred where
@@ -51,13 +77,13 @@ inductive Pred where
   | uge
   /-- Unsigned less than or equal. -/
   | ule
-deriving DecidableEq
+deriving DecidableEq, Repr
 
-/-- The two components of the checked addition intrinsic. -/
+/-- The two components of an unsigned overflow intrinsic. -/
 inductive Part where
   /-- Low 64 bits. -/
   | sum
-  /-- Carry bit. -/
+  /-- Overflow bit. -/
   | carry
 deriving DecidableEq
 
@@ -73,8 +99,8 @@ inductive Inst where
   | binary (dst : Reg) (op : Bin) (x y : Word)
   /-- Integer comparison. -/
   | compare (dst : Reg) (op : Pred) (x y : Word)
-  /-- Addition with carry. -/
-  | addCarry (dst : Reg) (x y : Word)
+  /-- Unsigned arithmetic with overflow indication. -/
+  | checked (dst : Reg) (op : Arith) (x y : Word)
   /-- Extract one component of an aggregate. -/
   | extract (dst pair : Reg) (part : Part)
   /-- LLVM assumption. Failure is undefined. -/
@@ -155,10 +181,20 @@ private def operand : Word → String
   | .reg r => localName r
   | .lit n => toString n
 
-private def binName : Bin → String
+private def arithName : Arith → String
   | .add => "add"
+  | .sub => "sub"
+  | .mul => "mul"
+
+private def binName : Bin → String
+  | .arith op .modular => arithName op
+  | .arith op .nuw => arithName op ++ " nuw"
   | .udiv => "udiv"
+  | .urem => "urem"
   | .shl => "shl"
+  | .lshr => "lshr"
+  | .bitAnd => "and"
+  | .bitOr => "or"
   | .xor => "xor"
 
 private def predName : Pred → String
@@ -173,9 +209,9 @@ private def instruction : Inst → String
   | .load dst ptr => s!"{localName dst} = load i64, ptr {localName ptr}, align 8"
   | .binary dst op x y => s!"{localName dst} = {binName op} i64 {operand x}, {operand y}"
   | .compare dst op x y => s!"{localName dst} = icmp {predName op} i64 {operand x}, {operand y}"
-  | .addCarry dst x y =>
-    localName dst ++ " = call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 " ++ operand x ++
-      ", i64 " ++ operand y ++ ")"
+  | .checked dst op x y =>
+    localName dst ++ " = call { i64, i1 } @llvm.u" ++ arithName op ++
+      ".with.overflow.i64(i64 " ++ operand x ++ ", i64 " ++ operand y ++ ")"
   | .extract dst pair part =>
     let idx := match part with | .sum => "0" | .carry => "1"
     localName dst ++ " = extractvalue { i64, i1 } " ++ localName pair ++ ", " ++ idx

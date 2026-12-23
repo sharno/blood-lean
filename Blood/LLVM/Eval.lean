@@ -20,7 +20,7 @@ inductive Answer where
   | shift
   /-- Runtime slice bounds handler. -/
   | bounds
-deriving DecidableEq
+deriving DecidableEq, Repr
 
 /-- LLVM register values in the target projection. -/
 inductive Value where
@@ -28,7 +28,7 @@ inductive Value where
   | word (n : Nat)
   /-- An i1. -/
   | flag (b : Bool)
-  /-- The result of a checked addition. -/
+  /-- Low bits and overflow indication of a checked operation. -/
   | pair (sum : Nat) (carry : Bool)
   /-- A pointer into one distinct local allocation. -/
   | stack (name : Reg)
@@ -79,13 +79,39 @@ def Frame.load (s : Frame) (ptr : Reg) : Option Nat := do
     if h : i < xs.size then return (xs.read ⟨i, h⟩).val else none
   | .word _ | .flag _ | .pair .. => none
 
-/-- Operations are on unsigned i64s with no speculative trapping behavior.
-Without the preceding branches, udiv and shl can be undefined. -/
-def Bin.eval (x y : Nat) : Bin → Option Nat
-  | .add => some ((x + y) % 2^64)
-  | .udiv => if y = 0 then none else some (x / y)
-  | .shl => if y < 64 then some ((x <<< y) % 2^64) else none
-  | .xor => some (x ^^^ y)
+/-- Low word returned by the arithmetic instruction or intrinsic. -/
+def Arith.low (x y : Nat) : Arith → Nat
+  | .add => (x + y) % 2^64
+  | .sub => (x + 2^64 - y) % 2^64
+  | .mul => (x * y) % 2^64
+
+/-- Exact status bit of the unsigned overflow intrinsic. -/
+def Arith.overflow (x y : Nat) : Arith → Bool
+  | .add => decide (2^64 ≤ x + y)
+  | .sub => decide (x < y)
+  | .mul => decide (2^64 ≤ x * y)
+
+/-- Obligations for a defined i64 result. We reject even unused poison. -/
+def Bin.valid (x y : Nat) : Bin → Bool
+  | .arith op .nuw => !op.overflow x y
+  | .udiv | .urem => decide (y ≠ 0)
+  | .shl | .lshr => decide (y < 64)
+  | .arith _ .modular | .bitAnd | .bitOr | .xor => true
+
+/-- Bits used only under the corresponding validity condition. -/
+def Bin.value (x y : Nat) : Bin → Nat
+  | .arith op _ => op.low x y
+  | .udiv => x / y
+  | .urem => x % y
+  | .shl => (x <<< y) % 2^64
+  | .lshr => x >>> y
+  | .bitAnd => x &&& y
+  | .bitOr => x ||| y
+  | .xor => x ^^^ y
+
+/-- A violated precondition cannot produce a Blood trap by itself. -/
+def Bin.eval (x y : Nat) (op : Bin) : Option Nat :=
+  if op.valid x y then some (op.value x y) else none
 
 /-- The four unsigned comparisons. -/
 def Pred.eval (x y : Nat) : Pred → Bool
@@ -104,9 +130,10 @@ def exec (s : Frame) : Inst → Option Frame
   | .load dst ptr => do s.define dst (.word (← s.load ptr))
   | .binary dst op x y => do s.define dst (.word (← op.eval (← s.word x) (← s.word y)))
   | .compare dst op x y => do s.define dst (.flag (op.eval (← s.word x) (← s.word y)))
-  | .addCarry dst x y => do
-    let total := (← s.word x) + (← s.word y)
-    s.define dst (.pair (total % 2^64) (decide (2^64 ≤ total)))
+  | .checked dst op x y => do
+    let a ← s.word x
+    let b ← s.word y
+    s.define dst (.pair (op.low a b) (op.overflow a b))
   | .extract dst pair part => do
     let .pair sum carry ← s.regs.lookup pair | none
     s.define dst (match part with | .sum => .word sum | .carry => .flag carry)
