@@ -184,6 +184,21 @@ declarations, including unsupported tokens and inputs exceeding its
 nesting limit. The parser on its own makes no claim about typing, legal
 patterns, primitive behavior or agreement with Blood's complete parser.
 
+[Numeric elaboration](Blood/Prove/Numeric/Elab.lean) interprets this
+syntax in the fixed namespace of the verifier. It resolves local names,
+parameter and result types, width-specific operations, and earlier
+function definitions. The [frame type](Blood/Prove/Numeric/Types.lean)
+fixes the runtime type of every slot. A source `Option.None` is a normal
+result, distinct from a primitive operation failing to return. Both arms
+of a conditional must type-check. Only the selected arm executes.
+[`covered`](Blood/Prove/Numeric/Dispatch.lean) proves that accepted enum
+dispatch tables, including pairs of enums, have a branch for every key.
+
+[`linked`](Tests/Numeric.lean) checks all 22 declarations together in
+source order, starting with an empty function environment. This proves
+successful elaboration for the listed source slices. It does not by
+itself establish that every primitive succeeds at runtime.
+
 ### Checking the verifier's source
 
 [`exact_file`](Tests/WitnessSource.lean) checks all 5,921 bytes of the
