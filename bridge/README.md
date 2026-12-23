@@ -81,6 +81,9 @@ and concrete place bindings.
 the traversal from blank marks. It separately checks the mappings.
 [Interning](../Tests/Own/Intern.lean) uses the initial CFG paths and
 checks the full mapping again after all the exported keys are available.
+[The source replay](../Tests/Own/Decisions.lean) builds the same tables
+through the checked initialization and insertion routines, then runs
+the checked traversal and both query functions.
 
 ## Native comparison
 
@@ -208,7 +211,7 @@ cmp bridge/upstream/grammar.blood "$work/compiler/syntax/parse/expr/grammar.bloo
 (cd "$work" && blood test compiler/prove/witness_tests.blood --engine native)
 (cd "$work" && blood test compiler/own/place_overlap_tests.blood --engine vm)
 (cd "$work" && blood test compiler/own/place_overlap_tests.blood --engine native)
-lake build Tests.WitnessSource Tests.Kernel.Coverage Tests.Overlap.Bridge Tests.Own.Raw
+lake build Tests.WitnessSource Tests.Kernel.Coverage Tests.Overlap.Bridge Tests.Own.Decisions
 ```
 
 The [source theorem](../Tests/WitnessSource.lean) checks the complete file

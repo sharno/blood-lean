@@ -91,6 +91,10 @@ inductive Expr where
   | number (spelling : String)
   /-- A type argument following a name, as in Option<i64>. -/
   | specialize (name : String) (type : Ty)
+  /-- Explicit type arguments on a call, possibly qualified. -/
+  | typeArgs (head : Expr) (types : List Ty)
+  /-- The exclusive argument marker in a call. -/
+  | byMut (place : Expr)
   /-- A constructor whose type is supplied by its context. -/
   | implicitTag (name : String)
   /-- Test a value against a pattern. -/

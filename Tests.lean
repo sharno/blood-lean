@@ -25,7 +25,7 @@ import Tests.BlockOrder
 import Tests.BlockSource
 import Tests.Overlap
 import Tests.Overlap.Bridge
-import Tests.Own.Raw
+import Tests.Own.Decisions
 import Tests.Numeric
 import Tests.Kernel.Limits
 import Tests.Control

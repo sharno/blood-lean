@@ -104,6 +104,9 @@ inductive Term (L : Language) : L.Scope → L.Kind → Type where
   | either {Γ} (x y : Term L Γ L.truth) : Term L Γ L.truth
   /-- Evaluate one alternative. -/
   | choose {Γ k} (cond : Term L Γ L.truth) (yes no : Term L Γ k) : Term L Γ k
+  /-- A let-bound expression inside a branch or a match arm. -/
+  | bind {Γ a b} (name : String) (note : Annotation) (init : Term L Γ a)
+      (body : Term L ((name, a) :: Γ) b) : Term L Γ b
   /-- Pattern test without any bindings. -/
   | isTag {Γ k} (x : Term L Γ k) (p : L.Pattern k []) : Term L Γ L.truth
   /-- The success arm has access to every binding. -/

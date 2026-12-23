@@ -8,6 +8,7 @@ semantics here, but their receiver and arguments can still call helpers. -/
 def Expr.calls : Expr → List String
   | .var .. | .number .. | .specialize .. | .implicitTag .. | .skip | .next => []
   | .field e _ | .unary _ e | .isTag e _ | .assign _ e | .leave e | .discardOrBreak e => e.calls
+  | .typeArgs e _ | .byMut e => e.calls
   | .vector args => args.calls
   | .index a b | .pair a b | .binary _ a b | .bind _ _ a b | .sequence a b
   | .comprehension _ a b | .whileLoop a b | .store a b | .forEach _ a b =>

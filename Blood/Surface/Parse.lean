@@ -73,10 +73,28 @@ private def fieldList : List (Option (String × Expr)) → Option Fields
   | none :: _ :: _ => none
   | some (key, value) :: rest => (fieldList rest).map (.cons key value)
 
+-- Distinguish explicit type arguments followed by a call from the
+-- comparison operators. The ordinary precedence parser retains the
+-- original tokens when this lookahead does not form a type list.
+private def arguments : Nat → Parser (List Ty)
+  | 0, _ => none
+  | n+1, input => do
+    let (t, rest) ← ty 8 input
+    match rest with
+    | .op .gt :: after@(.punct '(' :: _) => return ([t], after)
+    | .punct ',' :: more =>
+      let (tail, after) ← arguments n more
+      return (t :: tail, after)
+    | _ => none
+
 private def suffix (sub : Rules) (pos : Position) : Nat → Expr → Parser Expr
   | 0, _, _ => none
   | n+1, lhs, .punct '.' :: .word key :: rest =>
     suffix sub pos n (.field lhs key) rest
+  | n+1, lhs, input@(.op .lt :: rest) =>
+    match arguments (n+1) rest with
+    | some (types, tail) => suffix sub pos n (.typeArgs lhs types) tail
+    | none => some (lhs, input)
   | n+1, lhs, .punct '(' :: rest => do
     let (args, tail) ← separated (sub.expr .value 0) ')' (n+1) rest
     suffix sub pos n (.call lhs (args.foldr Args.cons .nil)) tail
@@ -121,6 +139,11 @@ private def collection (sub : Rules) : Parser Expr
     | _ => none
 
 private def primary (sub : Rules) (pos : Position) : Parser Expr
+  | .word "mut" :: rest => do
+    let (place, after) ← sub.expr pos (Op.mul.level + 1) rest
+    match place with
+    | .var .. | .field .. | .index .. => return (.byMut place, after)
+    | _ => none
   | .punct '[' :: rest => collection sub rest
   | .punct '.' :: .word name :: rest => some (.implicitTag name, rest)
   | .word "if" :: rest => conditional sub rest

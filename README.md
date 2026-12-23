@@ -591,9 +591,22 @@ by growing either vector. [Every parent](Blood/Compiler/Own/Raw/Links.lean)
 is an earlier row with exactly one fewer projection. Construction keeps
 the element and dereference flags exact. [`physical`](Tests/Own/Raw.lean)
 connects this representation to the checked traversal and queries
-for every exported table. The compiler's demand policy, the source
-implementation of insertion and the internal implementation of
-vector and hash map operations are outside this result.
+for every exported table.
+
+[Nine declarations](Tests/Own/Source.lean) account for every function
+in the first 118 lines of `compiler/own/types/paths.blood`. The
+[insertion proof](Blood/Compiler/Own/Raw/Source/RunChild.lean) checks
+the parent reads, vector copy, inherited flags, four writes and
+returned id. The [two loops](Blood/Compiler/Own/Raw/Source/Loop.lean)
+pass the updated tree and cursor to each subsequent call.
+[`decisions`](Tests/Own/Decisions.lean) starts with just a list of
+requests, executes the checked initializer and interning calls, then
+numbers and queries the result. It requires the sparse indices plus
+one to fit in 64 bits and the conservative Euler clock to fit in 32.
+`all_exports` repeats the two-phase replay through these same calls.
+The driver supplies the requests and records each returned id.
+The compiler's demand policy and the internal vector and hash map
+implementations remain outside this result.
 
 [Control](Blood/Compiler/Control.lean) translates each raw block to an
 instruction phase and a transfer phase. `Routed.simulate` replays each

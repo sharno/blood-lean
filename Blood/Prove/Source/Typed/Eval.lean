@@ -15,6 +15,8 @@ def Term.erase {Γ : L.Scope} {k : L.Kind} : Term L Γ k → Surface.Expr
   | .both a b => .binary .and a.erase b.erase
   | .either a b => .binary .or a.erase b.erase
   | .choose test yes no => .branch test.erase yes.erase no.erase
+  | @Term.bind _ _ a _ name note init body =>
+    .bind name (note.apply (L.spell a)) init.erase body.erase
   | .isTag x p => .isTag x.erase (L.pattern p)
   | .ifLet x p yes no => .branch (.isTag x.erase (L.pattern p)) yes.erase no.erase
   | .casesOf x arms => .casesOf x.erase arms.erase
@@ -42,6 +44,8 @@ def Term.eval (M : Meaning L) : {Γ : L.Scope} → {k : L.Kind} →
     if M.test left then return left else y.eval M env
   | _, _, .choose test yes no, env => do
     if M.test (← test.eval M env) then yes.eval M env else no.eval M env
+  | _, _, .bind _ _ init body, env => do
+    body.eval M ((← init.eval M env), env)
   | _, _, .isTag x p, env => do return M.boolean (M.select p (← x.eval M env)).isSome
   | _, _, .ifLet x p yes no, env => do
     match M.select p (← x.eval M env) with
