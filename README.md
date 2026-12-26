@@ -274,6 +274,15 @@ and short-circuit tests account for the scopes of pattern variables.
 This is a value semantics for numeric routines. The ownership checker
 for the full language imposes additional restrictions on assignments.
 
+[Boolean expressions with mutable arguments](Blood/Prove/Source/Typed/Control/Query.lean)
+keep the state returned by an evaluated test, even if the test returns
+false. Pattern bindings live through the dependent operand of a
+conjunction. A failed match short-circuits it. `all_range` relates the
+first-failure traversal to the ordinary range interpreter, including
+the final state, empty ranges and failures to execute a call. The
+[control tests](Tests/Infer/Unify/Queries.lean) distinguish a negative
+answer from an unavailable call.
+
 ### Checking the verifier's source
 
 [`exact_file`](Tests/WitnessSource.lean) checks all 5,921 bytes of the

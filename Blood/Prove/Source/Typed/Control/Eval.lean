@@ -26,6 +26,9 @@ def Stmt.run (M : Runtime A) (fuel : Nat) {Γ : L.Scope} :
   | .requires test body, env => do
     if M.test (← test.eval M.toMeaning env) then body.run M fuel env else none
   | .result h x, env | .exitValue h x, env => do return (.returned (inject M h (← x.eval M.toMeaning env)), env)
+  | .resultEffect h op, env => do
+    let (value, post) ← M.act op env
+    return (.returned (inject M h value), post)
   | .early h test x tail, env => do
     if M.test (← test.eval M.toMeaning env) then
       return (.returned (inject M h (← x.eval M.toMeaning env)), env)

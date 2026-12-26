@@ -57,6 +57,8 @@ inductive Stmt (A : Actions L) (r : Option L.Kind) : L.Scope → Type where
   | requires {Γ} (test : Term L Γ L.truth) (body : Stmt A r Γ) : Stmt A r Γ
   /-- Final expression of a value-returning routine. -/
   | result {Γ k} (typed : r = some k) (value : Term L Γ k) : Stmt A r Γ
+  /-- A final expression can update mutable arguments before returning. -/
+  | resultEffect {Γ k} (typed : r = some k) (op : A.Op Γ (some k)) : Stmt A r Γ
   /-- An explicit return, including one in the final conditional of a loop. -/
   | exitValue {Γ k} (typed : r = some k) (value : Term L Γ k) : Stmt A r Γ
   /-- Conditional return in a value-returning routine. -/
@@ -175,6 +177,7 @@ def Stmt.erase {Γ : L.Scope} : Stmt A r Γ → Surface.Expr
   | .skip => .skip
   | .requires test body => .requires test.erase body.erase
   | .result _ x => x.erase
+  | .resultEffect _ op => A.erase op
   | .exitValue _ x => .leave x.erase
   | .early _ test x tail => .early test.erase x.erase tail.erase
   | .earlyLet _ x p value tail => .early (.isTag x.erase (L.pattern p)) value.erase tail.erase

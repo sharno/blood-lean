@@ -7,6 +7,7 @@ import Blood.Compiler.Callback.View
 import Blood.Compiler.Cleanup.Safety
 import Blood.Compiler.Scope.Safety
 import Blood.Prove.Source.Correct
+import Blood.Prove.Source.Typed.Control.Query
 import Blood.Prove.Source.Print
 import Blood.Prove.Interval.Guards
 import Blood.Prove.Signed.Divide
