@@ -707,6 +707,23 @@ break that property. The proof includes indirect occurrences through
 earlier bindings. [Thirteen native calls](Tests/Infer/Bind/Cross.lean)
 exercise both forms of success, both kinds of failure and two rollbacks.
 
+#### Transactional unification
+
+The [public wrapper](Tests/Infer/Unify/Linked.lean) checks the complete
+`InferTable.unify` declaration. The [interpreter](Blood/Prove/Source/Typed/Control/Fallible.lean)
+passes the state at failure to the first matching catch arm. A rethrown
+error leaves that arm immediately. An unsupported execution bypasses all
+handlers. Identical input IDs return without calling the solver.
+
+[`unify_run`](Tests/Infer/Unify/Linked.lean) gives the exact call order
+for any recursive solver. Given a clean initial journal, space for one
+mark and a recursive call that journals its writes, all three errors
+restore the original arena and preserve the exact diagnostic and final
+scratch storage. Success commits once. An enclosing rollback can still
+undo the result even when both marks have the same undo offset.
+[Controls](Tests/Infer/Unify/Controls.lean) exercise a rank and link
+change under nested marks and reject a missing rollback in the source.
+
 ### Place overlap and hole identity
 
 The [shared rule](Blood/Compiler/Overlap/Specification.lean) distinguishes

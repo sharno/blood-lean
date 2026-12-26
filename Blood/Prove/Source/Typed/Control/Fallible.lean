@@ -21,6 +21,7 @@ deriving DecidableEq
 abbrev Execution (M : Runtime A) (err : L.Kind) (Γ : L.Scope) (k : Option L.Kind) :=
   Option (Transfer (M.Value err) (Output M.Value k) × M.Env Γ)
 
+mutual
 /-- A procedure may contain an expression-valued block, so failure
 cannot be represented as the absence of the expression's value. -/
 inductive Fallible (A : Actions L) (err : L.Kind) : L.Scope → Option L.Kind → Type where
@@ -58,10 +59,22 @@ inductive Fallible (A : Actions L) (err : L.Kind) : L.Scope → Option L.Kind �
       Fallible A err Γ k
   /-- Apply the continuation only following normal exit. -/
   | seq {Γ k} (first : Fallible A err Γ none) (tail : Fallible A err Γ k) : Fallible A err Γ k
+  /-- Only a typed failure enters the handlers, using the state at the failure site. -/
+  | handle {Γ k} (body : Fallible A err Γ k) (arms : Handlers A err Γ k) : Fallible A err Γ k
+
+/-- Catch patterns introduce different bindings in each handler. -/
+inductive Handlers (A : Actions L) (err : L.Kind) : L.Scope → Option L.Kind → Type where
+  /-- A missing handler is outside the supported exhaustive fragment. -/
+  | nil {Γ k} : Handlers A err Γ k
+  /-- Try this pattern before the remaining patterns. -/
+  | cons {Γ k Δ} (pat : L.Pattern err Δ) (body : Fallible A err (Δ ++ Γ) k)
+      (tail : Handlers A err Γ k) : Handlers A err Γ k
+end
 
 namespace Fallible
 variable {err : L.Kind} {Γ : L.Scope}
 
+mutual
 /-- Preserve the checked syntax and the exact failure site. -/
 def erase {Γ : L.Scope} {k : Option L.Kind} : Fallible A err Γ k → Surface.Expr
   | .value x => x.erase
@@ -79,6 +92,13 @@ def erase {Γ : L.Scope} {k : Option L.Kind} : Fallible A err Γ k → Surface.E
   | .matchTwo x pat body other alt => .casesOf x.erase
       (.cons (L.pattern pat) body.erase (.cons (L.pattern other) alt.erase .nil))
   | .seq first tail => .sequence first.erase tail.erase
+  | .handle body arms => .handle body.erase (eraseArms arms)
+
+/-- Keep field names, arm order and the entire body of each handler. -/
+def eraseArms {Γ : L.Scope} {k : Option L.Kind} : Handlers A err Γ k → Surface.Arms
+  | .nil => .nil
+  | .cons pat body tail => .cons (L.pattern pat) body.erase (eraseArms tail)
+end
 
 /-- Propagate failure and early return, regardless of the continuation's
 result type. The continuation receives the new environment on success. -/
@@ -94,6 +114,7 @@ def pop {M : Runtime A} {k : Option L.Kind} (Δ : L.Scope) (x : Execution M err 
     Execution M err Γ k :=
   x.map fun (result, post) => (result, dropBindings Δ post)
 
+mutual
 /-- Evaluate the block in lexical order, checking every physical read. -/
 def run (M : Runtime A) (fuel : Nat) :
     {Γ : L.Scope} → {k : Option L.Kind} → Fallible A err Γ k → M.Env Γ → Execution M err Γ k
@@ -139,6 +160,23 @@ def run (M : Runtime A) (fuel : Nat) :
       alt.run M fuel env
   | _, _, .seq first tail, env =>
     proceed (first.run M fuel env) fun _ post => tail.run M fuel post
+  | _, _, .handle body arms, env => do
+    match ← body.run M fuel env with
+    | (.failed e, post) => runArms M fuel arms e post
+    | (.value x, post) => return (.value x, post)
+    | (.leave, post) => return (.leave, post)
+
+/-- A handler's own failure escapes the try block. Sibling handlers
+only see the original error, and only when earlier patterns missed. -/
+def runArms (M : Runtime A) (fuel : Nat) :
+    {Γ : L.Scope} → {k : Option L.Kind} → Handlers A err Γ k → M.Value err → M.Env Γ →
+      Execution M err Γ k
+  | _, _, .nil, _, _ => none
+  | _, _, .cons pat body tail, e, env =>
+    match M.select pat e with
+    | some locals => pop _ (body.run M fuel (prepend locals env))
+    | none => runArms M fuel tail e env
+end
 
 /-- Expose a typed error or successful return and the final environment. -/
 def exec (q : Fallible A err Γ none) (M : Runtime A) (fuel : Nat) (env : M.Env Γ) :

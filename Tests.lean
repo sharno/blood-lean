@@ -38,6 +38,7 @@ import Tests.Infer.Loops
 import Tests.Infer.Union.Controls
 import Tests.Infer.Occurs.Cross
 import Tests.Infer.Bind.Cross
+import Tests.Infer.Unify.Controls
 import Tests.Types.Replay
 import Tests.Types.Walk
 import Tests.Types.Views
