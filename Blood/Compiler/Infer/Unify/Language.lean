@@ -1,4 +1,4 @@
-import Blood.Compiler.Infer.Unify.Model
+import Blood.Compiler.Infer.Unify.Solve
 import Blood.Prove.Source.Typed.Control.Fallible
 
 namespace Blood.Compiler.Infer.Unify.Source
@@ -17,6 +17,10 @@ inductive Kind where
   | var
   /-- A body type. -/
   | ty
+  /-- The node at an interned type ID. -/
+  | node
+  /-- Ordered cache key. -/
+  | pair
   /-- The body type table. -/
   | types
   /-- Names interpreted by row_at. -/
@@ -44,6 +48,8 @@ def spell : Kind → Surface.Ty
   | .size => .named "u64"
   | .var => .named "blood.UVarId"
   | .ty => .named "blood.TyId"
+  | .node => .named "blood.TyNode"
+  | .pair => .named "TyPair"
   | .types => .named "blood.Types"
   | .sigs => .named "blood.Sigs"
   | .rel => .named "Rel"
@@ -59,6 +65,8 @@ abbrev Value : Kind → Type
   | .size => Nat
   | .var => Var
   | .ty => TypeId
+  | .node => Ty
+  | .pair => Pair
   | .types => List Ty
   | .sigs => Signatures
   | .rel => Types.Rel
@@ -80,15 +88,36 @@ def Difference.name : Difference → String
   | .type => "Mismatch"
   | .view => "ViewMismatch"
 
-/-- Equality in the fast path compares IDs, not nodes. -/
+/-- Pure observations made before accessing a type row. -/
+inductive Unary : Kind → Kind → Type where
+  /-- Negate a test. -/
+  | neg : Unary .bool .bool
+  /-- Ordinal to physical offset. -/
+  | index : Unary .ty .size
+  /-- Bound for body node lookups. -/
+  | count : Unary .types .size
+
+/-- Pure operations with two operands. -/
 inductive Binary : Kind → Kind → Kind → Type where
   /-- Interned type equality. -/
   | same : Binary .ty .ty .bool
+  /-- Compare the viewness bits. -/
+  | different : Binary .bool .bool .bool
+  /-- Physical bound check. -/
+  | ge : Binary .size .size .bool
+  /-- Indexing can fail. -/
+  | atNode : Binary .types .size .node
+  /-- Exact membership in the completed set. -/
+  | known : Binary .memo .pair .bool
 
 /-- Diagnose a pair of types or a cycle through a variable. -/
 inductive Make : Scope → Kind → Type where
   /-- Initialize both fields of a fresh InferPairs from their defaults. -/
   | fresh : Make [] .memo
+  /-- The order of left and right is significant. -/
+  | pair : Make [("left", .ty), ("right", .ty)] .pair
+  /-- Call the read-view helper. -/
+  | strip : Make [("types", .types), ("id", .ty), ("rel", .rel)] .ty
   /-- Expected and actual IDs, in that order. -/
   | diff (kind : Difference) : Make [("left", .ty), ("right", .ty)] .error
   /-- The variable and the offending type reside in different tables. -/
@@ -96,6 +125,18 @@ inductive Make : Scope → Kind → Type where
 
 /-- A catch binds exactly the fields of its own tag. -/
 inductive Pattern : Kind → Scope → Type where
+  /-- Test for the exact policy. -/
+  | exactRel : Pattern .rel []
+  /-- Test for a read. -/
+  | readRel : Pattern .rel []
+  /-- Bottom type. -/
+  | never : Pattern .node []
+  /-- Bind a variable ID using its spelling in this arm. -/
+  | variable (key : String) : Pattern .node [(key, .var)]
+  /-- Test a view without introducing an element. -/
+  | viewTag : Pattern .node []
+  /-- Bind a view element. -/
+  | element (key : String) : Pattern .node [(key, .ty)]
   /-- Both comparison diagnostics rename the fields locally. -/
   | diff (kind : Difference) : Pattern .error [("l", .ty), ("r", .ty)]
   /-- The cycle arm uses field shorthand. -/
@@ -104,6 +145,9 @@ inductive Pattern : Kind → Scope → Type where
 /-- A qualified constructor in a pattern or expression. -/
 def diagnostic (tag : String) : Surface.Expr := .field (.var "UnifyErr") tag
 
+/-- Fully qualified type node tag. -/
+def nodeTag (tag : String) : Surface.Expr := .field (.field (.var "blood") "TyNode") tag
+
 /-- Primitive spelling and ordered record fields. -/
 abbrev language : Language where
   Kind := Kind
@@ -111,26 +155,44 @@ abbrev language : Language where
   truth := .bool
   size := .size
   Const := fun _ => Empty
-  Unary := fun _ _ => Empty
+  Unary := Unary
   Binary := Binary
   Call := Make
   name := fun
     | .fresh => "InferPairs"
+    | .pair => "TyPair"
+    | .strip => "infer_strip_view"
     | .diff k => k.name
     | .cycle => "Cycle"
   recordHead := fun
     | .fresh => some (.var "InferPairs")
+    | .pair => some (.var "TyPair")
+    | .strip => none
     | .diff k => some (diagnostic k.name)
     | .cycle => some (diagnostic "Cycle")
   Pattern := Pattern
   pattern := fun
+    | .exactRel => .field (.var "Rel") "Exact"
+    | .readRel => .field (.var "Rel") "Read"
+    | .never => nodeTag "Never"
+    | .variable key => .record (nodeTag "Infer") (.cons "var" (.var key) .nil)
+    | .viewTag => nodeTag "View"
+    | .element key => .record (nodeTag "View") (.cons "elem" (.var key) .nil)
     | .diff k => .record (diagnostic k.name)
         (.cons "left" (.var "l") (.cons "right" (.var "r") .nil))
     | .cycle => .record (diagnostic "Cycle")
         (.cons "var" (.var "var") (.cons "ty" (.var "ty") .nil))
   constant := Empty.elim
-  unary := Empty.elim
-  binary := fun | .same, x, y => .binary .eq x y
+  unary := fun
+    | .neg, x => .unary .not x
+    | .index, x => .call (.field (.field (.var "blood") "Ordinal") "index") (.cons x .nil)
+    | .count, x => .call (.field (.field x "nodes") "len") .nil
+  binary := fun
+    | .same, x, y => .binary .eq x y
+    | .different, x, y => .binary .ne x y
+    | .ge, x, y => .binary .ge x y
+    | .atNode, x, y => .index (.field x "nodes") y
+    | .known, x, y => .call (.field (.field x "solved") "contains") (.cons y .nil)
 
 /-- Expressions are indexed by both their scope and their result type. -/
 abbrev Term := Prove.Source.Typed.Term language
@@ -151,12 +213,20 @@ def seen {Γ : Scope} (ok : (Prove.Source.resolve "seen" Kind.memo Γ).isSome = 
 /-- Rebuild the diagnostic or start a new cache. -/
 def make {Γ : Scope} {k : Kind} : Make Γ k → Environment Value Γ → Option (Value k)
   | .fresh, () => some .fresh
+  | .pair, (l, r, ()) => some ⟨l, r⟩
+  | .strip, (nodes, t, rel, ()) => some (strip nodes t rel)
   | .diff .type, (l, r, ()) => some (.mismatch l r)
   | .diff .view, (l, r, ()) => some (.viewMismatch l r)
   | .cycle, (v, t, ()) => some (.cycle v t)
 
 /-- Wrong tags do not introduce any bindings. -/
 def select {k : Kind} {Γ : Scope} : Pattern k Γ → Value k → Option (Environment Value Γ)
+  | .exactRel, r => if r = .exact then some () else none
+  | .readRel, r => if r = .read then some () else none
+  | .never, t => if t = .never then some () else none
+  | .variable _, t => (variableOf t).map (·, ())
+  | .viewTag, t => if (view t).isSome then some () else none
+  | .element _, t => (view t).map (·, ())
   | .diff .type, .mismatch l r | .diff .view, .viewMismatch l r => some (l, r, ())
   | .cycle, .cycle v t => some (v, t, ())
   | .diff .type, .viewMismatch .. | .diff .view, .mismatch .. | .diff _, .cycle ..
@@ -170,8 +240,16 @@ abbrev meaning : Meaning language where
   boolean := id
   bound := id
   constant := Empty.elim
-  unary := Empty.elim
-  binary := fun | .same, x, y => some (decide (x = y))
+  unary := fun
+    | .neg, b => some (!b)
+    | .index, x => some x.index
+    | .count, nodes => some nodes.length
+  binary := fun
+    | .same, x, y => some (decide (x = y))
+    | .different, x, y => some (decide (x ≠ y))
+    | .ge, x, y => some (decide (x ≥ y))
+    | .atNode, nodes, i => nodes[i]?
+    | .known, m, p => some (decide (p ∈ m.solved))
   invoke := make
   select := select
   collect := Empty.elim

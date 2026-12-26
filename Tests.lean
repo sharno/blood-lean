@@ -41,6 +41,7 @@ import Tests.Infer.Bind.Cross
 import Tests.Infer.Unify.Controls
 import Tests.Infer.Unify.Cross
 import Tests.Infer.Unify.Correct
+import Tests.Infer.Unify.Recurse
 import Tests.Types.Replay
 import Tests.Types.Walk
 import Tests.Types.Views

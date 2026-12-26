@@ -1,4 +1,5 @@
 import Blood.Prove.Source.Typed.Control.Eval
+import Blood.Prove.Source.Typed.Control.Guard
 
 /-! Fallible procedures and value-producing blocks inside them. A Blood
 failure carries a diagnostic *and* the caller-visible state. The outer
@@ -27,6 +28,16 @@ cannot be represented as the absence of the expression's value. -/
 inductive Fallible (A : Actions L) (err : L.Kind) : L.Scope → Option L.Kind → Type where
   /-- Read an ordinary expression. -/
   | value {Γ k} (x : Term L Γ k) : Fallible A err Γ (some k)
+  /-- An explicit unit expression is distinct from an empty block in the source. -/
+  | unitValue {Γ} : Fallible A err Γ none
+  /-- Return a Boolean without calling the mutating right operand when the left is false. -/
+  | andEffect {Γ} (test : Term L Γ L.truth) (op : A.Op Γ (some L.truth)) :
+      Fallible A err Γ (some L.truth)
+  /-- Evaluate just one arm, keeping its effects and any diagnostic. -/
+  | branch {Γ k} (test : Term L Γ L.truth) (yes no : Fallible A err Γ k) : Fallible A err Γ k
+  /-- Pattern bindings are visible in the success arm alone. -/
+  | guarded {Γ Δ k} (test : Guard L Γ Δ) (yes : Fallible A err (Δ ++ Γ) k)
+      (no : Fallible A err Γ k) : Fallible A err Γ k
   /-- Return an error from a block of any result type. -/
   | raise {Γ k} (e : Term L Γ err) : Fallible A err Γ k
   /-- Conditional early exit from a procedure. -/
@@ -78,6 +89,10 @@ mutual
 /-- Preserve the checked syntax and the exact failure site. -/
 def erase {Γ : L.Scope} {k : Option L.Kind} : Fallible A err Γ k → Surface.Expr
   | .value x => x.erase
+  | .unitValue => .unitValue
+  | .andEffect test op => .binary .and test.erase (A.erase op)
+  | .branch test yes no => .branch test.erase yes.erase no.erase
+  | .guarded test yes no => .branch test.erase yes.erase no.erase
   | .raise e => .raise e.erase
   | .leaveIf test tail => .early test.erase .skip tail.erase
   | .whenTrue test body => .branch test.erase body.erase .skip
@@ -119,6 +134,18 @@ mutual
 def run (M : Runtime A) (fuel : Nat) :
     {Γ : L.Scope} → {k : Option L.Kind} → Fallible A err Γ k → M.Env Γ → Execution M err Γ k
   | _, _, .value x, env => do return (.value (← x.eval M.toMeaning env), env)
+  | _, _, .unitValue, env => some (.value (), env)
+  | _, _, .andEffect test op, env => do
+    if M.test (← test.eval M.toMeaning env) then
+      let (answer, post) ← M.act op env
+      return (.value answer, post)
+    else return (.value (M.boolean false), env)
+  | _, _, .branch test yes no, env => do
+    if M.test (← test.eval M.toMeaning env) then yes.run M fuel env else no.run M fuel env
+  | _, _, .guarded test yes no, env => do
+    match ← test.eval M.toMeaning env with
+    | some locals => pop _ (yes.run M fuel (prepend locals env))
+    | none => no.run M fuel env
   | _, _, .raise e, env => do return (.failed (← e.eval M.toMeaning env), env)
   | _, _, .leaveIf test tail, env => do
     if M.test (← test.eval M.toMeaning env) then return (.leave, env) else tail.run M fuel env

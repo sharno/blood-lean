@@ -739,8 +739,19 @@ depth bound, even on malformed inputs. This uses the
 without assuming a valid forest. A depth limit reached during execution
 produces no certificate. [Twenty native calls](Tests/Infer/Unify/Cross.lean)
 agree with the parsed wrapper and modeled recursive body on every
-projected column, including the nine failures. The recursive body and
-the nonempty signature lookup are modeled separately from the wrapper.
+projected column, including the nine failures.
+
+The [private recursion step](Tests/Infer/Unify/Step.lean) checks the
+entire `infer_unify_go` declaration. [Its interpreter](Blood/Compiler/Infer/Unify/Step/Execute.lean)
+preserves the sequence of calls for arbitrary imports, including an
+unsupported call, a typed failure after partial writes, or an early
+return from a cache hit. [`recurse_eq`](Tests/Infer/Unify/Recurse.lean)
+uses this checked body at **every depth** and proves equality with the
+model. Its [imports](Blood/Compiler/Infer/Unify/Step/Model.lean) supply
+the resolver, union and binding operations, view diagnostic, cache
+allowance and concrete decomposition. The pure view-stripping helper
+is currently interpreted by its bounded walk. The set is represented
+by membership, and nonempty signature lookup is a parameter.
 
 [`unify_total`](Tests/Infer/Unify/Correct.lean) proves that the parsed
 wrapper with this recursive model returns an answer at depth
