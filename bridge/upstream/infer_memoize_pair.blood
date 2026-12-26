@@ -1,0 +1,5 @@
+priv fn infer_memoize_pair(mut seen: InferPairs) -> bool {
+    if seen.remaining == 0 { return true }
+    seen.remaining -= 1
+    false
+}

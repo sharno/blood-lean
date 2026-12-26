@@ -749,9 +749,23 @@ return from a cache hit. [`recurse_eq`](Tests/Infer/Unify/Recurse.lean)
 uses this checked body at **every depth** and proves equality with the
 model. Its [imports](Blood/Compiler/Infer/Unify/Step/Model.lean) supply
 the resolver, union and binding operations, view diagnostic, cache
-allowance and concrete decomposition. The pure view-stripping helper
-is currently interpreted by its bounded walk. The set is represented
-by membership, and nonempty signature lookup is a parameter.
+allowance and concrete decomposition. The set is represented by
+membership, and nonempty signature lookup is a parameter.
+
+[Two parsed helpers](Tests/Infer/Unify/Helpers.lean) justify the
+allowance and the view-stripping call in each binding argument.
+`infer_strip_view` takes at most one hop per body row and one last
+guard visit. The proof includes cyclic chains and missing elements.
+`infer_memoize_pair` stops decrementing at zero and leaves all solved
+pairs untouched.
+
+[Three vector routines](Tests/Infer/Unify/Vectors.lean) check the
+parameter conventions and compare ordered type and parameter
+vectors. The binder check establishes the length premise needed
+by the parameter loop. [`signature_order`](Tests/Infer/Unify/Vectors.lean)
+proves that appending the return type to the parameter pairs gives
+exactly the same effects and result as the source's two calls, even
+when a parameter fails before the return type is reached.
 
 [`unify_total`](Tests/Infer/Unify/Correct.lean) proves that the parsed
 wrapper with this recursive model returns an answer at depth

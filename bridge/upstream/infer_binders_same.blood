@@ -1,0 +1,7 @@
+priv fn infer_binders_same(ps: Vec<blood.SigParam>, qs: Vec<blood.SigParam>) -> bool {
+    if ps.len() != qs.len() { false } else {
+        for i in 0..ps.len() {
+            if !(ps[i].binder == qs[i].binder) { break false }
+        } else { true }
+    }
+}

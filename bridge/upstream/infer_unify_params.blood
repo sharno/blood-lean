@@ -1,0 +1,3 @@
+priv fn infer_unify_params(mut inf: InferTable, types: blood.Types, sigs: blood.Sigs, mut seen: InferPairs, ps: Vec<blood.SigParam>, qs: Vec<blood.SigParam>) fails { UnifyErr } {
+    for i in 0..ps.len() { infer_unify_go(mut inf, types, sigs, mut seen, ps[i].ty, qs[i].ty, Rel.Exact)? }
+}

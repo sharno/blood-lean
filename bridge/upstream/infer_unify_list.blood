@@ -1,0 +1,3 @@
+priv fn infer_unify_list(mut inf: InferTable, types: blood.Types, sigs: blood.Sigs, mut seen: InferPairs, xs: Vec<blood.TyId>, ys: Vec<blood.TyId>, rel: Rel) fails { UnifyErr } {
+    for i in 0..xs.len() { infer_unify_go(mut inf, types, sigs, mut seen, xs[i], ys[i], rel)? }
+}

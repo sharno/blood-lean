@@ -21,6 +21,14 @@ inductive Kind where
   | node
   /-- Ordered cache key. -/
   | pair
+  /-- Ordered vector of type IDs. -/
+  | ids
+  /-- Ordered signature parameters. -/
+  | params
+  /-- An individual signature parameter. -/
+  | param
+  /-- One parameter's passing convention. -/
+  | binder
   /-- The body type table. -/
   | types
   /-- Names interpreted by row_at. -/
@@ -50,6 +58,10 @@ def spell : Kind → Surface.Ty
   | .ty => .named "blood.TyId"
   | .node => .named "blood.TyNode"
   | .pair => .named "TyPair"
+  | .ids => .app "Vec" (.named "blood.TyId")
+  | .params => .app "Vec" (.named "blood.SigParam")
+  | .param => .named "blood.SigParam"
+  | .binder => .named "blood.Binder"
   | .types => .named "blood.Types"
   | .sigs => .named "blood.Sigs"
   | .rel => .named "Rel"
@@ -67,6 +79,10 @@ abbrev Value : Kind → Type
   | .ty => TypeId
   | .node => Ty
   | .pair => Pair
+  | .ids => List Nat
+  | .params => List (Binder × Nat)
+  | .param => Binder × Nat
+  | .binder => Binder
   | .types => List Ty
   | .sigs => Signatures
   | .rel => Types.Rel
@@ -88,7 +104,20 @@ def Difference.name : Difference → String
   | .type => "Mismatch"
   | .view => "ViewMismatch"
 
-/-- Pure observations made before accessing a type row. -/
+/-- Constants in the comparison routines. -/
+inductive Literal : Kind → Type where
+  /-- Start of a full-vector traversal. -/
+  | zero : Literal .size
+  /-- An explicitly typed zero in a u64 comparison. -/
+  | zero64 : Literal .size
+  /-- An explicitly typed one in a u64 decrement. -/
+  | one64 : Literal .size
+  /-- A Boolean result. -/
+  | bool (v : Bool) : Literal .bool
+  /-- Parameter types and most children require exact equality. -/
+  | exactRel : Literal .rel
+
+/-- Pure observations of inputs and parameter fields. -/
 inductive Unary : Kind → Kind → Type where
   /-- Negate a test. -/
   | neg : Unary .bool .bool
@@ -96,6 +125,16 @@ inductive Unary : Kind → Kind → Type where
   | index : Unary .ty .size
   /-- Bound for body node lookups. -/
   | count : Unary .types .size
+  /-- Current inline comparison allowance. -/
+  | remaining : Unary .memo .size
+  /-- Number of type IDs. -/
+  | idCount : Unary .ids .size
+  /-- Number of parameters. -/
+  | paramCount : Unary .params .size
+  /-- Parameter type. -/
+  | paramType : Unary .param .ty
+  /-- Parameter convention. -/
+  | mode : Unary .param .binder
 
 /-- Pure operations with two operands. -/
 inductive Binary : Kind → Kind → Kind → Type where
@@ -109,6 +148,18 @@ inductive Binary : Kind → Kind → Kind → Type where
   | atNode : Binary .types .size .node
   /-- Exact membership in the completed set. -/
   | known : Binary .memo .pair .bool
+  /-- A fallible type-vector access. -/
+  | idAt : Binary .ids .size .ty
+  /-- A fallible parameter-vector access. -/
+  | paramAt : Binary .params .size .param
+  /-- Number of items agrees. -/
+  | sizeEq : Binary .size .size .bool
+  /-- Distinct lengths. -/
+  | sizeNe : Binary .size .size .bool
+  /-- Unsigned subtraction, with underflow outside the supported execution. -/
+  | sub : Binary .size .size .size
+  /-- Equal passing conventions. -/
+  | modeEq : Binary .binder .binder .bool
 
 /-- Diagnose a pair of types or a cycle through a variable. -/
 inductive Make : Scope → Kind → Type where
@@ -135,6 +186,8 @@ inductive Pattern : Kind → Scope → Type where
   | variable (key : String) : Pattern .node [(key, .var)]
   /-- Test a view without introducing an element. -/
   | viewTag : Pattern .node []
+  /-- The explicitly written final catch-all arm. -/
+  | anyNode : Pattern .node []
   /-- Bind a view element. -/
   | element (key : String) : Pattern .node [(key, .ty)]
   /-- Both comparison diagnostics rename the fields locally. -/
@@ -154,7 +207,7 @@ abbrev language : Language where
   spell := spell
   truth := .bool
   size := .size
-  Const := fun _ => Empty
+  Const := Literal
   Unary := Unary
   Binary := Binary
   Call := Make
@@ -177,20 +230,32 @@ abbrev language : Language where
     | .never => nodeTag "Never"
     | .variable key => .record (nodeTag "Infer") (.cons "var" (.var key) .nil)
     | .viewTag => nodeTag "View"
+    | .anyNode => .var "_"
     | .element key => .record (nodeTag "View") (.cons "elem" (.var key) .nil)
     | .diff k => .record (diagnostic k.name)
         (.cons "left" (.var "l") (.cons "right" (.var "r") .nil))
     | .cycle => .record (diagnostic "Cycle")
         (.cons "var" (.var "var") (.cons "ty" (.var "ty") .nil))
-  constant := Empty.elim
+  constant := fun
+    | .zero => .number "0"
+    | .zero64 => .number "0u64"
+    | .one64 => .number "1u64"
+    | .bool v => .var (if v then "true" else "false")
+    | .exactRel => .field (.var "Rel") "Exact"
   unary := fun
     | .neg, x => .unary .not x
     | .index, x => .call (.field (.field (.var "blood") "Ordinal") "index") (.cons x .nil)
     | .count, x => .call (.field (.field x "nodes") "len") .nil
+    | .remaining, x => .field x "remaining"
+    | .idCount, x | .paramCount, x => .call (.field x "len") .nil
+    | .paramType, x => .field x "ty"
+    | .mode, x => .field x "binder"
   binary := fun
-    | .same, x, y => .binary .eq x y
-    | .different, x, y => .binary .ne x y
+    | .same, x, y | .sizeEq, x, y | .modeEq, x, y => .binary .eq x y
+    | .different, x, y | .sizeNe, x, y => .binary .ne x y
+    | .idAt, x, y | .paramAt, x, y => .index x y
     | .ge, x, y => .binary .ge x y
+    | .sub, x, y => .binary .sub x y
     | .atNode, x, y => .index (.field x "nodes") y
     | .known, x, y => .call (.field (.field x "solved") "contains") (.cons y .nil)
 
@@ -226,6 +291,7 @@ def select {k : Kind} {Γ : Scope} : Pattern k Γ → Value k → Option (Enviro
   | .never, t => if t = .never then some () else none
   | .variable _, t => (variableOf t).map (·, ())
   | .viewTag, t => if (view t).isSome then some () else none
+  | .anyNode, _ => some ()
   | .element _, t => (view t).map (·, ())
   | .diff .type, .mismatch l r | .diff .view, .viewMismatch l r => some (l, r, ())
   | .cycle, .cycle v t => some (v, t, ())
@@ -239,17 +305,32 @@ abbrev meaning : Meaning language where
   test := id
   boolean := id
   bound := id
-  constant := Empty.elim
+  constant := fun
+    | .zero | .zero64 => 0
+    | .one64 => 1
+    | .bool v => v
+    | .exactRel => .exact
   unary := fun
     | .neg, b => some (!b)
     | .index, x => some x.index
     | .count, nodes => some nodes.length
+    | .remaining, m => some m.remaining
+    | .idCount, xs => some xs.length
+    | .paramCount, ps => some ps.length
+    | .paramType, p => some ⟨p.2⟩
+    | .mode, p => some p.1
   binary := fun
     | .same, x, y => some (decide (x = y))
     | .different, x, y => some (decide (x ≠ y))
     | .ge, x, y => some (decide (x ≥ y))
+    | .sub, x, y => if y ≤ x then some (x-y) else none
     | .atNode, nodes, i => nodes[i]?
     | .known, m, p => some (decide (p ∈ m.solved))
+    | .idAt, xs, i => xs[i]?.map TypeId.mk
+    | .paramAt, ps, i => ps[i]?
+    | .sizeEq, x, y => some (decide (x = y))
+    | .sizeNe, x, y => some (decide (x ≠ y))
+    | .modeEq, x, y => some (decide (x = y))
   invoke := make
   select := select
   collect := Empty.elim

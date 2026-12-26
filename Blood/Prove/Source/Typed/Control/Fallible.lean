@@ -68,19 +68,28 @@ inductive Fallible (A : Actions L) (err : L.Kind) : L.Scope → Option L.Kind �
   | matchTwo {Γ a k Δ} (x : Term L Γ a) (pat : L.Pattern a Δ)
       (body : Fallible A err (Δ ++ Γ) k) (other : L.Pattern a []) (alt : Fallible A err Γ k) :
       Fallible A err Γ k
+  /-- Ordered pattern matching, with the same failure effect in every arm. -/
+  | casesOf {Γ a k} (x : Term L Γ a) (arms : Branches A err a Γ k) : Fallible A err Γ k
+  /-- Capture both endpoints once and introduce the index afresh at every iteration. -/
+  | range {Γ} (name : String) (note : Annotation) (lo hi : Term L Γ L.size)
+      (body : Fallible A err ((name, L.size) :: Γ) none) : Fallible A err Γ none
   /-- Apply the continuation only following normal exit. -/
   | seq {Γ k} (first : Fallible A err Γ none) (tail : Fallible A err Γ k) : Fallible A err Γ k
   /-- Only a typed failure enters the handlers, using the state at the failure site. -/
-  | handle {Γ k} (body : Fallible A err Γ k) (arms : Handlers A err Γ k) : Fallible A err Γ k
+  | handle {Γ k} (body : Fallible A err Γ k) (arms : Branches A err err Γ k) : Fallible A err Γ k
 
-/-- Catch patterns introduce different bindings in each handler. -/
-inductive Handlers (A : Actions L) (err : L.Kind) : L.Scope → Option L.Kind → Type where
-  /-- A missing handler is outside the supported exhaustive fragment. -/
-  | nil {Γ k} : Handlers A err Γ k
+/-- Match and catch arms share their scope discipline. The subject of a
+match can have a different type from the errors raised in its arms. -/
+inductive Branches (A : Actions L) (err : L.Kind) : L.Kind → L.Scope → Option L.Kind → Type where
+  /-- Reaching the end is outside the supported exhaustive fragment. -/
+  | nil {a Γ k} : Branches A err a Γ k
   /-- Try this pattern before the remaining patterns. -/
-  | cons {Γ k Δ} (pat : L.Pattern err Δ) (body : Fallible A err (Δ ++ Γ) k)
-      (tail : Handlers A err Γ k) : Handlers A err Γ k
+  | cons {a Γ k Δ} (pat : L.Pattern a Δ) (body : Fallible A err (Δ ++ Γ) k)
+      (tail : Branches A err a Γ k) : Branches A err a Γ k
 end
+
+/-- A handler pattern matches an error produced by the protected block. -/
+abbrev Handlers (A : Actions L) (err : L.Kind) := Branches A err err
 
 namespace Fallible
 variable {err : L.Kind} {Γ : L.Scope}
@@ -106,11 +115,15 @@ def erase {Γ : L.Scope} {k : Option L.Kind} : Fallible A err Γ k → Surface.E
   | .unpack name _ x alt tail => .unpackBlock name x.erase alt.erase tail.erase
   | .matchTwo x pat body other alt => .casesOf x.erase
       (.cons (L.pattern pat) body.erase (.cons (L.pattern other) alt.erase .nil))
+  | .casesOf x arms => .casesOf x.erase (eraseArms arms)
+  | .range name note lo hi body =>
+    .rangeLoop name (note.apply (L.spell L.size)) lo.erase hi.erase body.erase
   | .seq first tail => .sequence first.erase tail.erase
   | .handle body arms => .handle body.erase (eraseArms arms)
 
-/-- Keep field names, arm order and the entire body of each handler. -/
-def eraseArms {Γ : L.Scope} {k : Option L.Kind} : Handlers A err Γ k → Surface.Arms
+/-- Keep field names, arm order and the entire body of each alternative. -/
+def eraseArms {a : L.Kind} {Γ : L.Scope} {k : Option L.Kind} :
+    Branches A err a Γ k → Surface.Arms
   | .nil => .nil
   | .cons pat body tail => .cons (L.pattern pat) body.erase (eraseArms tail)
 end
@@ -128,6 +141,13 @@ def proceed {M : Runtime A} {i k : Option L.Kind} (x : Execution M err Γ i)
 def pop {M : Runtime A} {k : Option L.Kind} (Δ : L.Scope) (x : Execution M err (Δ ++ Γ) k) :
     Execution M err Γ k :=
   x.map fun (result, post) => (result, dropBindings Δ post)
+
+/-- A question mark in a loop exits on the first failure, with precisely
+the state produced by that iteration. Body evaluation is never retried. -/
+def iterate {M : Runtime A} (step : Nat → M.Env Γ → Execution M err Γ none) :
+    Nat → Nat → M.Env Γ → Execution M err Γ none
+  | _, 0, env => some (.value (), env)
+  | i, n+1, env => proceed (step i env) fun _ post => iterate step (i+1) n post
 
 mutual
 /-- Evaluate the block in lexical order, checking every physical read. -/
@@ -185,6 +205,14 @@ def run (M : Runtime A) (fuel : Nat) :
     | none =>
       let _ ← M.select other subject
       alt.run M fuel env
+  | _, _, .casesOf x arms, env => do
+    runArms M fuel arms (← x.eval M.toMeaning env) env
+  | _, _, .range name _ lo hi body, env => do
+    let start := M.bound (← lo.eval M.toMeaning env)
+    let limit := M.bound (← hi.eval M.toMeaning env)
+    iterate (M := M) (err := err)
+      (fun i post => pop [(name, _)] (body.run M fuel (M.index i, post)))
+      start (limit - start) env
   | _, _, .seq first tail, env =>
     proceed (first.run M fuel env) fun _ post => tail.run M fuel post
   | _, _, .handle body arms, env => do
@@ -193,13 +221,13 @@ def run (M : Runtime A) (fuel : Nat) :
     | (.value x, post) => return (.value x, post)
     | (.leave, post) => return (.leave, post)
 
-/-- A handler's own failure escapes the try block. Sibling handlers
-only see the original error, and only when earlier patterns missed. -/
+/-- The first match exits the dispatch even if its body fails. Later
+arms only see the original subject, and only when earlier patterns missed. -/
 def runArms (M : Runtime A) (fuel : Nat) :
-    {Γ : L.Scope} → {k : Option L.Kind} → Handlers A err Γ k → M.Value err → M.Env Γ →
+    {a : L.Kind} → {Γ : L.Scope} → {k : Option L.Kind} → Branches A err a Γ k → M.Value a → M.Env Γ →
       Execution M err Γ k
-  | _, _, .nil, _, _ => none
-  | _, _, .cons pat body tail, e, env =>
+  | _, _, _, .nil, _, _ => none
+  | _, _, _, .cons pat body tail, e, env =>
     match M.select pat e with
     | some locals => pop _ (body.run M fuel (prepend locals env))
     | none => runArms M fuel tail e env

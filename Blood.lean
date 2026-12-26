@@ -54,6 +54,10 @@ import Blood.Compiler.Infer.Occurs.Source.Execute
 import Blood.Compiler.Infer.Bind.Source.Execute
 import Blood.Compiler.Infer.Unify.Execute
 import Blood.Compiler.Infer.Unify.Step.Model
+import Blood.Compiler.Infer.Unify.Vector.Binders
+import Blood.Compiler.Infer.Unify.Vector.Execute
+import Blood.Compiler.Infer.Unify.Allowance
+import Blood.Compiler.Infer.Unify.Strip.Execute
 import Blood.Compiler.Infer.Samples
 import Blood.Compiler.Types.Exact
 import Blood.Compiler.Types.Matrix

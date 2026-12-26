@@ -1,0 +1,15 @@
+pub fn infer_strip_view(types: blood.Types, id: blood.TyId, rel: Rel) -> blood.TyId {
+    if !(rel is Rel.Read) { return id }
+    let rows = types.nodes.len()
+    let hops = rows
+    let cur = id
+    loop {
+        let i = blood.Ordinal.index(cur)
+        if i >= rows || hops == 0u64 { break cur }
+        hops = hops - 1u64
+        match types.nodes[i] {
+            blood.TyNode.View { elem } => { cur = elem; continue }
+            _ => break cur
+        }
+    }
+}
