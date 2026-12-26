@@ -78,19 +78,23 @@ func TestRenderInference(t *testing.T) {
 	const record = "UNION conflict ⟨⟨[], []⟩, ⟨3⟩, ⟨4⟩, some (.mismatch ⟨4⟩ ⟨5⟩), ⟨[], []⟩⟩"
 	const search = "OCCURS search ⟨[.unit], ⟨[], []⟩, ⟨0⟩, ⟨0⟩, false, ⟨[], []⟩⟩"
 	const bind = "BIND bindCycle ⟨[.unit], ⟨[], []⟩, ⟨0⟩, ⟨0⟩, some (.cycle ⟨1⟩ ⟨2⟩), ⟨[], []⟩⟩"
-	const transcript = "STORES unrelated ⟨[]⟩\n" + record + "\n" + search + "\n" + bind + "\n"
+	const unify = "UNIFY viewHint ⟨[.unit], ⟨[], []⟩, ⟨0⟩, ⟨1⟩, .write, some (.viewMismatch ⟨0⟩ ⟨1⟩), ⟨[], []⟩⟩"
+	const transcript = "STORES unrelated ⟨[]⟩\n" + record + "\n" + search + "\n" + bind + "\n" + unify + "\n"
 	data, err := renderInference(transcript)
 	if err != nil || strings.Contains(string(data), "unrelated") ||
 		!strings.Contains(string(data), "import Blood.Compiler.Infer.Samples") ||
 		!strings.Contains(string(data), "def search : Occurs.Sample") ||
 		!strings.Contains(string(data), "def searches : List Occurs.Sample :=\n  [search]") ||
 		!strings.Contains(string(data), "def bindings : List BindingSample :=\n  [bindCycle]") ||
+		!strings.Contains(string(data), "def equations : List Unify.Sample :=\n  [viewHint]") ||
 		!strings.Contains(string(data), "def conflict : Sample") ||
 		!strings.Contains(string(data), "def unions : List Sample :=\n  [conflict]") {
 		t.Fatalf("unexpected inference result %q (%v)", data, err)
 	}
 	for _, bad := range []string{"ok\n", transcript + "UNION x ⟨[]",
 		strings.Replace(transcript, bind, "", 1),
+		strings.Replace(transcript, unify, "", 1),
+		strings.Replace(transcript, ".viewMismatch", ".unsupported", 1),
 		strings.Replace(transcript, record, "", 1),
 		strings.Replace(transcript, search, "", 1),
 		strings.Replace(transcript, ".unit", ".unsupported", 1),

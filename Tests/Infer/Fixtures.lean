@@ -11,6 +11,14 @@ def bindMismatch : BindingSample :=
     .unbound ⟨2, 2⟩ (.floatLit 4616189618054758400)], [0, 0]⟩, []⟩, [0]⟩, [⟨1⟩, ⟨2⟩], [⟨1, 1⟩,
     ⟨2, 2⟩]⟩, ⟨[], 0, []⟩⟩⟩
 
+/-- Unification for sharedPairs. -/
+def sharedPairs : Unify.Sample :=
+  ⟨[.unit, .infer 0, .bool, .tuple [1, 1], .tuple [3, 3], .tuple [4, 4], .tuple [5, 5],
+    .tuple [6, 6], .tuple [7, 7], .tuple [8, 8], .tuple [2, 2], .tuple [10, 10], .tuple [11, 11],
+    .tuple [12, 12], .tuple [13, 13], .tuple [14, 14], .tuple [15, 15]], ⟨⟨⟨⟨⟨[.unbound ⟨0,
+    0⟩ .general], [0]⟩, []⟩, []⟩, [⟨1⟩], [⟨0, 0⟩]⟩, ⟨[], 0, []⟩⟩, ⟨9⟩, ⟨16⟩, .exact, none,
+    ⟨⟨⟨⟨⟨[.bound ⟨2⟩], [0]⟩, []⟩, []⟩, [⟨1⟩], [⟨0, 0⟩]⟩, ⟨[], 0, []⟩⟩⟩
+
 /-- Variable binding for bindMissing. -/
 def bindMissing : BindingSample :=
   ⟨[.unit, .infer 0, .infer 1, .infer 2, .infer 3, .slice 2, .tuple [3, 3], .buf 4],
@@ -148,6 +156,72 @@ def bindOutside : BindingSample :=
     ⟨⟨⟨⟨⟨[.unbound ⟨0, 0⟩ .general, .bound ⟨6⟩, .unbound ⟨2, 2⟩ .general, .unbound ⟨3,
     3⟩ .general], [0, 0, 0, 0]⟩, []⟩, []⟩, [⟨1⟩, ⟨2⟩, ⟨3⟩, ⟨4⟩], [⟨0, 0⟩, ⟨1, 1⟩, ⟨2, 2⟩, ⟨3,
     3⟩]⟩, ⟨[0, 1, 0, 8, 6, 5, 8, 6], 8, [⟨6⟩, ⟨3⟩, ⟨3⟩]⟩⟩⟩
+
+/-- Unification for idShortcut. -/
+def idShortcut : Unify.Sample :=
+  ⟨[.unit, .infer 0, .bool, .never, .view 2, .view 4], ⟨⟨⟨⟨⟨[.unbound ⟨0, 0⟩ .general], [0]⟩,
+    []⟩, []⟩, [⟨1⟩], [⟨0, 0⟩]⟩, ⟨[], 0, []⟩⟩, ⟨999⟩, ⟨999⟩, .write, none, ⟨⟨⟨⟨⟨[.unbound ⟨0,
+    0⟩ .general], [0]⟩, []⟩, []⟩, [⟨1⟩], [⟨0, 0⟩]⟩, ⟨[], 0, []⟩⟩⟩
+
+/-- Unification for missingLeft. -/
+def missingLeft : Unify.Sample :=
+  ⟨[.unit, .infer 0, .bool, .never, .view 2, .view 4], ⟨⟨⟨⟨⟨[.unbound ⟨0, 0⟩ .general], [0]⟩,
+    []⟩, []⟩, [⟨1⟩], [⟨0, 0⟩]⟩, ⟨[], 0, []⟩⟩, ⟨999⟩, ⟨2⟩, .read, some (.mismatch ⟨999⟩ ⟨2⟩),
+    ⟨⟨⟨⟨⟨[.unbound ⟨0, 0⟩ .general], [0]⟩, []⟩, []⟩, [⟨1⟩], [⟨0, 0⟩]⟩, ⟨[], 0, []⟩⟩⟩
+
+/-- Unification for acceptBottom. -/
+def acceptBottom : Unify.Sample :=
+  ⟨[.unit, .infer 0, .bool, .never, .view 2, .view 4], ⟨⟨⟨⟨⟨[.unbound ⟨0, 0⟩ .general], [0]⟩,
+    []⟩, []⟩, [⟨1⟩], [⟨0, 0⟩]⟩, ⟨[], 0, []⟩⟩, ⟨2⟩, ⟨3⟩, .write, none, ⟨⟨⟨⟨⟨[.unbound ⟨0,
+    0⟩ .general], [0]⟩, []⟩, []⟩, [⟨1⟩], [⟨0, 0⟩]⟩, ⟨[], 0, []⟩⟩⟩
+
+/-- Unification for rejectBottom. -/
+def rejectBottom : Unify.Sample :=
+  ⟨[.unit, .infer 0, .bool, .never, .view 2, .view 4], ⟨⟨⟨⟨⟨[.unbound ⟨0, 0⟩ .general], [0]⟩,
+    []⟩, []⟩, [⟨1⟩], [⟨0, 0⟩]⟩, ⟨[], 0, []⟩⟩, ⟨3⟩, ⟨2⟩, .write, some (.mismatch ⟨3⟩ ⟨2⟩),
+    ⟨⟨⟨⟨⟨[.unbound ⟨0, 0⟩ .general], [0]⟩, []⟩, []⟩, [⟨1⟩], [⟨0, 0⟩]⟩, ⟨[], 0, []⟩⟩⟩
+
+/-- Unification for readBottom. -/
+def readBottom : Unify.Sample :=
+  ⟨[.unit, .infer 0, .bool, .never, .view 2, .view 4], ⟨⟨⟨⟨⟨[.unbound ⟨0, 0⟩ .general], [0]⟩,
+    []⟩, []⟩, [⟨1⟩], [⟨0, 0⟩]⟩, ⟨[], 0, []⟩⟩, ⟨3⟩, ⟨2⟩, .read, none, ⟨⟨⟨⟨⟨[.unbound ⟨0,
+    0⟩ .general], [0]⟩, []⟩, []⟩, [⟨1⟩], [⟨0, 0⟩]⟩, ⟨[], 0, []⟩⟩⟩
+
+/-- Unification for exactBottom. -/
+def exactBottom : Unify.Sample :=
+  ⟨[.unit, .infer 0, .bool, .never, .view 2, .view 4], ⟨⟨⟨⟨⟨[.unbound ⟨0, 0⟩ .general], [0]⟩,
+    []⟩, []⟩, [⟨1⟩], [⟨0, 0⟩]⟩, ⟨[], 0, []⟩⟩, ⟨2⟩, ⟨3⟩, .exact, some (.mismatch ⟨2⟩ ⟨3⟩),
+    ⟨⟨⟨⟨⟨[.unbound ⟨0, 0⟩ .general], [0]⟩, []⟩, []⟩, [⟨1⟩], [⟨0, 0⟩]⟩, ⟨[], 0, []⟩⟩⟩
+
+/-- Unification for peelLeft. -/
+def peelLeft : Unify.Sample :=
+  ⟨[.unit, .infer 0, .bool, .never, .view 2, .view 4], ⟨⟨⟨⟨⟨[.unbound ⟨0, 0⟩ .general], [0]⟩,
+    []⟩, []⟩, [⟨1⟩], [⟨0, 0⟩]⟩, ⟨[], 0, []⟩⟩, ⟨5⟩, ⟨2⟩, .read, none, ⟨⟨⟨⟨⟨[.unbound ⟨0,
+    0⟩ .general], [0]⟩, []⟩, []⟩, [⟨1⟩], [⟨0, 0⟩]⟩, ⟨[], 0, []⟩⟩⟩
+
+/-- Unification for peelRight. -/
+def peelRight : Unify.Sample :=
+  ⟨[.unit, .infer 0, .bool, .never, .view 2, .view 4], ⟨⟨⟨⟨⟨[.unbound ⟨0, 0⟩ .general], [0]⟩,
+    []⟩, []⟩, [⟨1⟩], [⟨0, 0⟩]⟩, ⟨[], 0, []⟩⟩, ⟨2⟩, ⟨5⟩, .read, none, ⟨⟨⟨⟨⟨[.unbound ⟨0,
+    0⟩ .general], [0]⟩, []⟩, []⟩, [⟨1⟩], [⟨0, 0⟩]⟩, ⟨[], 0, []⟩⟩⟩
+
+/-- Unification for viewHint. -/
+def viewHint : Unify.Sample :=
+  ⟨[.unit, .infer 0, .bool, .never, .view 2, .view 4], ⟨⟨⟨⟨⟨[.unbound ⟨0, 0⟩ .general], [0]⟩,
+    []⟩, []⟩, [⟨1⟩], [⟨0, 0⟩]⟩, ⟨[], 0, []⟩⟩, ⟨2⟩, ⟨5⟩, .write, some (.viewMismatch ⟨2⟩ ⟨5⟩),
+    ⟨⟨⟨⟨⟨[.unbound ⟨0, 0⟩ .general], [0]⟩, []⟩, []⟩, [⟨1⟩], [⟨0, 0⟩]⟩, ⟨[], 0, []⟩⟩⟩
+
+/-- Unification for plainMismatch. -/
+def plainMismatch : Unify.Sample :=
+  ⟨[.unit, .infer 0, .bool, .never, .view 2, .view 4], ⟨⟨⟨⟨⟨[.unbound ⟨0, 0⟩ .general], [0]⟩,
+    []⟩, []⟩, [⟨1⟩], [⟨0, 0⟩]⟩, ⟨[], 0, []⟩⟩, ⟨3⟩, ⟨5⟩, .exact, some (.mismatch ⟨3⟩ ⟨5⟩),
+    ⟨⟨⟨⟨⟨[.unbound ⟨0, 0⟩ .general], [0]⟩, []⟩, []⟩, [⟨1⟩], [⟨0, 0⟩]⟩, ⟨[], 0, []⟩⟩⟩
+
+/-- Unification for stripTarget. -/
+def stripTarget : Unify.Sample :=
+  ⟨[.unit, .infer 0, .bool, .never, .view 2, .view 4], ⟨⟨⟨⟨⟨[.unbound ⟨0, 0⟩ .general], [0]⟩,
+    []⟩, []⟩, [⟨1⟩], [⟨0, 0⟩]⟩, ⟨[], 0, []⟩⟩, ⟨1⟩, ⟨5⟩, .read, none, ⟨⟨⟨⟨⟨[.bound ⟨2⟩], [0]⟩,
+    []⟩, []⟩, [⟨1⟩], [⟨0, 0⟩]⟩, ⟨[], 0, []⟩⟩⟩
 
 /-- Occurrence search for nestedHit. -/
 def nestedHit : Occurs.Sample :=
@@ -425,6 +499,87 @@ def cyclicHit : Occurs.Sample :=
     .unbound ⟨1, 1⟩ .general], [0, 0]⟩, []⟩, []⟩, [⟨1⟩, ⟨2⟩], [⟨0, 0⟩, ⟨1, 1⟩]⟩, ⟨[0, 2, 4, 1, 1,
     1, 1, 1, 2, 4], 4, [⟨9⟩, ⟨9⟩, ⟨2⟩, ⟨9⟩]⟩⟩⟩
 
+/-- Unification for lateCycle. -/
+def lateCycle : Unify.Sample :=
+  ⟨[.unit, .infer 0, .infer 1, .int false 64, .bool, .slice 2, .view 4, .tuple [1, 1], .tuple [2,
+    5], .named [0] false [1, 2, 3], .named [0] false [2, 4, 4], .fn [(.move, 1)] 6, .fn [(.move,
+    3)] 4], ⟨⟨⟨⟨⟨[.unbound ⟨1, 1⟩ .general, .unbound ⟨2, 2⟩ .general], [0, 0]⟩, []⟩, [0]⟩, [⟨1⟩,
+    ⟨2⟩], [⟨1, 1⟩, ⟨2, 2⟩]⟩, ⟨[], 0, []⟩⟩, ⟨7⟩, ⟨8⟩, .exact, some (.cycle ⟨0⟩ ⟨5⟩),
+    ⟨⟨⟨⟨⟨[.unbound ⟨1, 1⟩ .general, .unbound ⟨2, 2⟩ .general], [0, 0]⟩, []⟩, [0]⟩, [⟨1⟩, ⟨2⟩],
+    [⟨1, 1⟩, ⟨2, 2⟩]⟩, ⟨[0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0], 1, [⟨5⟩, ⟨2⟩]⟩⟩⟩
+
+/-- Unification for lateMismatch. -/
+def lateMismatch : Unify.Sample :=
+  ⟨[.unit, .infer 0, .infer 1, .int false 64, .bool, .slice 2, .view 4, .tuple [1, 1], .tuple [2,
+    5], .named [0] false [1, 2, 3], .named [0] false [2, 4, 4], .fn [(.move, 1)] 6, .fn [(.move,
+    3)] 4], ⟨⟨⟨⟨⟨[.unbound ⟨1, 1⟩ .general, .unbound ⟨2, 2⟩ .general], [0, 0]⟩, []⟩, [0]⟩, [⟨1⟩,
+    ⟨2⟩], [⟨1, 1⟩, ⟨2, 2⟩]⟩, ⟨[0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0], 1, [⟨5⟩, ⟨2⟩]⟩⟩, ⟨9⟩,
+    ⟨10⟩, .exact, some (.mismatch ⟨3⟩ ⟨4⟩), ⟨⟨⟨⟨⟨[.unbound ⟨1, 1⟩ .general, .unbound ⟨2,
+    2⟩ .general], [0, 0]⟩, []⟩, [0]⟩, [⟨1⟩, ⟨2⟩], [⟨1, 1⟩, ⟨2, 2⟩]⟩, ⟨[0, 1, 0, 0, 0, 1, 0, 0, 0,
+    0, 0, 0, 0], 1, [⟨5⟩, ⟨2⟩]⟩⟩⟩
+
+/-- Unification for lateView. -/
+def lateView : Unify.Sample :=
+  ⟨[.unit, .infer 0, .infer 1, .int false 64, .bool, .slice 2, .view 4, .tuple [1, 1], .tuple [2,
+    5], .named [0] false [1, 2, 3], .named [0] false [2, 4, 4], .fn [(.move, 1)] 6, .fn [(.move,
+    3)] 4], ⟨⟨⟨⟨⟨[.unbound ⟨1, 1⟩ .general, .unbound ⟨2, 2⟩ .general], [0, 0]⟩, []⟩, [0]⟩, [⟨1⟩,
+    ⟨2⟩], [⟨1, 1⟩, ⟨2, 2⟩]⟩, ⟨[0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0], 1, [⟨5⟩, ⟨2⟩]⟩⟩, ⟨11⟩,
+    ⟨12⟩, .write, some (.viewMismatch ⟨6⟩ ⟨4⟩), ⟨⟨⟨⟨⟨[.unbound ⟨1, 1⟩ .general, .unbound ⟨2,
+    2⟩ .general], [0, 0]⟩, []⟩, [0]⟩, [⟨1⟩, ⟨2⟩], [⟨1, 1⟩, ⟨2, 2⟩]⟩, ⟨[0, 1, 0, 0, 0, 1, 0, 0, 0,
+    0, 0, 0, 0], 1, [⟨5⟩, ⟨2⟩]⟩⟩⟩
+
+/-- Unification for commitMerge. -/
+def commitMerge : Unify.Sample :=
+  ⟨[.unit, .infer 0, .infer 1, .int false 64, .bool, .slice 2, .view 4, .tuple [1, 1], .tuple [2,
+    5], .named [0] false [1, 2, 3], .named [0] false [2, 4, 4], .fn [(.move, 1)] 6, .fn [(.move,
+    3)] 4], ⟨⟨⟨⟨⟨[.unbound ⟨1, 1⟩ .general, .unbound ⟨2, 2⟩ .general], [0, 0]⟩, []⟩, [0]⟩, [⟨1⟩,
+    ⟨2⟩], [⟨1, 1⟩, ⟨2, 2⟩]⟩, ⟨[0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0], 1, [⟨5⟩, ⟨2⟩]⟩⟩, ⟨1⟩, ⟨2⟩,
+    .read, none, ⟨⟨⟨⟨⟨[.unbound ⟨1, 1⟩ .general, .link ⟨0⟩], [1, 0]⟩, [⟨1, ⟨.unbound ⟨2,
+    2⟩ .general, 0⟩⟩, ⟨0, ⟨.unbound ⟨1, 1⟩ .general, 0⟩⟩]⟩, [0]⟩, [⟨1⟩, ⟨2⟩], [⟨1, 1⟩, ⟨2, 2⟩]⟩,
+    ⟨[0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0], 1, [⟨5⟩, ⟨2⟩]⟩⟩⟩
+
+/-- Unification for rejectOccurs. -/
+def rejectOccurs : Unify.Sample :=
+  ⟨[.unit, .infer 0, .infer 1, .int false 64, .bool, .slice 2, .view 4, .tuple [1, 1], .tuple [2,
+    5], .named [0] false [1, 2, 3], .named [0] false [2, 4, 4], .fn [(.move, 1)] 6, .fn [(.move,
+    3)] 4], ⟨⟨⟨⟨⟨[.unbound ⟨1, 1⟩ .general, .link ⟨0⟩], [1, 0]⟩, [⟨1, ⟨.unbound ⟨2, 2⟩ .general,
+    0⟩⟩, ⟨0, ⟨.unbound ⟨1, 1⟩ .general, 0⟩⟩]⟩, [0]⟩, [⟨1⟩, ⟨2⟩], [⟨1, 1⟩, ⟨2, 2⟩]⟩, ⟨[0, 1, 0, 0,
+    0, 1, 0, 0, 0, 0, 0, 0, 0], 1, [⟨5⟩, ⟨2⟩]⟩⟩, ⟨2⟩, ⟨5⟩, .write, some (.cycle ⟨0⟩ ⟨5⟩),
+    ⟨⟨⟨⟨⟨[.unbound ⟨1, 1⟩ .general, .link ⟨0⟩], [1, 0]⟩, [⟨1, ⟨.unbound ⟨2, 2⟩ .general, 0⟩⟩, ⟨0,
+    ⟨.unbound ⟨1, 1⟩ .general, 0⟩⟩]⟩, [0]⟩, [⟨1⟩, ⟨2⟩], [⟨1, 1⟩, ⟨2, 2⟩]⟩, ⟨[0, 2, 0, 0, 0, 2, 0,
+    0, 0, 0, 0, 0, 0], 2, [⟨5⟩, ⟨2⟩]⟩⟩⟩
+
+/-- Unification for commitBind. -/
+def commitBind : Unify.Sample :=
+  ⟨[.unit, .infer 0, .infer 1, .int false 64, .bool, .slice 2, .view 4, .tuple [1, 1], .tuple [2,
+    5], .named [0] false [1, 2, 3], .named [0] false [2, 4, 4], .fn [(.move, 1)] 6, .fn [(.move,
+    3)] 4], ⟨⟨⟨⟨⟨[.unbound ⟨1, 1⟩ .general, .link ⟨0⟩], [1, 0]⟩, [⟨1, ⟨.unbound ⟨2, 2⟩ .general,
+    0⟩⟩, ⟨0, ⟨.unbound ⟨1, 1⟩ .general, 0⟩⟩]⟩, [0]⟩, [⟨1⟩, ⟨2⟩], [⟨1, 1⟩, ⟨2, 2⟩]⟩, ⟨[0, 2, 0, 0,
+    0, 2, 0, 0, 0, 0, 0, 0, 0], 2, [⟨5⟩, ⟨2⟩]⟩⟩, ⟨6⟩, ⟨1⟩, .read, none, ⟨⟨⟨⟨⟨[.bound ⟨4⟩,
+    .link ⟨0⟩], [1, 0]⟩, [⟨0, ⟨.unbound ⟨1, 1⟩ .general, 1⟩⟩, ⟨1, ⟨.unbound ⟨2, 2⟩ .general, 0⟩⟩,
+    ⟨0, ⟨.unbound ⟨1, 1⟩ .general, 0⟩⟩]⟩, [0]⟩, [⟨1⟩, ⟨2⟩], [⟨1, 1⟩, ⟨2, 2⟩]⟩, ⟨[0, 2, 0, 0, 0,
+    2, 0, 0, 0, 0, 0, 0, 0], 2, [⟨5⟩, ⟨2⟩]⟩⟩⟩
+
+/-- Unification for sameHead. -/
+def sameHead : Unify.Sample :=
+  ⟨[.unit, .infer 0, .infer 1, .int false 64, .bool, .slice 2, .view 4, .tuple [1, 1], .tuple [2,
+    5], .named [0] false [1, 2, 3], .named [0] false [2, 4, 4], .fn [(.move, 1)] 6, .fn [(.move,
+    3)] 4], ⟨⟨⟨⟨⟨[.bound ⟨4⟩, .link ⟨0⟩], [1, 0]⟩, [⟨0, ⟨.unbound ⟨1, 1⟩ .general, 1⟩⟩, ⟨1,
+    ⟨.unbound ⟨2, 2⟩ .general, 0⟩⟩, ⟨0, ⟨.unbound ⟨1, 1⟩ .general, 0⟩⟩]⟩, [0]⟩, [⟨1⟩, ⟨2⟩], [⟨1,
+    1⟩, ⟨2, 2⟩]⟩, ⟨[0, 2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0], 2, [⟨5⟩, ⟨2⟩]⟩⟩, ⟨1⟩, ⟨2⟩, .write,
+    none, ⟨⟨⟨⟨⟨[.bound ⟨4⟩, .link ⟨0⟩], [1, 0]⟩, [⟨0, ⟨.unbound ⟨1, 1⟩ .general, 1⟩⟩, ⟨1,
+    ⟨.unbound ⟨2, 2⟩ .general, 0⟩⟩, ⟨0, ⟨.unbound ⟨1, 1⟩ .general, 0⟩⟩]⟩, [0]⟩, [⟨1⟩, ⟨2⟩], [⟨1,
+    1⟩, ⟨2, 2⟩]⟩, ⟨[0, 2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0], 2, [⟨5⟩, ⟨2⟩]⟩⟩⟩
+
+/-- Unification for afterRollback. -/
+def afterRollback : Unify.Sample :=
+  ⟨[.unit, .infer 0, .infer 1, .int false 64, .bool, .slice 2, .view 4, .tuple [1, 1], .tuple [2,
+    5], .named [0] false [1, 2, 3], .named [0] false [2, 4, 4], .fn [(.move, 1)] 6, .fn [(.move,
+    3)] 4], ⟨⟨⟨⟨⟨[.unbound ⟨1, 1⟩ .general, .unbound ⟨2, 2⟩ .general], [0, 0]⟩, []⟩, []⟩, [⟨1⟩,
+    ⟨2⟩], [⟨1, 1⟩, ⟨2, 2⟩]⟩, ⟨[0, 2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0], 2, [⟨5⟩, ⟨2⟩]⟩⟩, ⟨2⟩, ⟨3⟩,
+    .exact, none, ⟨⟨⟨⟨⟨[.unbound ⟨1, 1⟩ .general, .bound ⟨3⟩], [0, 0]⟩, []⟩, []⟩, [⟨1⟩, ⟨2⟩],
+    [⟨1, 1⟩, ⟨2, 2⟩]⟩, ⟨[0, 2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0], 2, [⟨5⟩, ⟨2⟩]⟩⟩⟩
+
 /-- Calls to union_vars in execution order. -/
 def unions : List Sample :=
   [tieNarrow, higherRight, bothFloats, conflict, bothInts, sameClass,
@@ -441,5 +596,12 @@ def bindings : List BindingSample :=
   [bindMismatch, bindMissing, bindAlias, sameAlias, aliasCycle, bindPair,
    indirectCycle, bindChain, deepCycle, resolvedCycle, resolvedHead, bindUnit,
    bindOutside]
+
+/-- Calls to unify including the transaction state. -/
+def equations : List Unify.Sample :=
+  [sharedPairs, idShortcut, missingLeft, acceptBottom, rejectBottom, readBottom,
+   exactBottom, peelLeft, peelRight, viewHint, plainMismatch, stripTarget,
+   lateCycle, lateMismatch, lateView, commitMerge, rejectOccurs, commitBind,
+   sameHead, afterRollback]
 
 end Blood.Compiler.Infer.Fixtures

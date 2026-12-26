@@ -92,11 +92,15 @@ ownership and inference probes use [the same type encoder](type_rows.blood).
 The `BIND` rows record both sides of a call to `bind_var`, including the
 resolved IDs in any diagnostic. Lean checks the rank bound using class
 populations and verifies the original argument names before replay.
+The `UNIFY` probes use the upstream `tfx_unify` harness with an empty
+signature environment. They include all three diagnostics after a
+successful earlier sibling, a shared tuple graph, all three comparison
+policies, an outer mark, a missing ID and the identical-ID fast path.
 
 ```sh
 go run bridge/export.go "$BLOOD" --inference | cmp Tests/Infer/Fixtures.lean -
 lake build Tests.Infer.Union.Cross Tests.Infer.Occurs.Cross Tests.Infer.Bind.Cross
-lake build Tests.Infer.Unify.Controls
+lake build Tests.Infer.Unify.Controls Tests.Infer.Unify.Cross
 ```
 
 `REGION` bodies use the compiler test prelude for `std.slice.new`. The

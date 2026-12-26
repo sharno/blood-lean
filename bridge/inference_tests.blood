@@ -187,3 +187,74 @@ test "export a propagated union failure under a binding checkpoint" {
     infer_bind_row(mut f, "bindMismatch", v, t)
     InferTable.rollback(mut f.inf, m)
 }
+
+priv fn infer_unify_row(mut f: TyFx, name: str, x: blood.TyId, y: blood.TyId, rel: Rel) {
+    let nodes = lean_list([lean_type(n) for n in f.types.nodes])
+    let before = infer_search_state(f.inf)
+    let mode = match rel { .Read => ".read", .Write => ".write", .Exact => ".exact" }
+    let result = try { tfx_unify(mut f, x, y, rel)?; "none" } catch {
+        UnifyErr.Mismatch { left, right } => "some (.mismatch ⟨${blood.Ordinal.index(left)}⟩ ⟨${blood.Ordinal.index(right)}⟩)"
+        UnifyErr.ViewMismatch { left, right } => "some (.viewMismatch ⟨${blood.Ordinal.index(left)}⟩ ⟨${blood.Ordinal.index(right)}⟩)"
+        UnifyErr.Cycle { var, ty } => "some (.cycle ⟨${blood.Ordinal.index(var)}⟩ ⟨${blood.Ordinal.index(ty)}⟩)"
+    }
+    let after = infer_search_state(f.inf)
+    provide { std.sys.SystemStdio } {
+        std.sys.Stdio.eprintln("UNIFY $name ⟨$nodes, $before, ⟨${blood.Ordinal.index(x)}⟩, ⟨${blood.Ordinal.index(y)}⟩, $mode, $result, $after⟩")
+    }
+}
+
+test "export unification across siblings with late failures and an outer mark" {
+    let f = TyFx {}
+    let (_, a) = tfx_var(mut f, tfx_at(1))
+    let (_, b) = tfx_var(mut f, tfx_at(2))
+    let word = tfx_u64(mut f)
+    let flag = tfx_ty(mut f, blood.TyNode.Bool)
+    let seq = tfx_ty(mut f, blood.TyNode.Slice { elem: b })
+    let borrowed = tfx_ty(mut f, blood.TyNode.View { elem: flag })
+    let left = tfx_ty(mut f, blood.TyNode.Tuple { items: [a, a] })
+    let right = tfx_ty(mut f, blood.TyNode.Tuple { items: [b, seq] })
+    let nom_l = tfx_ty(mut f, blood.TyNode.Named { slot: blood.SlotPath { slots: [0] }, args: [a, b, word] })
+    let nom_r = tfx_ty(mut f, blood.TyNode.Named { slot: blood.SlotPath { slots: [0] }, args: [b, flag, flag] })
+    let fn_l = tfx_ty(mut f, blood.TyNode.Fn { params: [blood.SigParam { binder: .Move, ty: a }], ret: borrowed })
+    let fn_r = tfx_ty(mut f, blood.TyNode.Fn { params: [blood.SigParam { binder: .Move, ty: word }], ret: flag })
+    let outer = InferTable.mark(mut f.inf)
+    infer_unify_row(mut f, "lateCycle", left, right, .Exact)
+    infer_unify_row(mut f, "lateMismatch", nom_l, nom_r, .Exact)
+    infer_unify_row(mut f, "lateView", fn_l, fn_r, .Write)
+    infer_unify_row(mut f, "commitMerge", a, b, .Read)
+    infer_unify_row(mut f, "rejectOccurs", b, seq, .Write)
+    infer_unify_row(mut f, "commitBind", borrowed, a, .Read)
+    infer_unify_row(mut f, "sameHead", a, b, .Write)
+    InferTable.rollback(mut f.inf, outer)
+    infer_unify_row(mut f, "afterRollback", b, word, .Exact)
+}
+
+test "export directed read, write and exact decisions" {
+    let f = TyFx {}
+    let (_, a) = tfx_var(mut f, tfx_at(0))
+    let flag = tfx_ty(mut f, blood.TyNode.Bool)
+    let bottom = tfx_ty(mut f, blood.TyNode.Never)
+    let one = tfx_ty(mut f, blood.TyNode.View { elem: flag })
+    let two = tfx_ty(mut f, blood.TyNode.View { elem: one })
+    let bad: blood.TyId = blood.Ordinal.of(999)
+    infer_unify_row(mut f, "idShortcut", bad, bad, .Write)
+    infer_unify_row(mut f, "missingLeft", bad, flag, .Read)
+    infer_unify_row(mut f, "acceptBottom", flag, bottom, .Write)
+    infer_unify_row(mut f, "rejectBottom", bottom, flag, .Write)
+    infer_unify_row(mut f, "readBottom", bottom, flag, .Read)
+    infer_unify_row(mut f, "exactBottom", flag, bottom, .Exact)
+    infer_unify_row(mut f, "peelLeft", two, flag, .Read)
+    infer_unify_row(mut f, "peelRight", flag, two, .Read)
+    infer_unify_row(mut f, "viewHint", flag, two, .Write)
+    infer_unify_row(mut f, "plainMismatch", bottom, two, .Exact)
+    infer_unify_row(mut f, "stripTarget", a, two, .Read)
+}
+
+test "export a shared pair revisited after the inline allowance" {
+    let f = TyFx {}
+    let (_, a) = tfx_var(mut f, tfx_at(0))
+    let flag = tfx_ty(mut f, blood.TyNode.Bool)
+    let lhs = tfx_shared_dag(mut f, a, 7)
+    let rhs = tfx_shared_dag(mut f, flag, 7)
+    infer_unify_row(mut f, "sharedPairs", lhs, rhs, .Exact)
+}

@@ -724,6 +724,24 @@ undo the result even when both marks have the same undo offset.
 [Controls](Tests/Infer/Unify/Controls.lean) exercise a rank and link
 change under nested marks and reject a missing rollback in the source.
 
+The [recursive model](Blood/Compiler/Infer/Unify/Solve.lean) compares
+resolved heads, descends through leading read views, checks nominal
+identity and parameter conventions, and passes one cache and one
+inference state through each ordered list of children. The cache skips
+the first 16 eligible pairs. Insertion waits for the last child to
+succeed. A separate [read probe](Blood/Compiler/Infer/Unify/Diagnostic.lean)
+selects between the two mismatch diagnostics.
+
+[`reversible`](Blood/Compiler/Infer/Unify/Journal.lean) discharges the
+journaling premise for every completed execution of the model at any
+depth bound, even on malformed inputs. This uses the
+[two-entry bound](Blood/Compiler/Infer/Bind/Effects.lean) for binding
+without assuming a valid forest. A depth limit reached during execution
+produces no certificate. [Twenty native calls](Tests/Infer/Unify/Cross.lean)
+agree with the parsed wrapper and modeled recursive body on every
+projected column, including the nine failures. The recursive body and
+the nonempty signature lookup are modeled separately from the wrapper.
+
 ### Place overlap and hole identity
 
 The [shared rule](Blood/Compiler/Overlap/Specification.lean) distinguishes

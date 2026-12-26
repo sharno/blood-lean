@@ -71,6 +71,7 @@ func renderInference(transcript string) ([]byte, error) {
 		{"UNION", "unions", "Sample", "Inference union", "Calls to union_vars in execution order"},
 		{"OCCURS", "searches", "Occurs.Sample", "Occurrence search", "Calls to occurs with all scratch fields"},
 		{"BIND", "bindings", "BindingSample", "Variable binding", "Calls to bind_var including failures"},
+		{"UNIFY", "equations", "Unify.Sample", "Unification", "Calls to unify including the transaction state"},
 	}
 	for _, call := range calls {
 		if !strings.Contains("\n"+transcript, "\n"+call.tag+" ") {
