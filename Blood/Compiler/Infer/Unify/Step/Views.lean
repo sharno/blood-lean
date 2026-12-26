@@ -46,13 +46,13 @@ theorem expected_eval :
     expectedView.eval (runtime lib).toMeaning (f.loaded s m a b) =
       some ((peel f.goal.rel a).map (·, ())) := by
   obtain ⟨⟨ns, sigs, x, y, rel⟩, pair⟩ := f
-  cases rel <;> rfl
+  cases rel <;> first | rfl | cases a <;> rfl
 
 theorem supplied_eval :
     suppliedView.eval (runtime lib).toMeaning (f.loaded s m a b) =
       some ((peel f.goal.rel b).map (·, ())) := by
   obtain ⟨⟨ns, sigs, x, y, rel⟩, pair⟩ := f
-  cases rel <;> rfl
+  cases rel <;> first | rfl | cases b <;> rfl
 
 theorem peel_read {rel : Types.Rel} {t : Ty} {id : TypeId} (yes : peel rel t = some id) :
     rel = .read := by

@@ -47,6 +47,7 @@ import Tests.Infer.Unify.Vectors
 import Tests.Infer.Unify.Helpers
 import Tests.Infer.Unify.Signatures
 import Tests.Infer.Unify.Nominal
+import Tests.Infer.Unify.Concrete
 import Tests.Types.Replay
 import Tests.Types.Walk
 import Tests.Types.Views

@@ -59,6 +59,7 @@ import Blood.Compiler.Infer.Unify.Vector.Execute
 import Blood.Compiler.Infer.Unify.Nominal.Bounds
 import Blood.Compiler.Infer.Unify.Nominal.Walk
 import Blood.Compiler.Infer.Unify.Nominal.Compare
+import Blood.Compiler.Infer.Unify.Concrete.Execute
 import Blood.Compiler.Infer.Unify.Allowance
 import Blood.Compiler.Infer.Unify.Strip.Execute
 import Blood.Compiler.Infer.Samples

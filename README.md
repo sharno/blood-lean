@@ -782,6 +782,22 @@ proves that appending the return type to the parameter pairs gives
 exactly the same effects and result as the source's two calls, even
 when a parameter fails before the return type is reached.
 
+The [concrete comparison](Tests/Infer/Unify/Concrete.lean) checks
+the entire `infer_unify_concrete` declaration, including the final
+wildcard. [Dispatch](Blood/Compiler/Infer/Unify/Concrete/Dispatch.lean)
+covers all pairs of the 19 node constructors. The
+[ordered equations](Blood/Compiler/Infer/Unify/Concrete/Equations.lean)
+agree with the model for arbitrary payloads. A mismatch in the head
+prevents all child calls. A failing child returns its own diagnostic,
+cache and inference state. Only views pass the caller's relation on
+to a child.
+
+[`structural_total`](Tests/Infer/Unify/Concrete.lean) uses that parsed
+comparison, the parsed vector routines and the cache allowance at every
+depth. `with_signatures` also supplies the checked signature walk.
+These statements still use model imports for resolution, union, binding
+and the read probe that chooses a view diagnostic.
+
 [`unify_total`](Tests/Infer/Unify/Correct.lean) proves that the parsed
 wrapper with this recursive model returns an answer at depth
 `2 * nodes.length + 1`. It requires a valid acyclic inference state, a

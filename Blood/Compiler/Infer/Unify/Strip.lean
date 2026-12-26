@@ -30,7 +30,7 @@ def body : Stmt actions (some .ty) locals :=
     (.two .sizeEq (read "hops") (.lit .zero64))) (.yieldValue rfl (read "cur"))) <|
   .seq (.assign (ref (k := .size) "hops") (.two .sub (read "hops") (.lit .one64))) <|
   .matchOn (.two .atNode (read "types") (read "i")) <|
-    .cons (.element "elem") (.seq (.assign (ref (k := .ty) "cur") (read "elem")) .next) <|
+    .cons (.element .view "elem") (.seq (.assign (ref (k := .ty) "cur") (read "elem")) .next) <|
     .cons .anyNode (.yieldValue rfl (read "cur")) .nil
 
 /-- Read mode initializes the guard from the physical row count. -/

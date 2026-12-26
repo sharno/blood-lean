@@ -76,11 +76,11 @@ def viewPolicy : Block rows none := .branch differs diagnose structural
 
 /-- The read policy is checked before pattern matching the expected type. -/
 def expectedView : Guard Source.language rows [("elem", .ty)] :=
-  .before (.isTag (read "rel") .readRel) (.matchTag (read "na") (.element "elem"))
+  .before (.isTag (read "rel") .readRel) (.matchTag (read "na") (.element .view "elem"))
 
 /-- The supplied type is tested only if the first match fails. -/
 def suppliedView : Guard Source.language rows [("elem", .ty)] :=
-  .before (.isTag (read "rel") .readRel) (.matchTag (read "nb") (.element "elem"))
+  .before (.isTag (read "rel") .readRel) (.matchTag (read "nb") (.element .view "elem"))
 
 /-- A matched view introduces elem only in its recursive call. -/
 def views : Block rows none :=

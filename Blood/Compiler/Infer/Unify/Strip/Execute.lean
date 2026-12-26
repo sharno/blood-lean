@@ -26,6 +26,10 @@ theorem stop (fuel : Nat) (input : TypeId) (n : Nat) (done : ns.length ≤ t.ind
       simp [body, frame, Stmt.run, thenDo, unbind, inject, Prove.Source.Typed.Term.eval,
         machine, localOnly, meaning, Source.read, Prove.Source.resolve, Ref.get, out]
 
+private theorem view_index (node : Ty) :
+    Types.Program.Element.view.get node = (view node).map TypeId.index := by
+  cases node <;> rfl
+
 theorem step (fuel : Nat) (input : TypeId) (n : Nat) (hit : ns[t.index]? = some row) :
     body.run machine fuel (frame ns input t (n+1)) =
       match view row with
@@ -35,7 +39,7 @@ theorem step (fuel : Nat) (input : TypeId) (n : Nat) (hit : ns[t.index]? = some 
   cases h : view row <;>
     simp [body, frame, Stmt.run, Alternatives.run, thenDo, unbind, inject, dropBindings,
       prepend, Prove.Source.Typed.Term.eval, machine, localOnly, meaning, select, Source.read,
-      ref, Prove.Source.resolve, Ref.get, Ref.set, Nat.not_le.mpr within, within, eq, h]
+      ref, Prove.Source.resolve, Ref.get, Ref.set, Nat.not_le.mpr within, within, eq, view_index, h]
 
 theorem walk (fuel : Nat) (ns : List Ty) (input t : TypeId) (hops budget : Nat)
     (enough : hops < budget) :

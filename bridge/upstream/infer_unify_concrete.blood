@@ -1,0 +1,19 @@
+priv fn infer_unify_concrete(mut inf: InferTable, types: blood.Types, sigs: blood.Sigs, mut seen: InferPairs, ra: blood.TyId, rb: blood.TyId, rel: Rel) fails { UnifyErr } {
+    let na: blood.TyNode = types.nodes[blood.Ordinal.index(ra)]
+    let nb: blood.TyNode = types.nodes[blood.Ordinal.index(rb)]
+    let bad = UnifyErr.Mismatch { left: ra, right: rb }
+    match na {
+        blood.TyNode.Named { slot: p1, args: a1 } => if nb is blood.TyNode.Named { slot: p2, args: a2 } && a1.len() == a2.len() && infer_same_nominal(sigs, p1, p2) { infer_unify_list(mut inf, types, sigs, mut seen, a1, a2, Rel.Exact)? } else { fail bad }
+        blood.TyNode.Variant { slot: p1, variant: v1 } => if !(nb is blood.TyNode.Variant { slot: p2, variant: v2 } && v1 == v2 && infer_same_nominal(sigs, p1, p2)) { fail bad }
+        blood.TyNode.Slice { elem: e1 } => if nb is blood.TyNode.Slice { elem: e2 } { infer_unify_go(mut inf, types, sigs, mut seen, e1, e2, Rel.Exact)? } else { fail bad }
+        blood.TyNode.Buf { elem: e1 } => if nb is blood.TyNode.Buf { elem: e2 } { infer_unify_go(mut inf, types, sigs, mut seen, e1, e2, Rel.Exact)? } else { fail bad }
+        blood.TyNode.View { elem: e1 } => if nb is blood.TyNode.View { elem: e2 } { infer_unify_go(mut inf, types, sigs, mut seen, e1, e2, rel)? } else { fail bad }
+        blood.TyNode.Mut { elem: e1 } => if nb is blood.TyNode.Mut { elem: e2 } { infer_unify_go(mut inf, types, sigs, mut seen, e1, e2, Rel.Exact)? } else { fail bad }
+        blood.TyNode.Array { len: l1, elem: e1 } => if nb is blood.TyNode.Array { len: l2, elem: e2 } && l1 == l2 { infer_unify_go(mut inf, types, sigs, mut seen, e1, e2, Rel.Exact)? } else { fail bad }
+        blood.TyNode.Simd { lane: l1, width: w1 } => if nb is blood.TyNode.Simd { lane: l2, width: w2 } && w1 == w2 { infer_unify_go(mut inf, types, sigs, mut seen, l1, l2, Rel.Exact)? } else { fail bad }
+        blood.TyNode.Tuple { items: x1 } => if nb is blood.TyNode.Tuple { items: x2 } && x1.len() == x2.len() { infer_unify_list(mut inf, types, sigs, mut seen, x1, x2, Rel.Exact)? } else { fail bad }
+        blood.TyNode.Fn { params: ps, ret: r1 } => if nb is blood.TyNode.Fn { params: qs, ret: r2 } && infer_binders_same(ps, qs) { infer_unify_params(mut inf, types, sigs, mut seen, ps, qs)?; infer_unify_go(mut inf, types, sigs, mut seen, r1, r2, Rel.Exact)? } else { fail bad }
+        blood.TyNode.Closure { params: ps, ret: r1, forwards_fails: f1 } => if nb is blood.TyNode.Closure { params: qs, ret: r2, forwards_fails: f2 } && f1 == f2 && infer_binders_same(ps, qs) { infer_unify_params(mut inf, types, sigs, mut seen, ps, qs)?; infer_unify_go(mut inf, types, sigs, mut seen, r1, r2, Rel.Exact)? } else { fail bad }
+        _ => if !(na == nb) { fail bad }
+    }
+}
