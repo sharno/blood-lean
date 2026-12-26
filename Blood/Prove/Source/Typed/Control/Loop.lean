@@ -113,6 +113,18 @@ def forRange (body : Nat → σ → Outcome σ α) : Nat → Nat → σ → Outc
   | _, 0, s => some (.normal, s)
   | i, n + 1, s => resume (body i s) (forRange body (i+1) n)
 
+/-- A range with an else value. The fallback sees the state after the
+last iteration and is evaluated only on normal exhaustion of the range. -/
+def rangeValue (body : Nat → σ → Outcome σ α) (fallback : σ → Option α) :
+    Nat → Nat → σ → Option (Exit α × σ)
+  | _, 0, s => do return (.yielded (← fallback s), s)
+  | i, n+1, s => do
+    match ← body i s with
+    | (.normal, t) | (.skip, t) => rangeValue body fallback (i+1) n t
+    | (.yielded x, t) => return (.yielded x, t)
+    | (.returned x, t) => return (.returned x, t)
+    | (.stop, _) | (.recur _, _) => none
+
 /-- Collection values are captured once. -/
 def forList (body : τ → σ → Outcome σ α) : List τ → σ → Outcome σ α
   | [], s => some (.normal, s)

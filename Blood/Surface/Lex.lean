@@ -77,6 +77,19 @@ private def startsTerm (token : Token) (rest : List Char) : Bool :=
   | .punct _ | .op _ | .number _ | .word _ | .arrow | .arm | .coalesce | .boundary
   | .update _ => false
 
+-- Blood's control_value stops at a newline even when the next token
+-- is an identifier. Preserve this boundary without duplicating a
+-- delimiter boundary that the ordinary scanner already emitted.
+private def controlTail (t : Token) (rest : List Char) (tokens : List Token) : List Token :=
+  if t = .word "break" ∨ t = .word "return" then
+    match tokens with
+    | .boundary :: _ => tokens
+    | _ =>
+      match rest.dropWhile (fun c => c.isWhitespace && c != '\n') with
+      | '\n' :: _ | '/' :: '/' :: _ => .boundary :: tokens
+      | _ => tokens
+  else tokens
+
 private def scan : Nat → Bool → List Char → Option (List Token)
   | _, _, [] => some []
   | 0, _, _ :: _ => none
@@ -85,7 +98,7 @@ private def scan : Nat → Bool → List Char → Option (List Token)
     if c.isWhitespace then scan n (gap || c == '\n') rest
     else
       let (token, more) ← next c rest
-      let tail := token :: (← scan n false more)
+      let tail := token :: controlTail token more (← scan n false more)
       return if gap && startsTerm token more then .boundary :: tail else tail
 
 /-- Lex a fragment, skipping whitespace and line comments. No fuel bound

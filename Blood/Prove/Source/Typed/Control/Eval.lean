@@ -89,6 +89,10 @@ def Stmt.run (M : Runtime A) (fuel : Nat) {Γ : L.Scope} :
     match M.payload wrap (← value.eval M.toMeaning env) with
     | none => return (.stop, env)
     | some x => return (.normal, dst.set x env)
+  | .assignOrYield h dst wrap value fallback, env => do
+    match M.payload wrap (← value.eval M.toMeaning env) with
+    | none => return (.yielded (inject M h (← fallback.eval M.toMeaning env)), env)
+    | some x => return (.normal, dst.set x env)
   | .seq first rest, env =>
     thenDo (first.run M fuel env) (rest.run M fuel)
   | .branch test yes no, env => do
@@ -100,6 +104,12 @@ def Stmt.run (M : Runtime A) (fuel : Nat) {Γ : L.Scope} :
     if M.test yes then body.run M fuel post else return (.normal, post)
   | @Stmt.branchLet _ _ _ _ _ Δ x p yes no, env => do
     match M.select p (← x.eval M.toMeaning env) with
+    | none => no.run M fuel env
+    | some locals =>
+      (yes.run M fuel (prepend locals env)).map fun (flag, post) =>
+        (flag, dropBindings Δ post)
+  | @Stmt.guarded _ _ _ _ Δ test yes no, env => do
+    match ← test.eval M.toMeaning env with
     | none => no.run M fuel env
     | some locals =>
       (yes.run M fuel (prepend locals env)).map fun (flag, post) =>
@@ -126,6 +136,17 @@ def Stmt.run (M : Runtime A) (fuel : Nat) {Γ : L.Scope} :
     let start := M.bound (← lo.eval M.toMeaning env)
     let stop := M.bound (← hi.eval M.toMeaning env)
     forRange (fun i s => unbind (body.run M fuel (M.index i, s))) start (stop - start) env
+  | .bindRange h _ _ _ _ lo hi body fallback tail, env => do
+    let start := M.bound (← lo.eval M.toMeaning env)
+    let stop := M.bound (← hi.eval M.toMeaning env)
+    let otherwise := fun s => (fallback.eval M.toMeaning s).map (inject M h)
+    match ← rangeValue (fun i s => unbind (body.run M fuel (M.index i, s)))
+        otherwise start (stop - start) env with
+    | (.yielded x, post) =>
+      let value : Output M.Value (some _) := h ▸ x
+      unbind (tail.run M fuel (value, post))
+    | (.returned x, post) => return (.returned x, post)
+    | (.normal, _) | (.skip, _) | (.stop, _) | (.recur _, _) => none
   | .find _ _ lo hi test value fallback tail, env => do
     let start := M.bound (← lo.eval M.toMeaning env)
     let stop := M.bound (← hi.eval M.toMeaning env)

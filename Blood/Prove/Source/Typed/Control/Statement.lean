@@ -1,4 +1,5 @@
 import Blood.Prove.Source.Typed.Control.Loop
+import Blood.Prove.Source.Typed.Control.Guard
 
 namespace Blood.Prove.Source.Typed.Control
 
@@ -110,6 +111,9 @@ inductive Stmt (A : Actions L) (r : Option L.Kind) : L.Scope → Type where
   /-- Preserve the current destination if the lookup ends the loop. -/
   | assignOrBreak {Γ name a b} (dst : Ref name b Γ) (wrap : A.Optional a b)
       (value : Term L Γ a) : Stmt A r Γ
+  /-- A missing payload can yield a value from the nearest enclosing loop. -/
+  | assignOrYield {Γ name a b k} (typed : r = some k) (dst : Ref name b Γ) (wrap : A.Optional a b)
+      (value : Term L Γ a) (fallback : Term L Γ k) : Stmt A r Γ
   /-- Fall through only on a normal outcome. -/
   | seq {Γ} (first rest : Stmt A r Γ) : Stmt A r Γ
   /-- Conditional with an explicit else. -/
@@ -121,6 +125,8 @@ inductive Stmt (A : Actions L) (r : Option L.Kind) : L.Scope → Type where
   /-- The alternative has no access to bindings of the successful arm. -/
   | branchLet {Γ k Δ} (x : Term L Γ k) (pattern : L.Pattern k Δ)
       (yes : Stmt A r (Δ ++ Γ)) (no : Stmt A r Γ) : Stmt A r Γ
+  /-- A pattern and additional short-circuit tests may introduce locals. -/
+  | guarded {Γ Δ} (test : Guard L Γ Δ) (yes : Stmt A r (Δ ++ Γ)) (no : Stmt A r Γ) : Stmt A r Γ
   /-- Only a successful pattern introduces bindings in the branch. -/
   | whenLet {Γ k Δ} (x : Term L Γ k) (pattern : L.Pattern k Δ)
       (body : Stmt A r (Δ ++ Γ)) : Stmt A r Γ
@@ -139,6 +145,11 @@ inductive Stmt (A : Actions L) (r : Option L.Kind) : L.Scope → Type where
   /-- A sized loop evaluates the bounds once. -/
   | range {Γ} (name : String) (note : Annotation) (lo hi : Term L Γ L.size)
       (body : Stmt A r ((name, L.size) :: Γ)) : Stmt A r Γ
+  /-- Bind the value of a range whose body may update enclosing locals. -/
+  | bindRange {Γ k} (typed : r = some k) (dest : String) (destNote : Annotation)
+      (index : String) (note : Annotation) (lo hi : Term L Γ L.size)
+      (body : Stmt A r ((index, L.size) :: Γ)) (fallback : Term L Γ k)
+      (tail : Stmt A r ((dest, k) :: Γ)) : Stmt A r Γ
   /-- A value-producing range with a conditional break and an else.
   Its local index goes out of scope before binding the result. -/
   | find {Γ k} (dest index : String) (lo hi : Term L Γ L.size)
@@ -190,12 +201,15 @@ def Stmt.erase {Γ : L.Scope} : Stmt A r Γ → Surface.Expr
   | @Stmt.assign _ _ _ _ name _ _ value => .assign name value.erase
   | @Stmt.assignOrReturn _ _ _ _ name _ _ _ _ _ _ value fallback =>
     .assign name (.orReturn value.erase fallback.erase)
-  | @Stmt.assignOrBreak _ _ _ _ name _ _ _ _ value => .assign name (.orBreak value.erase)
+  | @Stmt.assignOrBreak _ _ _ _ name _ _ _ _ value => .assign name (.orBreak value.erase .skip)
+  | @Stmt.assignOrYield _ _ _ _ name _ _ _ _ _ _ value fallback =>
+    .assign name (.orBreak value.erase fallback.erase)
   | .seq first rest => .sequence first.erase rest.erase
   | .branch test yes no => .branch test.erase yes.erase no.erase
   | .whenTrue test body => .branch test.erase body.erase .skip
   | .whenEffect test body => .branch (A.erase test) body.erase .skip
   | .branchLet x p yes no => .branch (.isTag x.erase (L.pattern p)) yes.erase no.erase
+  | .guarded test yes no => .branch test.erase yes.erase no.erase
   | .whenLet x p body => .branch (.isTag x.erase (L.pattern p)) body.erase .skip
   | .whileLoop test body => .whileLoop test.erase body.erase
   | .whileMatch x pat body => .whileLoop (.isTag x.erase (L.pattern pat)) body.erase
@@ -204,6 +218,10 @@ def Stmt.erase {Γ : L.Scope} : Stmt A r Γ → Surface.Expr
   | .each name _ xs body => .forEach name xs.erase body.erase
   | .range name note lo hi body =>
     .rangeLoop name (note.apply (L.spell L.size)) lo.erase hi.erase body.erase
+  | @Stmt.bindRange _ _ _ _ k _ dest destNote index note lo hi body fallback tail =>
+    .bind dest (destNote.apply (L.spell k)) (.loopElse
+      (.rangeLoop index (note.apply (L.spell L.size)) lo.erase hi.erase body.erase)
+      fallback.erase) tail.erase
   | .find dest index lo hi test value fallback tail =>
     .bind dest none (.loopElse (.rangeLoop index none lo.erase hi.erase
       (.branch test.erase (.breakWith value.erase) .skip)) fallback.erase) tail.erase

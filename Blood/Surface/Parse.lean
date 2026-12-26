@@ -268,13 +268,21 @@ private def afterStatement : Tokens → Tokens
   | .punct ';' :: tail => tail
   | tail => tail
 
+-- A control operand must start on the same line. Keep a value after
+-- `?? break` attached to that failure path, including inside for-else.
+private def controlValue (sub : Rules) : Parser Expr
+  | .boundary :: tail => some (.skip, tail)
+  | rest@(.punct '}' :: _) | rest@(.punct ';' :: _) | rest@(.punct ',' :: _)
+  | rest@(.punct ')' :: _) => some (.skip, rest)
+  | rest => sub.expr .value 0 rest
+
 -- The early return belongs to the right-hand side, so it must be
 -- consumed before continuing with the next statement in this scope.
 private def rightHand (sub : Rules) : Parser Expr := fun input => do
   let (x, rest) ← sub.expr .value 0 input
   match rest with
   | .coalesce :: .word "return" :: alt =>
-    let (value, tail) ← sub.expr .value 0 alt
+    let (value, tail) ← controlValue sub alt
     return (.orReturn x value, tail)
   | _ => return (x, rest)
 
@@ -295,10 +303,9 @@ private def statements (sub : Rules) : Parser Expr
   | .word "loop" :: .punct '{' :: inside => do
     let (body, after) ← sub.block inside
     continueBlock sub (.forever body) after
-  | .word "break" :: .punct '}' :: rest => some (.breakWith .skip, rest)
   | .word "break" :: result => do
-    let (value, rest) ← finalExpr sub result
-    return (.breakWith value, rest)
+    let (value, rest) ← controlValue sub result
+    continueBlock sub (.breakWith value) rest
   | .word "continue" :: .punct '}' :: rest => some (.next, rest)
   | .word "continue" :: .punct '(' :: rest => do
     let (arg, .punct ')' :: .punct '}' :: tail) ← sub.expr .value 0 rest | none
@@ -316,10 +323,9 @@ private def statements (sub : Rules) : Parser Expr
       let (fallback, tail) ← sub.block inside
       continueBlock sub (.loopElse loop fallback) tail
     | _ => continueBlock sub loop more
-  | .word "return" :: .punct '}' :: rest => some (.leave .skip, rest)
   | .word "return" :: result => do
-    let (value, rest) ← finalExpr sub result
-    return (.leave value, rest)
+    let (value, rest) ← controlValue sub result
+    continueBlock sub (.leave value) rest
   | .word "let" :: .word owner :: .punct '.' :: rest => do
     let (pattern, .punct '=' :: rhs) ← sub.expr .value 0 (.word owner :: .punct '.' :: rest)
       | none
@@ -340,7 +346,8 @@ private def statements (sub : Rules) : Parser Expr
     let (type, .punct '=' :: rhs) ← annotation rest | none
     let (value, after) ← rightHand sub rhs
     match name, type, after with
-    | "_", none, .coalesce :: .word "break" :: more =>
+    | "_", none, .coalesce :: .word "break" :: tail =>
+      let (.skip, more) ← controlValue sub tail | none
       continueBlock sub (.discardOrBreak value) more
     | _, _, _ =>
       let (tail, more) ← sub.block (afterStatement after)
@@ -348,7 +355,9 @@ private def statements (sub : Rules) : Parser Expr
   | .word name :: .punct '=' :: rest => do
     let (value, after) ← rightHand sub rest
     match after with
-    | .coalesce :: .word "break" :: tail => continueBlock sub (.assign name (.orBreak value)) tail
+    | .coalesce :: .word "break" :: tail =>
+      let (fallback, more) ← controlValue sub tail
+      continueBlock sub (.assign name (.orBreak value fallback)) more
     | _ => continueBlock sub (.assign name value) after
   | input@(.word "if" :: _) | input@(.word "match" :: _) | input@(.word "try" :: _) => do
     let (value, after) ← sub.expr .value 0 input
@@ -381,14 +390,12 @@ private def arms (sub : Rules) : Parser Arms
       | _ => none
     let (value, more) ← match start body with
       | .punct '{' :: rest => sub.block rest
-      | .word "break" :: rest@(.punct '}' :: _)
-      | .word "break" :: rest@(.punct ',' :: _) => some (.breakWith .skip, rest)
       | .word "break" :: rest => do
-        let (value, tail) ← sub.expr .value 0 rest
+        let (value, tail) ← controlValue sub rest
         pure (Expr.breakWith value, tail)
       | .word "continue" :: rest => some (.next, rest)
       | .word "return" :: rest => do
-        let (value, tail) ← sub.expr .value 0 rest
+        let (value, tail) ← controlValue sub rest
         pure (Expr.leave value, tail)
       | _ => sub.expr .value 0 body
     let rest := match more with

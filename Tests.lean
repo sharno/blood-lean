@@ -20,6 +20,7 @@ import Tests.WitnessSource
 import Tests.Interval
 import Tests.Signed
 import Tests.Surface
+import Tests.Surface.ControlValues
 import Tests.SurfaceGraph
 import Tests.BlockOrder
 import Tests.BlockSource

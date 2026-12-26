@@ -38,6 +38,8 @@ inductive Fallible (A : Actions L) (err : L.Kind) : L.Scope → Option L.Kind �
   /-- Pattern bindings are visible in the success arm alone. -/
   | guarded {Γ Δ k} (test : Guard L Γ Δ) (yes : Fallible A err (Δ ++ Γ) k)
       (no : Fallible A err Γ k) : Fallible A err Γ k
+  /-- Negating a pattern guard discards its bindings even if it matched. -/
+  | unlessGuard {Γ Δ} (test : Guard L Γ Δ) (no : Fallible A err Γ none) : Fallible A err Γ none
   /-- Return an error from a block of any result type. -/
   | raise {Γ k} (e : Term L Γ err) : Fallible A err Γ k
   /-- Conditional early exit from a procedure. -/
@@ -102,6 +104,7 @@ def erase {Γ : L.Scope} {k : Option L.Kind} : Fallible A err Γ k → Surface.E
   | .andEffect test op => .binary .and test.erase (A.erase op)
   | .branch test yes no => .branch test.erase yes.erase no.erase
   | .guarded test yes no => .branch test.erase yes.erase no.erase
+  | .unlessGuard test no => .branch (.unary .not test.erase) no.erase .skip
   | .raise e => .raise e.erase
   | .leaveIf test tail => .early test.erase .skip tail.erase
   | .whenTrue test body => .branch test.erase body.erase .skip
@@ -165,6 +168,10 @@ def run (M : Runtime A) (fuel : Nat) :
   | _, _, .guarded test yes no, env => do
     match ← test.eval M.toMeaning env with
     | some locals => pop _ (yes.run M fuel (prepend locals env))
+    | none => no.run M fuel env
+  | _, _, .unlessGuard test no, env => do
+    match ← test.eval M.toMeaning env with
+    | some _ => return (.value (), env)
     | none => no.run M fuel env
   | _, _, .raise e, env => do return (.failed (← e.eval M.toMeaning env), env)
   | _, _, .leaveIf test tail, env => do

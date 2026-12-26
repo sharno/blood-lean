@@ -161,8 +161,8 @@ inductive Expr where
   | orAssert (value condition : Expr)
   /-- Unwrap a present payload or return a fallback from this routine. -/
   | orReturn (value fallback : Expr)
-  /-- Unwrap a present value or stop the enclosing loop. -/
-  | orBreak (value : Expr)
+  /-- Unwrap a present value or stop the loop. A bare break has fallback skip. -/
+  | orBreak (value fallback : Expr)
   /-- A function precondition and the body to which it applies. -/
   | requires (condition body : Expr)
   /-- Exit the nearest loop with a value. -/
