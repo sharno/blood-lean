@@ -742,6 +742,27 @@ agree with the parsed wrapper and modeled recursive body on every
 projected column, including the nine failures. The recursive body and
 the nonempty signature lookup are modeled separately from the wrapper.
 
+[`unify_total`](Tests/Infer/Unify/Correct.lean) proves that the parsed
+wrapper with this recursive model returns an answer at depth
+`2 * nodes.length + 1`. It requires a valid acyclic inference state, a
+clean journal and space for one mark. [Each descent](Blood/Compiler/Infer/Unify/Depth.lean)
+consumes a previously unvisited row on at least one side. Earlier
+assignments can make a later subtree deeper, so the argument tracks
+ancestors through changes to the forest. The bound limits stack depth.
+It places no limit on sibling count. [Extra depth](Blood/Compiler/Infer/Unify/Stable.lean)
+cannot change a completed result.
+
+[`unify_correct`](Tests/Infer/Unify/Correct.lean) proves that every
+successful result satisfies the [requested equation](Blood/Compiler/Infer/Unify/Agreement.lean)
+in the final arena, including the directional rules for Never and
+read views. The [contract](Blood/Compiler/Infer/Unify/Correct.lean)
+preserves earlier solutions across both success and failure. The
+cache proof requires exact agreement in the current arena for every
+recorded pair. The native samples supply all hypotheses, including a
+[checked topological order](Blood/Compiler/Infer/Unify/Order.lean) for
+the children and substitutions. The proof makes no claim that every
+rejection rules out every possible substitution.
+
 ### Place overlap and hole identity
 
 The [shared rule](Blood/Compiler/Overlap/Specification.lean) distinguishes
