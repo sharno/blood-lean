@@ -795,8 +795,27 @@ to a child.
 [`structural_total`](Tests/Infer/Unify/Concrete.lean) uses that parsed
 comparison, the parsed vector routines and the cache allowance at every
 depth. `with_signatures` also supplies the checked signature walk.
-These statements still use model imports for resolution, union, binding
+These statements use model imports for resolution, union, binding
 and the read probe that chooses a view diagnostic.
+
+[`Primitives.total`](Tests/Infer/Unify/Primitives.lean) links the
+parsed resolver, union and binding programs at every recursive call.
+It only requires the diagnostic probe's answer and preservation of
+the active table. [The link proof](Blood/Compiler/Infer/Unify/Step/Link.lean)
+also handles an exhausted child. A completed sibling provides the
+next sibling's preconditions, including after a merge or assignment.
+The 20 native transactions meet these preconditions.
+
+[The journal bound](Blood/Compiler/Infer/Unify/Capacity.lean) reserves
+two undo entries per free root at entry. A union saves at most two
+rows and consumes one free root. A binding consumes a root and saves
+one row. Resolution and the occurs check leave a marked arena intact.
+Consequently, the current undo length plus twice the remaining free
+root count never increases across a completed call, even a failed
+one. [`Limits`](Blood/Compiler/Infer/Unify/Limits.lean) combines that
+bound with the resolver hop and occurs queue bounds. Each must fit
+in a 64-bit word. The conditions also hold for the next transaction
+on the same body.
 
 [`unify_total`](Tests/Infer/Unify/Correct.lean) proves that the parsed
 wrapper with this recursive model returns an answer at depth

@@ -1,4 +1,5 @@
 import Blood.Compiler.Infer.Unify.Order
+import Blood.Compiler.Infer.Unify.Limits
 import Tests.Infer.Unify.Cross
 
 namespace Blood.Compiler.Infer.Tests
@@ -38,18 +39,29 @@ set_option maxHeartbeats 12000000
 theorem inputs_ordered : Fixtures.equations.all
     (fun x => checksOrder x.nodes x.before.arena (level x.nodes)) = true := by decide +kernel
 
-/-- The semantic guarantee applies to the externally observed response,
-including all fields of the native state. No unchecked graph hypotheses. -/
-theorem native_outcome {x : Unify.Sample} (member : x ∈ Fixtures.equations) :
-    Outcome x.before x.goal x.expected := by
+theorem samples_fit : Fixtures.equations.all (fun x => decide (trailBound x.before.arena < 2^64)) =
+    true := by decide +kernel
+
+/-- Check every input hypothesis once for the native transactions. -/
+theorem sample_conditions {x : Unify.Sample} (member : x ∈ Fixtures.equations) :
+    Sound x.goal.nodes x.before ∧ Limits x.goal.nodes x.before.arena ∧
+    x.before.arena.table.Clean ∧ x.before.arena.table.marks.length + 1 < 2^64 := by
   have verified := List.all_eq_true.mp equations_checked x member
-  obtain ⟨ran, valid⟩ := replay_unification x verified
+  have valid := (replay_unification x verified).2
   have wf := ordered (List.all_eq_true.mp inputs_ordered x member)
   simp only [Unify.Sample.agrees, Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true',
     List.isEmpty_iff, decide_eq_true_eq] at verified
   obtain ⟨⟨⟨_, clean⟩, room⟩, _⟩ := verified
-  exact unify_correct ⟨valid.ready, valid.ranked, valid.stamps, wf⟩
-    (fun empty => by simpa [empty] using clean) room ran
+  exact ⟨⟨valid.ready, valid.ranked, valid.stamps, wf⟩,
+    ⟨valid.room, of_decide_eq_true (List.all_eq_true.mp samples_fit x member)⟩,
+    (fun empty => by simpa [empty] using clean), room⟩
+
+/-- The semantic guarantee applies to the externally observed response,
+including all fields of the native state. No unchecked graph hypotheses. -/
+theorem native_outcome {x : Unify.Sample} (member : x ∈ Fixtures.equations) :
+    Outcome x.before x.goal x.expected := by
+  obtain ⟨ok, _, clean, room⟩ := sample_conditions member
+  exact unify_correct ok clean room (native_unification member)
 
 /-- The assignments observed in this shared, memoized comparison
 satisfy the original exact equation in the final arena. -/

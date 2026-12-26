@@ -54,6 +54,7 @@ import Blood.Compiler.Infer.Occurs.Source.Execute
 import Blood.Compiler.Infer.Bind.Source.Execute
 import Blood.Compiler.Infer.Unify.Execute
 import Blood.Compiler.Infer.Unify.Step.Model
+import Blood.Compiler.Infer.Unify.Step.Link
 import Blood.Compiler.Infer.Unify.Vector.Binders
 import Blood.Compiler.Infer.Unify.Vector.Execute
 import Blood.Compiler.Infer.Unify.Nominal.Bounds

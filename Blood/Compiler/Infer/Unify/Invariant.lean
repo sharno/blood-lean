@@ -1,5 +1,4 @@
-import Blood.Compiler.Infer.Unify.Extension
-import Blood.Compiler.Infer.Unify.Journal
+import Blood.Compiler.Infer.Unify.Capacity
 
 namespace Blood.Compiler.Infer.Unify
 open Occurs (State)
@@ -26,15 +25,18 @@ assignments remain valid until the top-level rollback. -/
 structure Progress (nodes : List Ty) (s p : State) : Prop extends Active nodes p where
   /-- Old concrete assignments and aliases remain usable. -/
   extendsArena : Extends s.arena p.arena
+  /-- Previous entries plus the space reserved for the remaining roots. -/
+  trail : trailBound p.arena ≤ trailBound s.arena
 
 variable {nodes : List Ty} {s p q : State} {a b : Arena} {v w : Var}
   {k h : Constraint} {t : TypeId} {out : Response}
 
 theorem Progress.refl (ok : Active nodes s) : Progress nodes s s :=
-  ⟨ok, .refl _⟩
+  ⟨ok, .refl _, Nat.le_refl _⟩
 
 theorem Progress.trans (sp : Progress nodes s p) (pq : Progress nodes p q) :
-    Progress nodes s q := ⟨pq.toActive, sp.extendsArena.trans pq.extendsArena⟩
+    Progress nodes s q :=
+  ⟨pq.toActive, sp.extendsArena.trans pq.extendsArena, Nat.le_trans pq.trail sp.trail⟩
 
 /-- Opening or closing a mark has no effect on type meaning. -/
 theorem Sound.retable (ok : Sound nodes s) {t : Table} (same : t.rows = s.arena.table.rows) :
@@ -54,19 +56,22 @@ theorem Sound.enter (ok : Sound nodes s) : Active nodes (enter s) :=
   ⟨ok.retable rfl, by simp [Unify.enter, replace, Table.beginTx]⟩
 
 theorem Active.bind (ok : Active nodes s) (free : Free s.arena v v k)
+    (ran : s.bindVar nodes v t = some out)
     (spec : BindSpec nodes s v k t out) : Progress nodes s out.2 := by
   obtain ⟨ready, ranked, acyclic⟩ := spec.binding.invariant ok.ready ok.ranked free
   exact ⟨⟨⟨ready, ranked, spec.stamps, acyclic ok.acyclic⟩,
-    spec.edits.changes.marks ▸ ok.marked⟩, Extends.bind spec.binding free⟩
+    spec.edits.changes.marks ▸ ok.marked⟩, Extends.bind spec.binding free,
+    bind_bound ok.ready ok.ranked ok.marked free ran⟩
 
 theorem Active.union (ok : Active nodes s) (left : Free s.arena v v k)
     (right : Free s.arena w w h) :
     Progress nodes s ⟨(s.arena.unionVars v w).2, s.scratch⟩ := by
   have spec := Arena.union_correct ok.ready ok.ranked left right
   have edits := s.arena.union_edits v w
-  generalize s.arena.unionVars v w = result at spec edits ⊢
+  have bound := union_bound ok.ranked left right
+  generalize s.arena.unionVars v w = result at spec edits bound ⊢
   obtain ⟨answer, arena⟩ := result
-  refine ⟨⟨?_, edits.changes.marks ▸ ok.marked⟩, Extends.union spec left right⟩
+  refine ⟨⟨?_, edits.changes.marks ▸ ok.marked⟩, Extends.union spec left right, bound⟩
   cases answer with
   | ok _ =>
     change Merged nodes s.arena arena v w k h at spec

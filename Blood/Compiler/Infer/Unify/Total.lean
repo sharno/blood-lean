@@ -14,7 +14,7 @@ theorem bind_total (ok : Active g.nodes s)
       (perform go g s m (.bind v (strip g.nodes y g.rel))) := by
   obtain ⟨⟨answer, after⟩, ran, spec⟩ := State.bind_correct ok.ready ok.ranked ok.stamps free
     (strip g.nodes y g.rel)
-  have progress := ok.bind free spec
+  have progress := ok.bind free ran spec
   refine ⟨⟨answer, after, m⟩, by rw [perform, ran]; rfl, progress, ?_⟩
   intro success prior
   change answer = .ok () at success
