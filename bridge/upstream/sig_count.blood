@@ -1,0 +1,3 @@
+pub fn Sigs.sig_count(s: Sigs) -> u64 {
+    if s.row_map.len() == 0 { s.sigs.len() } else { s.row_map.len() }
+}

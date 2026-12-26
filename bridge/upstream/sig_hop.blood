@@ -1,0 +1,7 @@
+pub fn sig_hop(env: Sigs, row: u32, slot: u64) -> Option<u32> {
+    let r = row.to_u64()
+    if env.edge_lens.len() == env.edges.len() && r < env.edge_lens.len() && slot >= env.edge_lens[r].to_u64() {
+        return Option<u32>.None
+    }
+    if r >= env.edges.len() || slot >= env.edges[r].len() { Option<u32>.None } else { env.edges[r][slot] }
+}

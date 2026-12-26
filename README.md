@@ -752,6 +752,21 @@ the resolver, union and binding operations, view diagnostic, cache
 allowance and concrete decomposition. The set is represented by
 membership, and nonempty signature lookup is a parameter.
 
+[Four checked declarations](Tests/Infer/Unify/Signatures.lean) implement
+that parameter from the observed fields of a Blood signature table.
+For each nonempty direct path, `row_iff` characterizes a successful
+`row_at` by its root slot and a [route](Blood/Compiler/Infer/Unify/Nominal/Model.lean)
+of visible dependencies. Every intermediate row and the final target
+must lie below `sig_count`. Padding is hidden only when the vector of
+logical lengths aligns with the physical rows. The proof covers empty
+and forwarded paths, absent entries and arbitrary skip counts.
+
+[`same_iff`](Tests/Infer/Unify/Nominal.lean) links `infer_same_nominal`
+to that checked lookup. Distinct spellings can agree through a common
+signature, while two unresolved names agree only if both their slots
+and forwarding flags agree. This models the table supplied to the
+checker. Construction of the table from modules is a separate question.
+
 [Two parsed helpers](Tests/Infer/Unify/Helpers.lean) justify the
 allowance and the view-stripping call in each binding argument.
 `infer_strip_view` takes at most one hop per body row and one last

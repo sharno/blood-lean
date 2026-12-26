@@ -304,6 +304,11 @@ sed -n '274,310p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream
 sed -n '316,361p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream/infer_union.blood -
 sed -n '364,382p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream/infer_bind.blood -
 sed -n '387,401p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream/infer_strip_view.blood -
+sed -n '791,793p' "$work/compiler/ir/sig.blood" | cmp bridge/upstream/sig_count.blood -
+sed -n '909,915p' "$work/compiler/ir/sig.blood" | cmp bridge/upstream/sig_hop.blood -
+sed -n '920,928p' "$work/compiler/ir/sig.blood" | cmp bridge/upstream/sig_walk.blood -
+sed -n '935,937p' "$work/compiler/ir/sig.blood" | cmp bridge/upstream/row_at.blood -
+sed -n '405,412p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream/infer_same_nominal.blood -
 sed -n '414,420p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream/infer_binders_same.blood -
 sed -n '431,435p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream/infer_memoize_pair.blood -
 sed -n '479,481p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream/infer_unify_list.blood -

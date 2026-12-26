@@ -1,0 +1,9 @@
+pub fn sig_walk(env: Sigs, start: u32, path: SlotPath, skip: u64) -> Option<u32> {
+    if path.forwarded { return Option<u32>.None }
+    let row: u32 = start
+    let found: Option<u32> = for i: u64 in skip..path.slots.len() {
+        if row.to_u64() >= env.sig_count() { break Option<u32>.None }
+        row = sig_hop(env, row, path.slots[i].to_u64()) ?? break Option<u32>.None
+    } else { Option<u32>.Some { value: row } }
+    if found is Option.Some { value } && value.to_u64() >= env.sig_count() { Option<u32>.None } else { found }
+}

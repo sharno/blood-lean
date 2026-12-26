@@ -1,0 +1,8 @@
+pub fn infer_same_nominal(sigs: blood.Sigs, p: blood.SlotPath, q: blood.SlotPath) -> bool {
+    if p.slots.eq(q.slots) { return p.forwarded == q.forwarded }
+    if p.slots.len() == 0 || q.slots.len() == 0 { return false }
+    match (blood.row_at(sigs, p), blood.row_at(sigs, q)) {
+        (Option.Some(a), Option.Some(b)) => a == b
+        _ => false
+    }
+}

@@ -13,6 +13,14 @@ inductive Kind where
   | bool
   /-- A vector offset. -/
   | size
+  /-- A signature row, dimension, or variant ordinal. -/
+  | word
+  /-- Nominal reference relative to the body. -/
+  | path
+  /-- The result of looking up a signature. -/
+  | row
+  /-- Both lookups evaluated before the match. -/
+  | rows
   /-- A unification variable. -/
   | var
   /-- A body type. -/
@@ -54,6 +62,10 @@ abbrev Scope := List (String × Kind)
 def spell : Kind → Surface.Ty
   | .bool => .named "bool"
   | .size => .named "u64"
+  | .word => .named "u32"
+  | .path => .named "blood.SlotPath"
+  | .row => .app "Option" (.named "u32")
+  | .rows => .pair (.app "Option" (.named "u32")) (.app "Option" (.named "u32"))
   | .var => .named "blood.UVarId"
   | .ty => .named "blood.TyId"
   | .node => .named "blood.TyNode"
@@ -75,6 +87,10 @@ def spell : Kind → Surface.Ty
 abbrev Value : Kind → Type
   | .bool => Bool
   | .size => Nat
+  | .word => Nat
+  | .path => Types.Path
+  | .row => Option Nat
+  | .rows => Option Nat × Option Nat
   | .var => Var
   | .ty => TypeId
   | .node => Ty
@@ -135,6 +151,10 @@ inductive Unary : Kind → Kind → Type where
   | paramType : Unary .param .ty
   /-- Parameter convention. -/
   | mode : Unary .param .binder
+  /-- Forwarding distinguishes otherwise equal paths. -/
+  | forwarded : Unary .path .bool
+  /-- Number of slots in a path. -/
+  | depth : Unary .path .size
 
 /-- Pure operations with two operands. -/
 inductive Binary : Kind → Kind → Kind → Type where
@@ -160,6 +180,16 @@ inductive Binary : Kind → Kind → Kind → Type where
   | sub : Binary .size .size .size
   /-- Equal passing conventions. -/
   | modeEq : Binary .binder .binder .bool
+  /-- Equality of two u32 values. -/
+  | wordEq : Binary .word .word .bool
+  /-- Equality of two forwarding or failure flags. -/
+  | boolEq : Binary .bool .bool .bool
+  /-- Compare just the slot vectors. -/
+  | slotsEq : Binary .path .path .bool
+  /-- Consult the signature environment. -/
+  | lookup : Binary .sigs .path .row
+  /-- Preserve both optional results for the subsequent match. -/
+  | rows : Binary .row .row .rows
 
 /-- Diagnose a pair of types or a cycle through a variable. -/
 inductive Make : Scope → Kind → Type where
@@ -194,12 +224,19 @@ inductive Pattern : Kind → Scope → Type where
   | diff (kind : Difference) : Pattern .error [("l", .ty), ("r", .ty)]
   /-- The cycle arm uses field shorthand. -/
   | cycle : Pattern .error [("var", .var), ("ty", .ty)]
+  /-- The two successful signature lookups. -/
+  | present : Pattern .rows [("a", .word), ("b", .word)]
+  /-- Wildcard after testing the pair. -/
+  | anyRows : Pattern .rows []
 
 /-- A qualified constructor in a pattern or expression. -/
 def diagnostic (tag : String) : Surface.Expr := .field (.var "UnifyErr") tag
 
 /-- Fully qualified type node tag. -/
 def nodeTag (tag : String) : Surface.Expr := .field (.field (.var "blood") "TyNode") tag
+
+private def someRow (n : String) : Surface.Expr :=
+  .call (.field (.var "Option") "Some") (.cons (.var n) .nil)
 
 /-- Primitive spelling and ordered record fields. -/
 abbrev language : Language where
@@ -231,6 +268,8 @@ abbrev language : Language where
     | .variable key => .record (nodeTag "Infer") (.cons "var" (.var key) .nil)
     | .viewTag => nodeTag "View"
     | .anyNode => .var "_"
+    | .present => .pair (someRow "a") (someRow "b")
+    | .anyRows => .var "_"
     | .element key => .record (nodeTag "View") (.cons "elem" (.var key) .nil)
     | .diff k => .record (diagnostic k.name)
         (.cons "left" (.var "l") (.cons "right" (.var "r") .nil))
@@ -250,8 +289,14 @@ abbrev language : Language where
     | .idCount, x | .paramCount, x => .call (.field x "len") .nil
     | .paramType, x => .field x "ty"
     | .mode, x => .field x "binder"
+    | .forwarded, x => .field x "forwarded"
+    | .depth, x => .call (.field (.field x "slots") "len") .nil
   binary := fun
     | .same, x, y | .sizeEq, x, y | .modeEq, x, y => .binary .eq x y
+    | .wordEq, x, y | .boolEq, x, y => .binary .eq x y
+    | .slotsEq, x, y => .call (.field (.field x "slots") "eq") (.cons (.field y "slots") .nil)
+    | .lookup, x, y => .call (.field (.var "blood") "row_at") (.cons x (.cons y .nil))
+    | .rows, x, y => .pair x y
     | .different, x, y | .sizeNe, x, y => .binary .ne x y
     | .idAt, x, y | .paramAt, x, y => .index x y
     | .ge, x, y => .binary .ge x y
@@ -292,6 +337,9 @@ def select {k : Kind} {Γ : Scope} : Pattern k Γ → Value k → Option (Enviro
   | .variable _, t => (variableOf t).map (·, ())
   | .viewTag, t => if (view t).isSome then some () else none
   | .anyNode, _ => some ()
+  | .present, (some a, some b) => some (a, b, ())
+  | .present, (none, _) | .present, (some _, none) => none
+  | .anyRows, _ => some ()
   | .element _, t => (view t).map (·, ())
   | .diff .type, .mismatch l r | .diff .view, .viewMismatch l r => some (l, r, ())
   | .cycle, .cycle v t => some (v, t, ())
@@ -319,6 +367,8 @@ abbrev meaning : Meaning language where
     | .paramCount, ps => some ps.length
     | .paramType, p => some ⟨p.2⟩
     | .mode, p => some p.1
+    | .forwarded, p => some p.forwarded
+    | .depth, p => some p.slots.length
   binary := fun
     | .same, x, y => some (decide (x = y))
     | .different, x, y => some (decide (x ≠ y))
@@ -331,6 +381,11 @@ abbrev meaning : Meaning language where
     | .sizeEq, x, y => some (decide (x = y))
     | .sizeNe, x, y => some (decide (x ≠ y))
     | .modeEq, x, y => some (decide (x = y))
+    | .wordEq, x, y => some (decide (x = y))
+    | .boolEq, x, y => some (decide (x = y))
+    | .slotsEq, x, y => some (decide (x.slots = y.slots))
+    | .lookup, sigs, p => some (rowAt sigs p)
+    | .rows, x, y => some (x, y)
   invoke := make
   select := select
   collect := Empty.elim

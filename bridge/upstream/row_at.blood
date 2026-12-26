@@ -1,0 +1,3 @@
+pub fn row_at(env: Sigs, path: SlotPath) -> Option<u32> {
+    if path.forwarded || path.slots.len() == 0 || path.slots[0].to_u64() >= env.slot.len() { Option<u32>.None } else { sig_walk(env, env.slot[path.slots[0].to_u64()], path, 1) }
+}
