@@ -1,0 +1,4 @@
+priv fn infer_same_read(mut inf: InferTable, types: blood.Types, sigs: blood.Sigs, a: blood.TyId, b: blood.TyId) -> bool {
+    let seen = InferPairs {}
+    infer_same_read_at(mut inf, types, sigs, mut seen, a, b, types.nodes.len())
+}

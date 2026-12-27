@@ -1,0 +1,3 @@
+priv fn infer_same_read_all_at(mut inf: InferTable, types: blood.Types, sigs: blood.Sigs, mut seen: InferPairs, xs: Vec<blood.TyId>, ys: Vec<blood.TyId>, budget: u64) -> bool {
+    xs.len() == ys.len() && (for i in 0..xs.len() { if !infer_same_read_at(mut inf, types, sigs, mut seen, xs[i], ys[i], budget) { break false } } else { true })
+}

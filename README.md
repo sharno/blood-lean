@@ -718,6 +718,21 @@ exercise both forms of success, both kinds of failure and two rollbacks.
 
 #### Transactional unification
 
+The combined [`Checked.with_signatures`](Tests/Infer/Unify/Transaction.lean)
+theorem runs the parsed wrapper, both recursive comparisons, the
+signature and vector helpers and the inference-table operations.
+Given a sound acyclic arena, a clean journal and the arithmetic bounds
+below, it returns an answer within `2 * nodes.length + 1` unifier
+levels. Success establishes the equation in the final state. Failure
+restores the arena and leaves the scratch changes visible. Either
+outcome preserves prior solutions. `Checked.native` links all 20
+captured native answers to this same program.
+
+This is a source-level result for the [pinned revision](bridge/README.md).
+It uses the typed interpreter and its representations of tables, vectors,
+sets and machine values. It does not verify the native backend or show
+that every caller establishes the input conditions.
+
 The [public wrapper](Tests/Infer/Unify/Linked.lean) checks the complete
 `InferTable.unify` declaration. The [interpreter](Blood/Prove/Source/Typed/Control/Fallible.lean)
 passes the state at failure to the first matching catch arm. A rethrown
@@ -740,6 +755,17 @@ inference state through each ordered list of children. The cache skips
 the first 16 eligible pairs. Insertion waits for the last child to
 succeed. A separate [read probe](Blood/Compiler/Infer/Unify/Diagnostic.lean)
 selects between the two mismatch diagnostics.
+
+[`Read.same_eq`](Tests/Infer/Unify/Probe.lean) checks the three
+[diagnostic declarations](Tests/Infer/Unify/ProbeSource.lean).
+The probe starts with a private cache. A successful child passes
+the precise new cache to its sibling. A failed child stops the
+walk, so [the model](Blood/Compiler/Infer/Unify/Probe/Correspondence.lean)
+may discard its cache. Neither outcome changes the marked receiver.
+A separate depth argument bounds the probe even on cyclic tables.
+[Controls](Tests/Infer/Unify/ProbeControls.lean) distinguish an empty
+body, missing IDs, a recursive cycle, a nested read view and the raw
+function-signature comparison used by this revision.
 
 [`reversible`](Blood/Compiler/Infer/Unify/Journal.lean) discharges the
 journaling premise for every completed execution of the model at any

@@ -50,6 +50,8 @@ import Tests.Infer.Unify.Signatures
 import Tests.Infer.Unify.Nominal
 import Tests.Infer.Unify.Concrete
 import Tests.Infer.Unify.Primitives
+import Tests.Infer.Unify.Transaction
+import Tests.Infer.Unify.ProbeControls
 import Tests.Types.Replay
 import Tests.Types.Walk
 import Tests.Types.Views

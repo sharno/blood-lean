@@ -1,0 +1,29 @@
+priv fn infer_same_read_at(mut inf: InferTable, types: blood.Types, sigs: blood.Sigs, mut seen: InferPairs, a: blood.TyId, b: blood.TyId, budget: u64) -> bool {
+    if budget == 0u64 { return false }
+    let below = budget - 1u64
+    let ra = infer_strip_view(types, InferTable.resolve(mut inf, types, a), Rel.Read)
+    let rb = infer_strip_view(types, InferTable.resolve(mut inf, types, b), Rel.Read)
+    if ra == rb { return true }
+    if blood.Ordinal.index(ra) >= types.nodes.len() || blood.Ordinal.index(rb) >= types.nodes.len() { return false }
+    let na = types.nodes[blood.Ordinal.index(ra)]
+    let nb = types.nodes[blood.Ordinal.index(rb)]
+    if na is blood.TyNode.Never || nb is blood.TyNode.Never || na is blood.TyNode.Infer || nb is blood.TyNode.Infer { return true }
+    let pair = TyPair { left: ra, right: rb }
+    let memoize = infer_memoize_pair(mut seen)
+    if memoize && seen.solved.contains(pair) { return true }
+    let same = match na {
+        blood.TyNode.Named { slot: p1, args: a1 } => nb is blood.TyNode.Named { slot: p2, args: a2 } && infer_same_nominal(sigs, p1, p2) && infer_same_read_all_at(mut inf, types, sigs, mut seen, a1, a2, below)
+        blood.TyNode.Variant { slot: p1, variant: v1 } => nb is blood.TyNode.Variant { slot: p2, variant: v2 } && v1 == v2 && infer_same_nominal(sigs, p1, p2)
+        blood.TyNode.Slice { elem: e1 } => nb is blood.TyNode.Slice { elem: e2 } && infer_same_read_at(mut inf, types, sigs, mut seen, e1, e2, below)
+        blood.TyNode.Buf { elem: e1 } => nb is blood.TyNode.Buf { elem: e2 } && infer_same_read_at(mut inf, types, sigs, mut seen, e1, e2, below)
+        blood.TyNode.Mut { elem: e1 } => nb is blood.TyNode.Mut { elem: e2 } && infer_same_read_at(mut inf, types, sigs, mut seen, e1, e2, below)
+        blood.TyNode.Array { len: l1, elem: e1 } => nb is blood.TyNode.Array { len: l2, elem: e2 } && l1 == l2 && infer_same_read_at(mut inf, types, sigs, mut seen, e1, e2, below)
+        blood.TyNode.Simd { lane: l1, width: w1 } => nb is blood.TyNode.Simd { lane: l2, width: w2 } && w1 == w2 && infer_same_read_at(mut inf, types, sigs, mut seen, l1, l2, below)
+        blood.TyNode.Tuple { items: x1 } => nb is blood.TyNode.Tuple { items: x2 } && infer_same_read_all_at(mut inf, types, sigs, mut seen, x1, x2, below)
+        _ => na == nb
+    }
+    // A failed comparison aborts the walk. Only completed pairs can prove equality:
+    // a cycle must still hit the depth bound.
+    if memoize && same { let _ = seen.solved.insert(pair) }
+    same
+}
