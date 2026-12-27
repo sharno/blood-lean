@@ -1,0 +1,1 @@
+pub fn InferTable.ty_of(inf: InferTable, var: blood.UVarId) -> blood.TyId { inf.tys[blood.Ordinal.index(var)] }

@@ -54,6 +54,7 @@ import Tests.Infer.Unify.Transaction
 import Tests.Infer.Unify.ProbeControls
 import Tests.Infer.Unify.Replay
 import Tests.Infer.Fresh.Growth
+import Tests.Infer.Fresh.Execute
 import Tests.Types.Replay
 import Tests.Types.Walk
 import Tests.Types.Views

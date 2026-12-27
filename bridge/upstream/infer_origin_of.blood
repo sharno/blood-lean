@@ -1,0 +1,3 @@
+pub fn InferTable.origin_of(inf: InferTable, var: blood.UVarId) -> ExpectOrigin {
+    inf.origins[blood.Ordinal.index(var)]
+}

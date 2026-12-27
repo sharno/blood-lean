@@ -1,0 +1,9 @@
+pub fn ExpectOrigin.site(o: ExpectOrigin) -> blood.Site {
+    match o {
+        ExpectOrigin.Return { site } => site, ExpectOrigin.Binding { site } => site, ExpectOrigin.Place { site } => site
+        ExpectOrigin.Slot { site } => site, ExpectOrigin.Field { site } => site, ExpectOrigin.Param { site, .. } => site
+        ExpectOrigin.CallbackParam { site, .. } => site, ExpectOrigin.CallbackResult { site } => site
+        ExpectOrigin.Branch { site } => site, ExpectOrigin.LoopBreak { site } => site
+        ExpectOrigin.DeclaredImpl { site } => site, ExpectOrigin.Index { site } => site, ExpectOrigin.InferVar { site, .. } => site
+    }
+}

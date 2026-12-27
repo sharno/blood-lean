@@ -916,6 +916,16 @@ variables as children. Their acyclicity proof requires old child IDs
 to be in bounds and the new children to point into the existing body.
 The tests exhibit a two-row cycle when the first requirement is dropped.
 
+The [typed allocator](Blood/Compiler/Infer/Fresh/Source/Execute.lean)
+executes the parsed `InferTable.fresh` with all three mutable parameters.
+Its [source contract](Tests/Infer/Fresh/Execute.lean) separates the
+effect of `sig_type_intern_with` from publishing the variable. On error
+it returns the import's updated types and index and leaves the entire
+inference table unchanged. On an append it proves the allocation result
+above. The [site projection](Blood/Compiler/Infer/Fresh/Source/Site.lean)
+checks every expectation variant. The [parsed lookups](Tests/Infer/Fresh/Lookup.lean)
+retain the original name and provenance across solver edits.
+
 ### Place overlap and hole identity
 
 The [shared rule](Blood/Compiler/Overlap/Specification.lean) distinguishes

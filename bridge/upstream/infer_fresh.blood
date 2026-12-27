@@ -1,0 +1,10 @@
+pub fn InferTable.fresh(mut inf: InferTable, mut types: blood.Types, mut ix: TypeInterner, origin: ExpectOrigin, kind: InferKind) -> (blood.UVarId, blood.TyId) fails { blood.Unsupported } {
+    let var: blood.UVarId = blood.Ordinal.of(inf.slots.len())
+    let at = ExpectOrigin.site(origin)
+    let ty = sig_type_intern_with(mut types, mut ix, blood.TyNode.Infer { var })?
+    inf.origins.push(origin)
+    inf.slots.push(InferState.Unbound { site: at, origin, kind })
+    inf.ranks.push(0u8)
+    inf.tys.push(ty)
+    (var, ty)
+}

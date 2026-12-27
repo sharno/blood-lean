@@ -303,6 +303,10 @@ sed -n '198,269p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream
 sed -n '274,310p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream/infer_occurs.blood -
 sed -n '316,361p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream/infer_union.blood -
 sed -n '364,382p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream/infer_bind.blood -
+sed -n '55,63p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream/infer_origin_site.blood -
+sed -n '186,195p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream/infer_fresh.blood -
+sed -n '198,198p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream/infer_ty_of.blood -
+sed -n '238,240p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream/infer_origin_of.blood -
 sed -n '387,401p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream/infer_strip_view.blood -
 sed -n '791,793p' "$work/compiler/ir/sig.blood" | cmp bridge/upstream/sig_count.blood -
 sed -n '909,915p' "$work/compiler/ir/sig.blood" | cmp bridge/upstream/sig_hop.blood -

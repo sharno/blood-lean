@@ -55,6 +55,10 @@ inductive Fallible (A : Actions L) (err : L.Kind) : L.Scope → Option L.Kind �
   /-- A fallible unit call followed by a question mark. An optional
   error payload terminates the enclosing procedure with the updated state. -/
   | propagate {Γ a} (reason : A.Optional a err) (call : A.Op Γ (some a)) : Fallible A err Γ none
+  /-- A value-returning fallible import. The two projections describe
+  the mutually exclusive error and result cases of its return type. -/
+  | tryValue {Γ a b} (reason : A.Optional a err) (result : A.Optional a b)
+      (call : A.Op Γ (some a)) : Fallible A err Γ (some b)
   /-- Keep the type and scope of each effect. -/
   | act {Γ k} (op : A.Op Γ k) : Fallible A err Γ k
   /-- A block in the common control language without typed failures. -/
@@ -111,6 +115,7 @@ def erase {Γ : L.Scope} {k : Option L.Kind} : Fallible A err Γ k → Surface.E
   | .whenEffect test body => .branch (A.erase test) body.erase .skip
   | .whenLet x pat body => .branch (.isTag x.erase (L.pattern pat)) body.erase .skip
   | .propagate _ call => .propagate (A.erase call)
+  | .tryValue _ _ call => .propagate (A.erase call)
   | .act op => A.erase op
   | .plain body => body.erase
   | @Fallible.bind _ _ _ _ a _ name note x tail =>
@@ -190,6 +195,12 @@ def run (M : Runtime A) (fuel : Nat) :
     match M.payload reason result with
     | some e => return (.failed e, post)
     | none => return (.value (), post)
+  | _, _, .tryValue reason result call, env => do
+    let (out, post) ← M.act call env
+    match M.payload reason out, M.payload result out with
+    | some e, none => return (.failed e, post)
+    | none, some x => return (.value x, post)
+    | some _, some _ | none, none => none
   | _, _, .act op, env => do
     let (result, post) ← M.act op env
     return (.value result, post)
@@ -247,17 +258,35 @@ def exec (q : Fallible A err Γ none) (M : Runtime A) (fuel : Nat) (env : M.Env 
   | (.leave, post) | (.value (), post) => return (.ok (), post)
   | (.failed e, post) => return (.error e, post)
 
+/-- A function returning a value cannot finish with a bare return.
+Both the result and an error carry the state at the point of exit. -/
+def execValue {k : L.Kind} (q : Fallible A err Γ (some k)) (M : Runtime A) (fuel : Nat)
+    (env : M.Env Γ) : Option (Except (M.Value err) (M.Value k) × M.Env Γ) := do
+  match ← q.run M fuel env with
+  | (.value x, post) => return (.ok x, post)
+  | (.failed e, post) => return (.error e, post)
+  | (.leave, _) => none
+
 /-- Source signature includes the parameter modes and error declaration. -/
-def declare (q : Fallible A err Γ none) (visibility : Surface.Visibility)
+def declare {k : Option L.Kind} (q : Fallible A err Γ k) (visibility : Surface.Visibility)
     (name : String) (passing : String → Passing) : Surface.Function :=
   ⟨visibility, name, Γ.map (fun p => (p.1, (passing p.1).apply (L.spell p.2))),
-   .unit, .fails (L.spell err) [] q.erase⟩
+   (k.map L.spell).getD .unit, .fails (L.spell err) [] q.erase⟩
 
 /-- Refuse any change to the parsed procedure before execution. -/
 def checked (q : Fallible A err Γ none) (visibility : Surface.Visibility)
     (name : String) (passing : String → Passing) (text : String) (M : Runtime A) (fuel : Nat)
     (env : M.Env Γ) :=
   if Surface.parse text = some (q.declare visibility name passing) then q.exec M fuel env else none
+
+/-- Check the return type and failure declaration before accepting the
+implementation of a value-producing function. -/
+def checkedValue {k : L.Kind} (q : Fallible A err Γ (some k)) (visibility : Surface.Visibility)
+    (name : String) (passing : String → Passing) (text : String) (M : Runtime A) (fuel : Nat)
+    (env : M.Env Γ) :=
+  if Surface.parse text = some (q.declare visibility name passing) then
+    q.execValue M fuel env
+  else none
 
 end Fallible
 end Blood.Prove.Source.Typed.Control
