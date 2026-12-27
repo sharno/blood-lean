@@ -10,7 +10,7 @@ three representations. A vacancy is never accepted as a value. -/
 inductive Role where
   /-- A scalar or unit. -/
   | bits
-  /-- The unique right to a string. -/
+  /-- The unique right to a string or record. -/
   | owner
   /-- A shared handle with a lender. -/
   | loan
@@ -19,10 +19,10 @@ deriving DecidableEq
 /-- Type of a live value in memory or a plain register. -/
 def natural (b : Body) (p : Place) : Option Role := do
   match ← b.typeOf p with
-  | .text => return .owner
+  | .text | .named .. => return .owner
   | .view _ | .slice _ => return .loan
   | .unit | .bool | .int false 64 => return .bits
-  | .int .. | .never | .named .. | .array .. | .mut _ | .closure .. | .float _ |
+  | .int .. | .never | .array .. | .mut _ | .closure .. | .float _ |
     .param _ | .tuple _ | .simd .. | .buf _ | .fn .. | .variant .. | .infer _ => none
 
 /-- Temporary text registers distinguish a borrowed read from an
@@ -47,9 +47,17 @@ def agrees (r : Option Role) : Cell Place → Bool
   | .hole => true
   | .package .. => false
 
-/-- Include the two private registers used during a drop. -/
+/-- Equality of ownership roles alone would let two unrelated
+records exchange their identities. Preserve the exact type ordinal
+of every resource as it moves, including during destruction. -/
+def provenance (b : Body) (p : Place) : Cell Place → Bool
+  | .owner token =>
+    (b.typeId p).any fun ty => b.typeId token == some ty
+  | .hole | .bits | .loan _ | .package .. => true
+
+/-- Include any private registers used during a drop. -/
 def fits (f : Storage) (x : Subject) (s : State) : Bool :=
-  s.store.all fun (p, v) => agrees (f.role x.body p) v
+  s.store.all fun (p, v) => agrees (f.role x.body p) v && provenance x.body p v
 
 namespace Representation
 
@@ -117,11 +125,21 @@ theorem preserved (v : Compiler.Ownership.Verified x duty) (valid : Valid f x du
   cases same.symm.trans prefixRan
   exact good
 
-theorem atPlace {p : Place} {value : Cell Place} (ok : fits f x s = true)
-    (hit : s.store.lookup p = some value) : agrees (f.role x.body p) value = true := by
+theorem checkedPlace {p : Place} {value : Cell Place} (ok : fits f x s = true)
+    (hit : s.store.lookup p = some value) :
+    agrees (f.role x.body p) value = true ∧ provenance x.body p value = true := by
   obtain ⟨_, _, eq, _⟩ := List.lookup_eq_some_iff.mp hit
   have member : (p, value) ∈ s.store := by rw [eq]; exact List.mem_append_right _ (List.mem_cons_self ..)
-  exact List.all_eq_true.mp ok _ member
+  exact Bool.and_eq_true_iff.mp (List.all_eq_true.mp ok _ member)
+
+theorem atPlace {p : Place} {value : Cell Place} (ok : fits f x s = true)
+    (hit : s.store.lookup p = some value) : agrees (f.role x.body p) value = true :=
+  (checkedPlace ok hit).1
+
+theorem identity_type {p token : Place} (ok : fits f x s = true)
+    (hit : s.store.lookup p = some (.owner token)) :
+    ∃ ty, x.body.typeId p = some ty ∧ x.body.typeId token = some ty := by
+  simpa only [provenance, Option.any_eq_true, beq_iff_eq] using (checkedPlace ok hit).2
 
 theorem owner {p : Place} {value : Cell Place} (ok : fits f x s = true)
     (expected : f.role x.body p = some .owner) (hit : Store.fetch p s.store = some value) :

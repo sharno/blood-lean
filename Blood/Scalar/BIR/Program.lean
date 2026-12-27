@@ -1,3 +1,4 @@
+import Blood.Compiler.BIR.Arithmetic
 import Blood.Compiler.BIR.Wire.Sound
 import Blood.Scalar.Recover
 
@@ -6,15 +7,6 @@ whose guard was removed has a stronger execution precondition than its
 checked counterpart, even though both use the same graph action. -/
 namespace Blood.Scalar.BIR
 open Compiler Compiler.BIR
-
-/-- A failed runtime check is observable. Violating a requirement on a
-specialized instruction gives no result, including no trap. -/
-inductive Guard where
-  /-- The runtime handles a failure. -/
-  | runtime
-  /-- The optimizer relies on a proof of success. -/
-  | required
-deriving DecidableEq
 
 /-- A physical instruction with its failure semantics retained. -/
 structure Inst where

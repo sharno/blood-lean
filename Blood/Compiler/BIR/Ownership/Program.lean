@@ -120,10 +120,10 @@ deriving DecidableEq
 def claims (b : Body) : Claims := ⟨b.reads, b.changes, b.origins⟩
 
 /-- Full ownership execution, including drops and replacements. Slice
-element types are computed from the actual module nodes. -/
+element types and field projections come from the actual module. -/
 def Storage.body (s : Storage) (cs : List Code) (spec : Claims) : Body :=
-  ⟨s.types, [], s.fn.code.params.map (binder ·.mode), s.locals,
-    s.fn.code.regs.map Wire.Id.index ++ [s.textId, s.unitId],
+  ⟨s.types, fields s.physical, s.fn.code.params.map (binder ·.mode), s.locals,
+    s.fn.code.regs.map Wire.Id.index ++ s.scratch,
     s.fn.code.result.index, 0, cs.map (Code.expand s),
     spec.reads, spec.changes, spec.origins, []⟩
 
@@ -134,7 +134,7 @@ def corresponds (s : Storage) (cs : List Code) (b : Body) : Bool :=
     s.types.take b.types.length == b.types &&
     b.binders == s.fn.code.params.map (binder ·.mode) &&
     b.locals == s.locals && b.temps == s.fn.code.regs.map Wire.Id.index &&
-    b.result == s.fn.code.result.index && b.projections.all b.projectionOK &&
+    b.result == s.fn.code.result.index && b.projections.all (acceptsProjection s.physical) &&
     b.blocks.map emitted == cs.map Code.source
 
 end Blood.Compiler.BIR.Ownership

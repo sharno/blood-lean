@@ -16,17 +16,20 @@ def Outcome.matches (expect : Outcome) (out : Position) (r : Wire.Id .reg) : Boo
   Store.fetch (temp r.index) out.state.store == some expect.payload &&
   expect.owners.all fun (i, owner) => out.state.store.lookup i == some (.owner owner)
 
-/-- An unconditional return or both arms of one conditional expression. -/
+/-- Positive witnesses for each supported control-flow shape. -/
 inductive Routes where
   /-- No edges needed. -/
   | straight (result : Outcome)
   /-- The two successors join at block four. -/
   | branch (yes no : Outcome)
+  /-- Exit immediately and after two decrements. -/
+  | loop (result : Outcome)
 
 /-- The compiler emits a direct then arm and a two-edge else arm. -/
 def Routes.cases : Routes → List (List Nat × Outcome)
   | .straight result => [([], result)]
   | .branch yes no => [([2, 4], yes), ([3, 1, 4], no)]
+  | .loop result => [([1, 4, 2, 5], result), ([1, 3, 1, 3, 1, 4, 2, 5], result)]
 
 private def held (i : Nat) : Outcome := ⟨.loan (.held (slot i)), []⟩
 
@@ -35,6 +38,10 @@ private def direct (i : Nat) : Outcome := ⟨.loan (.storage (slot i)), [(slot i
 private def element (i : Nat) : Outcome := ⟨.loan (.held ⟨.local 0, [.index i]⟩), []⟩
 
 private def swapped : Outcome := ⟨.owner (slot 0), [(slot 0, slot 1)]⟩
+
+private def first : Place := ⟨.local 0, [.field 0]⟩
+private def second : Place := ⟨.local 0, [.field 1]⟩
+private def nameView : Outcome := ⟨.loan (.storage first), [(first, first)]⟩
 
 /-- The expected lender, outgoing owner and cleanup obligations come
 from reading the source examples independently of the BIR. -/
@@ -48,13 +55,25 @@ def contracts : List (String × Duties × Routes) :=
     ("sliceLoan", .transfer, .straight (element 0)),
     ("strSwap", .transfer, .straight swapped),
     ("strSwapWhen", .transfer, .branch swapped ⟨.owner (slot 1), [(slot 0, slot 0)]⟩),
-    ("editAndLend", .scheduled { direct := [0] },
+    ("editAndLend", .scheduled { direct := [slot 0] },
       .straight ⟨.loan (.storage (slot 0)), [(slot 0, slot 1)]⟩),
-    ("borrowAndWrite", .scheduled { direct := [1] },
+    ("borrowAndWrite", .scheduled { direct := [slot 1] },
       .straight ⟨.loan (.storage (slot 0)), [(slot 0, slot 0), (slot 1, slot 2)]⟩),
-    ("discard", .scheduled { direct := [0] }, .straight ⟨.bits, []⟩),
+    ("discard", .scheduled { direct := [slot 0] }, .straight ⟨.bits, []⟩),
     ("reorder", .transfer, .straight ⟨.loan (.storage (slot 0)), [(slot 0, slot 1), (slot 1, slot 0)]⟩),
-    ("twoElements", .transfer, .branch (element 1) (element 4))]
+    ("twoElements", .transfer, .branch (element 1) (element 4)),
+    ("linearId", .transfer, .straight ⟨.owner (slot 0), []⟩),
+    ("peek", .transfer, .straight ⟨.bits, []⟩),
+    ("swapTicket", .transfer, .straight swapped),
+    ("gate", .transfer, .branch swapped ⟨.owner (slot 1), [(slot 0, slot 0)]⟩),
+    ("score", .transfer, .straight ⟨.bits, []⟩),
+    ("gameName", .transfer, .straight nameView),
+    ("nameScore", .transfer, .straight nameView),
+    ("scoreWhile", .transfer, .loop nameView),
+    ("swapPair", .transfer,
+      .straight ⟨.loan (.storage first), [(first, second), (second, first)]⟩),
+    ("writePair", .scheduled { direct := [second] },
+      .straight ⟨.loan (.storage first), [(first, first), (second, slot 1)]⟩)]
 
 /-- Each listed result must be witnessed by an actual return. -/
 def Routes.realized (paths : Routes) (p : Program) : Bool :=

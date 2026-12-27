@@ -1,11 +1,11 @@
-import Tests.BIR.Ownership.Batch
+import Tests.BIR.Ownership.RecordGraphs
 
 namespace Blood.Compiler.BIR.Ownership.Tests
 set_option maxRecDepth 65536
 set_option maxHeartbeats 16000000
 
 /-- Checked ownership graphs generated at the pinned revision. -/
-def original : Rows :=
+private def strings : Rows :=
   [("identity", ⟨[.unit, .text, .view 1], [], [.view], [2], [2], 2, 0,
        [⟨[.read 0 ⟨⟨.local 0, []⟩, .value, .copy⟩], .ret 0⟩],
        [[⟨0, []⟩]], [[]], [[⟨[], .view, [.held 0 []]⟩]], []⟩),
@@ -131,12 +131,13 @@ def original : Rows :=
         ⟨[.read 3 ⟨⟨.temp 6, []⟩, .move, .take⟩], .ret 3⟩],
        [[⟨0, [.element]⟩], [⟨1, []⟩], [⟨2, []⟩], [⟨3, []⟩]], [[], [], [], []], [[⟨[], .view, [.held 0 [.element]]⟩]], []⟩)]
 
+/-- Strings followed by closed record declarations. -/
+def original : Rows := strings ++ recordGraphs
+
 /-- The later compiler reports the shared permission of the returned
 view even when the storage was lent mutably. All other rows agree. -/
 def current : Rows := original.map fun (name, g) =>
-  if name = "exclusive" then
-    (name, {g with origins := [[⟨[], .view, [.storage 0 []]⟩]]})
-  else (name, g)
+  (name, {g with origins := g.origins.map fun row => row.map fun o => {o with kind := .view}})
 
 /-- Complete library modules produced by the pinned compiler. -/
 def input := include_str "Views.hex"

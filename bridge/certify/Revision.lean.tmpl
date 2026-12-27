@@ -15,10 +15,10 @@ def callers : Ownership.Tests.Batch.Rows :=
 theorem ownership : Ownership.Tests.Batch.Certified callers :=
   Ownership.Tests.Batch.certified (by decide +kernel)
 
-/-- Checked graphs from the string ownership probes. -/
+/-- Checked graphs from the string and record ownership probes. -/
 def handles : Compiler.BIR.Ownership.Tests.Rows :=
 {{.ViewGraphs}}
-/-- Linked modules for the same string ownership probes. -/
+/-- Linked modules for the same ownership probes. -/
 def viewModules := include_str "Views.hex"
 
 theorem views : Compiler.BIR.Ownership.Tests.Certified handles viewModules :=

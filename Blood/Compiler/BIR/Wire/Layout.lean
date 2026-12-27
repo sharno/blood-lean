@@ -19,10 +19,23 @@ def SlotKind.accepts : SlotKind → Convention → Bool
 
 namespace Layout
 
+/-- Each field in the physical table has one name and a valid child
+type. The nominal identity points at a layout, never a callable. -/
+def recordOK (m : Module) (d : RecordDef) : Bool :=
+  (m.refs[d.ref.index]? matches some (.layout _)) &&
+  (d.fields.map Field.name).Nodup && d.fields.all fun f => f.ty.index < m.types.length
+
+/-- Every definition is unique and the layout order covers exactly
+those definitions. References are compared as table indices. -/
+def recordsOK (m : Module) : Bool :=
+  let refs := m.records.map RecordDef.ref
+  refs.Nodup && decide (m.order.Perm refs) && m.records.all (recordOK m)
+
 /-- Type edges are backwards, including elements of product types. -/
 def earlier (m : Module) (pos : Nat) : Node → Bool
   | .unit | .bool | .scalar .. | .text => true
-  | .record ref | .sum ref => ref.index < m.refs.length
+  | .record ref => (m.records.map RecordDef.ref).contains ref
+  | .sum _ => false
   | .tuple items => items.all fun i => i.index < pos
   | .array elem _ | .slice elem | .buffer elem | .view elem | .mutable elem => elem.index < pos
 
@@ -98,7 +111,8 @@ def body (m : Module) (ref : Id .reference) (f : Function) : Bool :=
 
 /-- Structural acceptance is separate from behavioral checking. -/
 def valid (m : Module) : Bool :=
-  m.types.length < 2^32 && m.refs.length < 2^32 && numbered (earlier m) m.types &&
+  m.types.length < 2^32 && m.refs.length < 2^32 && recordsOK m &&
+  numbered (earlier m) m.types &&
   m.names.all (fun name => name.1.index < m.refs.length) &&
   m.definitions.Nodup && m.definitions.contains m.entry &&
   aligned (body m) m.definitions m.functions

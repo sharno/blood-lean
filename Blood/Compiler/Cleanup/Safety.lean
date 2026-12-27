@@ -15,8 +15,9 @@ deriving DecidableEq
 
 /-- Source-level contract for direct calls followed by pending actions. -/
 structure Schedule where
-  /-- Direct calls, in execution order. -/
-  direct : List Nat := []
+  /-- Direct calls, in execution order. A replaced record field has its
+  own identity even when an adjacent field survives the call. -/
+  direct : List Place := []
   /-- Deferred actions, in registration order. -/
   deferred : List Registration := []
   /-- Resource transferred to the caller on successful completion. -/
@@ -32,7 +33,7 @@ def Registration.applies (exit : Moves.Exit) : Registration → Option Event
 
 /-- Source order for ordinary calls, then LIFO order for enabled cleanups. -/
 def Schedule.events (s : Schedule) (exit : Moves.Exit) : List Event :=
-  s.direct.map (fun i => ⟨slot i, .direct⟩) ++
+  s.direct.map (fun p => ⟨p, .direct⟩) ++
     s.deferred.reverse.filterMap (Registration.applies exit)
 
 /-- An owned result goes back to the caller only on success. -/

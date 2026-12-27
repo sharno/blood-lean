@@ -1,14 +1,15 @@
-import Blood.Compiler.BIR.Wire.Sound
-import Blood.Compiler.Ownership.Replay
+import Blood.Compiler.BIR.Ownership.Countdown
+import Blood.Compiler.BIR.Ownership.Declarations
 
-/-! Memory layout for the string and shared-handle fragment of linked BIR.
+/-! Memory layout for the ownership fragment of linked BIR.
 The parameter and local prefix names actual slots. Addressable temporaries
 occupy a suffix of the register table. No debug names determine identity. -/
 
 namespace Blood.Compiler.BIR.Ownership
 
 /-- Preserve type identity, including every handle's element index. -/
-def valueType : Wire.Node → Option Ty
+def valueType (m : Wire.Module) : Wire.Node → Option Ty
+  | .record ref => nominal m ref
   | .unit => some .unit
   | .text => some .text
   | .bool => some .bool
@@ -17,7 +18,7 @@ def valueType : Wire.Node → Option Ty
   | .slice elem => some (.slice elem.index)
   | .scalar .u8 | .scalar .u16 | .scalar .u32 | .scalar .i8 | .scalar .i16
   | .scalar .i32 | .scalar .i64 | .scalar .f32 | .scalar .f64 | .scalar .f16
-  | .record .. | .sum .. | .tuple .. | .array .. | .buffer .. | .mutable .. => none
+  | .sum .. | .tuple .. | .array .. | .buffer .. | .mutable .. => none
 
 /-- A lending temporary represents a local shared handle. Ordinary
 temporaries represent spilled registers, such as a branch result. -/
@@ -26,23 +27,27 @@ def named (s : Wire.Slot) : Bool :=
   | .paramValue | .paramBorrow | .paramSink | .paramInout | .localVar => true
   | .temp => s.ownership matches .lendingTemp _
 
-/-- The encoded storage partition with the two type indices needed
-for destructor steps. The register limit excludes all spill slots. -/
+/-- The encoded storage partition and its original module. The register limit excludes all spill slots. -/
 structure Storage where
+  /-- Source of the physical type and field tables. -/
+  physical : Wire.Module
   /-- Independently decoded function. -/
   fn : Wire.Function
-  /-- Decoded type table, at the original ordinals. -/
+  /-- Decoded type table, followed by the non-materialized never type. -/
   types : List Ty
   /-- Formal and local slot types. -/
   locals : List Nat
   /-- First reserved spill register. -/
   base : Nat
-  /-- String owner type ID. -/
-  textId : Nat
-  /-- Unit type ID. -/
-  unitId : Nat
 
 namespace Storage
+
+/-- Only string destruction needs extra registers. In a module without
+a text type there is no way to manufacture the required scratch slot. -/
+def scratch (s : Storage) : List Nat :=
+  match s.types.idxOf? .text, s.types.idxOf? .unit with
+  | some textId, some unitId => [textId, unitId]
+  | none, _ | some _, none => []
 
 /-- No lifetime transitions live outside instructions in this fragment. -/
 def explicit (f : Wire.Function) : Bool :=
@@ -52,14 +57,15 @@ def explicit (f : Wire.Function) : Bool :=
     block.insts.all fun (before, after) => before.isEmpty && after.isEmpty
 
 /-- A shared argument may be a handle, borrowed string storage or a slice.
-Owning arguments and in-out parameters in this fragment are strings. -/
-def formal (types : List Ty) (slots : List Wire.Slot) (i : Nat) (p : Wire.Param) : Bool :=
+A whole linear record needs explicit moves even in plain registers. -/
+def formal (m : Wire.Module) (types : List Ty) (slots : List Wire.Slot) (i : Nat) (p : Wire.Param) : Bool :=
   p.slot.index == i && slots[i]?.any fun s =>
     s.ty == p.ty && s.ownership == .ordinary && types[p.ty.index]?.any fun ty =>
       match s.kind, p.mode with
       | .paramValue, .read => ty.bits
-      | .paramBorrow, .read => ty == .text || (ty matches .view _ | .slice _)
-      | .paramSink, .move | .paramInout, .inout => ty == .text
+      | .paramBorrow, .read => ty == .text || (ty matches .view _ | .slice _ | .named ..)
+      | .paramSink, .move => ty == .text || ticket m p.ty
+      | .paramInout, .inout => ty == .text || (ty matches .named ..)
       | .localVar, _ | .temp, _ | .paramValue, _ | .paramBorrow, _ |
         .paramSink, _ | .paramInout, _ => false
 
@@ -72,23 +78,21 @@ def privateSlot (types : List Ty) (s : Wire.Slot) : Bool :=
     .paramSink, _ | .paramInout, _ => false
 
 /-- Explicit ownership modes for the supported register types. -/
-def register (types : List Ty) (r : Wire.Id .type) (mode : Wire.RegOwn) : Bool :=
+def register (m : Wire.Module) (types : List Ty) (r : Wire.Id .type) (mode : Wire.RegOwn) : Bool :=
   match mode with
   | .owned => types[r.index]? == some .text
-  | .plain => types[r.index]?.any Ty.copyable
+  | .plain => types[r.index]?.any Ty.copyable || ticket m r
   | .borrowed _ => (types[r.index]? matches some .text | some (.view _))
   | .permanent => false
 
 /-- Check both slot boundaries, all spilled types and every storage mode. -/
 def read (m : Wire.Module) (f : Wire.Function) : Option Storage := do
-  guard (explicit f)
-  let types ← m.types.mapM valueType
-  let some textId := types.idxOf? .text | none
-  let some unitId := types.idxOf? .unit | none
+  guard (explicit f && Countdown.valid f.code.blocks)
+  let types ← m.types.mapM (valueType m)
   guard types.Nodup
   let slots := f.code.slots
   guard (slots.all fun s => !s.guarded)
-  guard (Wire.Layout.numbered (formal types slots) f.code.params)
+  guard (Wire.Layout.numbered (formal m types slots) f.code.params)
   let locals := slots.takeWhile named
   guard (f.code.params.length ≤ locals.length)
   guard ((locals.drop f.code.params.length).all (privateSlot types))
@@ -98,8 +102,9 @@ def read (m : Wire.Module) (f : Wire.Function) : Option Storage := do
   guard (spills.length ≤ regs.length)
   let base := regs.length - spills.length
   guard (regs.drop base = spills.map Wire.Slot.ty)
-  guard (Wire.Layout.aligned (register types) regs f.frames.regs)
-  return ⟨f, types, locals.map (·.ty.index), base, textId, unitId⟩
+  guard (Wire.Layout.aligned (register m types) regs f.frames.regs)
+  -- BIR omits the internal never node. No physical index may refer to this suffix.
+  return ⟨m, f, types ++ [.never], locals.map (·.ty.index), base⟩
 
 /-- A physical operand cannot read a spill through its reserved register. -/
 def reg (s : Storage) (r : Wire.Id .reg) : Option Nat :=
@@ -135,6 +140,12 @@ theorem unique (left : s.root a = some p) (right : s.root b = some p) : a = b :=
   cases a; cases b
   exact congrArg Wire.Id.mk (Fin.ext equal)
 
+theorem guarded {m : Wire.Module} {f : Wire.Function}
+    (ok : read m f = some s) : Countdown.valid f.code.blocks = true := by
+  obtain ⟨_, first, _⟩ := Option.bind_eq_some_iff.mp ok
+  simp [guard] at first
+  exact first.2
+
 end Storage
 
 private theorem located {ts : List Ty} {ty : Ty} {i : Nat} (ok : ts.idxOf? ty = some i) :
@@ -142,22 +153,28 @@ private theorem located {ts : List Ty} {ty : Ty} {i : Nat} (ok : ts.idxOf? ty = 
   obtain ⟨bound, atIndex, _⟩ := List.idxOf?_eq_some_iff.mp ok
   exact List.getElem?_eq_some_iff.mpr ⟨bound, atIndex⟩
 
-/-- The layout is tied to the original function. The scratch registers
-begin strictly after every spill and have the types used by release. -/
+/-- When destructor registers are allocated, both types come from the
+module. A missing type cannot be treated as a synthetic ordinal. -/
+theorem Storage.scratch_types (s : Storage) :
+    s.scratch = [] ∨ ∃ i j, s.scratch = [i,j] ∧
+      s.types[i]? = some .text ∧ s.types[j]? = some .unit := by
+  unfold scratch
+  split
+  · next i j ti tj => exact .inr ⟨_, _, rfl, located ti, located tj⟩
+  · exact .inl rfl
+  · exact .inl rfl
+
+/-- The layout belongs to this exact module and partitions the original
+register table at the first spill. -/
 theorem Storage.original {m : Wire.Module} {f : Wire.Function} {s : Storage}
     (ok : Storage.read m f = some s) :
     s.fn = f ∧ s.base + (f.code.slots.length - s.locals.length) = f.code.regs.length ∧
-    s.types[s.textId]? = some .text ∧ s.types[s.unitId]? = some .unit := by
-  simp only [Storage.read, Option.bind_eq_bind, Option.bind_eq_some_iff] at ok
-  obtain ⟨_, _, tys, _, info⟩ := ok
-  split at info <;> try contradiction
-  rename_i textId text
-  split at info <;> try contradiction
-  rename_i unitId unit
-  simp only [Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq] at info
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, length, _, _, _, _, rfl⟩ := info
+    s.physical = m ∧ ∃ ts, m.types.mapM (valueType m) = some ts ∧ s.types = ts ++ [.never] := by
+  simp only [Storage.read, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
+    Option.some.injEq] at ok
+  obtain ⟨_, _, tys, mapped, _, _, _, _, _, _, _, _, _, _, _, _, _, length, _, _, _, _, rfl⟩ := ok
   simp [guard, List.length_drop] at length
-  refine ⟨rfl, ?_, located text, located unit⟩
+  refine ⟨rfl, ?_, rfl, _, mapped, rfl⟩
   simp only [List.length_drop, List.length_map]
   omega
 

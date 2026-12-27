@@ -70,16 +70,19 @@ the new slot format and the optimization in `twiceDiv`. These proofs
 cover this compiler output. The original source proofs still use the
 pinned revision.
 
-The [string probes](bir_views.blood) use the same linker helper with
-fourteen more closed functions. The in-memory environment lacks implicit
+The [string and record probes](bir_views.blood) use the same linker
+helper with 24 more closed functions. Both the instance scanner and
+the linker get the same identities for nominal declarations. The
+in-memory environment lacks implicit
 string runtime bindings. The library link uses `UnitFaults.Gap` so the
 older compiler can omit these helpers. Both test batches require an
 empty gap list. The [ownership reader](../Blood/Compiler/BIR/Ownership/Check.lean)
 rejects stub traps, checks each instruction from the bytes, and uses
 the exported graph to check correspondence and obtain its effect and
 lender claims. The [batch](../Tests/BIR/Ownership/Batch.lean) specifies
-the cleanup schedule separately. To check the captured bytes, run
-`lake build Tests.BIR.Ownership.Mutations`. To generate and validate
+the cleanup schedule and original owners separately. To check the
+captured bytes, run `lake build Tests.BIR.Ownership.Mutations Tests.BIR.Ownership.RecordControls`.
+To generate and validate
 new ones, use the [revision command](#certifying-a-blood-build).
 
 The [vacancy probes](vacancies_tests.blood) run the closed compiler harness
@@ -291,7 +294,7 @@ It leaves the source checkout and installed toolchain untouched.
 * The [native comparison](#native-comparison) requires all expected
   results and exact trap codes from this executable.
 * One native compiler batch produces ten scalar graphs, twelve scalar
-  modules, ten ownership declarations and fourteen more pairs of linked
+  modules, ten ownership declarations and 24 more pairs of linked
   modules and checked graphs. The [ownership theorem](../Tests/Ownership/Batch.lean)
   requires the destructor and all nine callers with their separately
   specified schedules. Each verified caller gets the combined invariant
@@ -300,7 +303,7 @@ It leaves the source checkout and installed toolchain untouched.
   graphs and LLVM syntax. It reads `Modules.hex`, `Views.hex` and
   `Functions.ll`, checks the two basic probes, proves the scalar batch
   for all inputs and verifies the new ownership modules against their
-  graphs and cleanup contracts. This includes eighteen returning paths
+  graphs and cleanup contracts. This includes 30 returning paths
   with independently specified payloads and retained owners. These four
   files are enough to replay this evidence with the same Lean project.
 * The [independent proof check](#independent-proof-check) includes the

@@ -1,3 +1,4 @@
+import Blood.Compiler.BIR.Arithmetic
 import Blood.Compiler.BIR.Ownership.Bounds
 
 namespace Blood.Compiler.BIR.Ownership
@@ -23,20 +24,30 @@ def typeOf (s : Storage) (r : Wire.Id .reg) : Option Ty := do
 /-- Raw loads may not reclassify a loan as an owning register. -/
 def mode (s : Storage) (r : Wire.Id .reg) := s.fn.frames.regs[r.index]?
 
+/-- Stores and whole-place extractions are restricted to a slot or a
+direct field. The operand carries the field type redundantly. Require
+it to match the child at that ordinal in the nominal declaration. -/
+def destination (s : Storage) (p : Wire.Place) : Option Place := do
+  let base ← s.root p.root
+  match p.steps with
+  | [] => return base
+  | [.field k child] =>
+    let parent ← s.locals[p.root.index]?
+    guard ((fields s.physical).contains ⟨parent, .field k.val, child.index⟩)
+    return ⟨.local p.root.index, [.field k.val]⟩
+  | _ => none
+
 /-- Read a word or a handle through a checked dynamic subscript.
 The element index comes from the slice table and must agree with the
 operand. A proved subscript requires additional evidence elsewhere. -/
 def address (s : Storage) (p : Wire.Place) : Option Place := do
-  let base ← s.root p.root
   match p.steps with
-  | [] => return base
   | [.index i elem .checked] =>
-    let .local n := base.root | none
-    let parent ← s.locals[n]?
+    let parent ← s.locals[p.root.index]?
     guard (s.types[parent]? = some (.slice elem.index))
     guard (s.typeOf i = some (.int false 64))
-    return ⟨base.root, [.index (← s.reg i)]⟩
-  | _ => none
+    return ⟨.local p.root.index, [.index (← s.reg i)]⟩
+  | _ => s.destination p
 
 /-- A raw read only creates a loan from string storage. Copying forwards
 an existing handle or a bit value. Access through a separate loan proof
@@ -49,6 +60,9 @@ def load (s : Storage) (dst : Wire.Id .reg) (p : Wire.Place) (e : Option Wire.Ef
   | some (.copy _ (.root _)) =>
     guard (s.mode dst = some .plain)
     return .run (.read d ⟨loc, .value, .copy⟩)
+  | some (.take _ (.root _)) =>
+    guard (s.mode dst = some .owned)
+    return .run (.read d ⟨loc, .move, .take⟩)
   | some (.read _ (.root _) loan) =>
     guard (s.typeOf dst = some .text ∧ s.mode dst = some (.borrowed loan))
     return .run (.read d ⟨loc, .value, .read⟩)
@@ -59,16 +73,16 @@ spill just transfers the handle. -/
 def movable (s : Storage) (r : Wire.Id .reg) : Bool :=
   s.mode r == some .owned || s.mode r == some .plain
 
-/-- Stores without a solved transfer may only write copyable values.
-The consuming forms require an owned string from a direct register. -/
+/-- The linker emits bare stores for both scalars and linear structs
+without runtime reference counts. Both move the source in this machine.
+Replacing an occupied owner requires an explicit ownership instruction. -/
 def write (s : Storage) (p : Wire.Place) (src : Wire.Id .reg) (e : Option Wire.Effect) :
     Option Action := do
-  guard p.steps.isEmpty
-  let target ← s.root p.root
+  let target ← s.destination p
   let r ← s.reg src
   match e with
   | none =>
-    guard ((s.typeOf src).any Ty.copyable)
+    guard ((s.typeOf src).any Ty.copyable || s.fn.code.regs[r]?.any (ticket s.physical))
     return .run (.fill target r)
   | some (.fill (.root _) (.consume _)) =>
     guard (s.mode src = some .owned)
@@ -104,6 +118,14 @@ def instruction (s : Storage) (seen : List Wire.Operation) (i : Wire.Instruction
   | .const d v =>
     guard i.ownership.isNone
     s.constant d v
+  | .binary dst ty op x y =>
+    guard (i.ownership.isNone && s.types[ty.index]? == some (.int false 64))
+    let policy := match s.fn.header.overflow with
+      | none | some .trap => Overflow.checked
+      | some .wrap => Overflow.wrap
+    let arith ← wordOp policy op
+    return .run (.pure (← s.reg dst) (.binary arith.op)
+      [.temp (← s.reg x), .temp (← s.reg y)] arith.mode)
   | .load dst p => s.load dst p i.ownership
   | .take dst id =>
     guard (i.ownership matches some (.take _ (.root _)))
@@ -121,7 +143,7 @@ def instruction (s : Storage) (seen : List Wire.Operation) (i : Wire.Instruction
     guard (i.ownership.isNone && s.sliceMode dst src && Bounds.allowed seen src lo hi test)
     return .run (.intrinsic (← s.reg dst) .slice
       [.temp (← s.reg src), .temp (← s.reg lo), .temp (← s.reg hi)])
-  | .copy .. | .binary .. | .contractEnd | .unwindBegin .. | .unwindEnd .. |
+  | .copy .. | .contractEnd | .unwindBegin .. | .unwindEnd .. |
     .make .. | .checkBounds .. | .strConst .. | .sliceLen .. | .call .. => none
 
 /-- Do not assume a test was performed when it was actually omitted. -/

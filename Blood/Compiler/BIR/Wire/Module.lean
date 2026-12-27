@@ -1,4 +1,5 @@
 import Blood.Compiler.BIR.Wire.Function
+import Blood.Compiler.BIR.Wire.Records
 
 namespace Blood.Compiler.BIR.Wire
 open Codec
@@ -38,6 +39,10 @@ structure Payload where
   refs : List Reference
   /-- Module types. -/
   types : List Node
+  /-- Nominal definitions, with their actual field types. -/
+  records : List RecordDef
+  /-- Layout order from the separate module table. -/
+  order : List (Id .reference)
   /-- Row identities parallel to the frame vector. -/
   definitions : List (Id .reference)
   /-- Solved functions in frame order. -/
@@ -54,18 +59,20 @@ structure Module extends Payload where
 deriving Repr, DecidableEq
 
 /-- This fragment requires checked bounds, zero arena capacity, no arena
-or process state, and empty baked, nominal, constant, service and runtime
+or process state, and empty baked, enum, constant, service and runtime
 tables. Each frame is decoded separately and must consume its own slice. -/
 def payload (abi : ABI) (v : Version) : Codec Payload :=
   let triple := text.before [abi.tag, 0, 0]
   let entry := (idOf .reference).before [0, 0]
-  let types := node.vector.before [0, 0, 0, 0, 0, 0, 0]
+  let types := node.vector.before [0]
+  let order := (idOf .reference).vector.before [0, 0, 0, 0]
   let functions := (function v).framed.vector.before [0]
   let names := (idOf .reference ⊗ text).vector.before (0 :: abi.trailer)
-  (triple ⊗ entry ⊗ text.vector ⊗ reference.vector ⊗ types ⊗
+  (triple ⊗ entry ⊗ text.vector ⊗ reference.vector ⊗ types ⊗ recordDef.vector ⊗ order ⊗
     (idOf .reference).vector ⊗ functions ⊗ names).record
-      (fun (t, e, s, r, ts, ds, fs, ns) => ⟨t, e, s, r, ts, ds, fs, ns⟩)
-      (fun m => (m.target, m.entry, m.strings, m.refs, m.types, m.definitions, m.functions, m.names))
+      (fun (t, e, s, r, ts, rs, os, ds, fs, ns) => ⟨t, e, s, r, ts, rs, os, ds, fs, ns⟩)
+      (fun m => (m.target, m.entry, m.strings, m.refs, m.types, m.records, m.order,
+        m.definitions, m.functions, m.names))
 
 /-- The version byte selects the slot grammar for every function.
 There is no retry with another grammar on a malformed payload. -/

@@ -1,4 +1,4 @@
-import Blood.Compiler.BIR.Ownership.Release
+import Blood.Compiler.BIR.Ownership.Address
 
 namespace Blood.Compiler.BIR.Ownership
 open Blood.Compiler.BIR.Wire (Bytes)
@@ -41,23 +41,36 @@ theorem Linked.separate (cert : Linked bytes graph duty)
     subst pos
     exact Nat.lt_irrefl _ (Storage.apart direct root)
 
+/-- A field uses a local base, while any spill uses a reserved
+register. In either case destruction stays away from its source. -/
+theorem Linked.destination (cert : Linked bytes graph duty)
+    (place : cert.program.storage.destination wire = some pos)
+    (direct : cert.program.storage.reg r = some src) :
+    Visible cert.program.storage pos ∧
+    Visible cert.program.storage (temp src) ∧ temp src ≠ pos := by
+  rcases destination_cases place with ⟨_, root⟩ | ⟨_, _, _, _, _, _, rfl⟩
+  · exact ⟨cert.visible root, cert.separate root direct⟩
+  · have size := (Storage.original cert.layout).2.1
+    simp [Storage.reg] at direct
+    refine ⟨by simp [Visible, temp], visible_reg ?_, by simp [temp]⟩
+    omega
+
 /-- Read the operands from the original physical instruction. -/
 theorem replace_operands (store : ins.op = .store wire r)
     (effect : ins.ownership = some (.replace (.root wire) (.consume r)))
     (read : f.instruction (history b i) ins = some a) :
-    wire.steps = [] ∧ ∃ target, f.root wire.root = some target ∧
+    ∃ target, f.destination wire = some target ∧
       f.reg r = some r.index ∧ f.mode r = some .owned ∧ a = .replace target r.index := by
   simp only [Storage.instruction, store, effect, Storage.write] at read
-  obtain ⟨_, clear, tail⟩ := Option.bind_eq_some_iff.mp read
-  obtain ⟨target, root, tail⟩ := Option.bind_eq_some_iff.mp tail
+  obtain ⟨target, place, tail⟩ := Option.bind_eq_some_iff.mp read
   obtain ⟨src, direct, tail⟩ := Option.bind_eq_some_iff.mp tail
   obtain ⟨_, owns, endAt⟩ := Option.bind_eq_some_iff.mp tail
   have h := direct
   simp [Storage.reg] at h
   obtain ⟨_, rfl⟩ := h
   cases endAt
-  simp [guard] at clear owns
-  exact ⟨clear, _, root, direct, owns, rfl⟩
+  simp [guard] at owns
+  exact ⟨_, place, direct, owns, rfl⟩
 
 /-- Both sides of an overwriting transfer, including the old lender's
 revocation and the exact identity of its replacement. -/
@@ -91,7 +104,7 @@ private theorem filling (did : perform s (.fill pos src) = some t) :
   obtain ⟨⟨_, _⟩, take, put⟩ := Option.bind_eq_some_iff.mp ran
   exact ⟨_, _, take, put, rfl⟩
 
-private theorem active {token : Place} (hit : t.store.lookup pos = some (.owner token)) :
+theorem active {token : Place} (hit : t.store.lookup pos = some (.owner token)) :
     token ∈ inventory t.store := by
   obtain ⟨_, _, eq, _⟩ := List.lookup_eq_some_iff.mp hit
   have mem : (pos, Cell.owner token) ∈ t.store := by rw [eq]; exact List.mem_append_right _ (List.mem_cons_self ..)
@@ -135,13 +148,13 @@ theorem Linked.replacement (cert : Linked bytes graph duty)
     (found : cert.program.storage.fn.code.blocks[pc]? = some b) (hit : b.insts[i]? = some ins)
     (store : ins.op = .store wire r)
     (effect : ins.ownership = some (.replace (.root wire) (.consume r))) :
-    wire.steps = [] ∧ ∃ target t old fresh,
-      cert.program.storage.root wire.root = some target ∧
+    ∃ target t old fresh,
+      cert.program.storage.destination wire = some target ∧
       Run cert.program (trace ++ (Action.replace target r.index).steps cert.program.storage)
         pc (i+1) t ∧ Replaced cert.program.storage target r.index s t old fresh := by
   obtain ⟨_, c, a, atPC, action, read⟩ := cert.instruction found hit
-  obtain ⟨direct, target, root, reg, owns, rfl⟩ := replace_operands store effect read
-  obtain ⟨visible, diff⟩ := cert.separate root reg
+  obtain ⟨target, place, reg, owns, rfl⟩ := replace_operands store effect read
+  obtain ⟨targetOK, visible, diff⟩ := cert.destination place reg
   obtain ⟨_, _, raw, code, _, before⟩ := cert.simulates run
   cases atPC.symm.trans code
   obtain ⟨_, _, current, _, expanded⟩ := cert.block found
@@ -149,7 +162,7 @@ theorem Linked.replacement (cert : Linked bytes graph duty)
   obtain ⟨t, done, reached⟩ := cert.step before expanded action
   obtain ⟨mid, _, drop, during, _⟩ := cert.cut run found hit read
     (xs := cert.program.storage.release target) (ys := [.fill target r.index]) rfl
-  obtain ⟨old, released⟩ := release (cert.visible root) drop
+  obtain ⟨old, released⟩ := release targetOK drop
   have wrote : perform mid (.fill target r.index) = some t := by
     simp only [Action.perform, Action.steps, List.foldlM_append, drop, Option.bind_eq_bind,
       Option.bind_some, List.foldlM_cons, List.foldlM_nil, Option.pure_def] at done
@@ -158,6 +171,6 @@ theorem Linked.replacement (cert : Linked bytes graph duty)
     exact did
   have check := Representation.preserved cert.verified cert.roles during
   obtain ⟨fresh, proof⟩ := replaced visible diff owns released check wrote (cert.verified.sound reached)
-  exact ⟨direct, target, t, old, fresh, root, .instruction run found hit read done, proof⟩
+  exact ⟨target, t, old, fresh, place, .instruction run found hit read done, proof⟩
 
 end Blood.Compiler.BIR.Ownership

@@ -9,7 +9,7 @@ private def pair : Schedule := {deferred := [.always 0, .always 1]}
 private def onFailure : Schedule := {deferred := [.onError 0], returned := some 0}
 /-- The first input is always cleaned up. The second transfers on success. -/
 def transaction : Schedule := {deferred := [.always 0, .onError 1], returned := some 1}
-private def direct : Schedule := {direct := [0]}
+private def direct : Schedule := {direct := [slot 0]}
 
 private def accepted (proc : ResourceProc) (schedule : Schedule) : Bool :=
   (verify cleanups proc schedule 350).isSome

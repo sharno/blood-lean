@@ -10,7 +10,7 @@ these operands distinct until the actual slice reads them. -/
 def whole (src lo hi : Wire.Id .reg) : List Wire.Operation → Bool
   | .load s p :: .strLen h a :: .load b q :: .const l (.scalar .u64 zero) :: _ =>
     s == src && h == hi && a == b && l == lo && zero.val == 0 && p == q &&
-    p.steps.isEmpty && b != lo && hi != lo && src != lo && src != hi
+    p.steps.all Wire.Projection.structural && b != lo && hi != lo && src != lo && src != hi
   | _ => false
 
 /-- Only the full-string lowering can dispense with the runtime test. -/

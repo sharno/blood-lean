@@ -12,7 +12,7 @@ def pair : Duties := .scheduled { deferred := [.always 0, .always 1] }
 /-- Clean up both on failure and return the second on success. -/
 def deal : Duties := .scheduled { deferred := [.always 0, .onError 1], returned := some 1 }
 /-- A direct call on the first input. -/
-def immediate : Duties := .scheduled { direct := [0] }
+def immediate : Duties := .scheduled { direct := [slot 0] }
 
 /-- All callers, in definition-table order. -/
 def clients : List (ResourceProc × Duties) :=

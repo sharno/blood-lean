@@ -9,7 +9,7 @@ linear ownership, effects and cleanup along the same execution.
 The [binary reader](#reading-linked-bir) also checks a fragment of
 serialized BIR directly in Lean. For ten scalar exports it connects
 the [actual linked bytes](#checking-optimized-bir) to the source,
-ownership graph and emitted LLVM. For fourteen [ownership examples](#ownership-from-linked-bir)
+ownership graph and emitted LLVM. For 24 [ownership examples](#ownership-from-linked-bir)
 it reconstructs the operations from those bytes and checks ownership,
 lender lifetimes, replacement and destruction on every path.
 
@@ -1486,6 +1486,10 @@ There are two checks.
    size without materializing the runs. `Checked.instruction_at` proves
    that each attached ownership action describes the executable
    operation, down to its register numbers and physical place.
+   [Record checks](Blood/Compiler/BIR/Wire/RecordFacts.lean) give
+   each record type a unique declaration with a layout reference,
+   a position in the layout order and distinct field names. Each field
+   points to an existing child type.
 
 The [positive tests](Tests/BIR/Wire/Validation.lean) check names, target
 and layout. [Grammar tests](Tests/BIR/Wire/Controls.lean) include
@@ -1495,8 +1499,12 @@ parameter, a missing edge, and a run claiming 2^62 slots.
 
 This is a strict subset of [version 30](https://github.com/anomalyco/blood/blob/05c5a1ce22e43727360824d182130f9f1e2b1394/compiler/bir/bir.blood)
 and [version 31](https://github.com/anomalyco/blood/blob/de1daa0132a7cba12e96d7d92bc313f8981c2433/compiler/bir/bir.blood).
-It requires solved frames, empty nominal, baked, constant, service and
+It requires solved frames, empty enum, baked, constant, service and
 runtime tables, and the supported [instruction tags](Blood/Compiler/BIR/Wire/Instructions.lean).
+[Record layouts](Blood/Compiler/BIR/Wire/Records.lean) use default
+representation and alignment, absent range attributes, and no interior
+mutability or copy attribute. The reader keeps the linearity bit and
+each field's visibility.
 It preserves origin numbers as data. It does not resolve them to source
 positions. It also preserves the distinction between checked and
 proof-specialized operations. Structural validation alone does not
@@ -1518,7 +1526,8 @@ signature, register and slot layout, ownership instructions and control
 flow. Ordinary registers are disjoint from addressable spill slots and
 from both private temporaries used during destruction. The comparison
 with the graph accounts for lexical scope markers, implicit drops,
-replacement and additional unused type rows. The machine executes the
+replacement, additional unused type rows and a trailing internal never
+type with no physical representation. The machine executes the
 destructions even though the graph projection omits them.
 
 * [`Linked.sound`](Blood/Compiler/BIR/Ownership/Safety.lean) applies to
@@ -1530,33 +1539,57 @@ destructions even though the graph projection omits them.
   replay the same flow invariant with a representation check at each
   step. Occupied owned registers contain owners. Usable borrowed
   registers carry a lender that is still live.
+* A linear ticket containing only a number has a plain register in
+  the reference-counting table. [`Linked.plain_record`](Blood/Compiler/BIR/Ownership/Owners.lean)
+  proves that it still has a unique unconsumed owner of the original
+  type. [`Linked.field`](Blood/Compiler/BIR/Ownership/Address.lean)
+  requires the wire's field ordinal and child type to match the actual
+  declaration. This also lets `writePair` destroy the second string
+  while a live view of the first crosses that write.
 * [`Linked.view` and `Linked.covered`](Blood/Compiler/BIR/Ownership/Contract.lean)
   tie every returned handle and every access to the original graph's
   origin and effect claims. [`Bounds.endpoints`](Blood/Compiler/BIR/Ownership/Bounds.lean)
   proves the endpoints of a full-string slice when the four preceding
   operations execute successfully. A subscript still needs a dynamic check.
 
-The [fixtures](Tests/BIR/Ownership/Fixtures.lean) pair fourteen graphs
+The [fixtures](Tests/BIR/Ownership/Fixtures.lean) pair 24 graphs
 with complete modules from each compiler version. They include both
 arms of a conditional move, a view kept across an unrelated write and
 two shared handles indexed by potentially equal arguments. [Flow controls](Tests/BIR/Ownership/Controls.lean)
 change the graph and bytecode together to exercise stale handles and
 second moves. [Further tests](Tests/BIR/Ownership/Mutations.lean) alter
 loan IDs, runtime guards, register ownership modes and module names.
+The [record controls](Tests/BIR/Ownership/RecordControls.lean) include
+a bitwise copy of a linear ticket, destruction of the wrong sibling and
+a field-type mismatch between the instruction and the declaration.
 
 The [path evaluator](Blood/Compiler/BIR/Ownership/Replay.lean) runs
-the physical instructions without consulting the invariant. Every successful replay reaches
+the physical instructions without consulting the invariant. Every
+successful replay reaches
 the stated store with exactly its recorded actions. Every finite run
 has such a replay, including the intermediate instruction positions.
 [`finished`](Blood/Compiler/BIR/Ownership/Finish.lean) specializes both
 directions to returns. The [batch contract](Tests/BIR/Ownership/Routes.lean)
-requires eighteen concrete returning paths per revision. Each one
+requires 30 concrete returning paths per revision. Each one
 supplies the expected payload, owners of the asserted slots and full
 exit obligations. An unreachable return cannot satisfy the contract.
 
+In `scoreWhile` the compiler subtracts one with no overflow test.
+[`Linked.arithmetic`](Blood/Compiler/BIR/Ownership/Guards.lean)
+checks that all incoming edges are true arms of a positive test and
+that the next block reloads the same field and subtracts exactly one.
+For every successful execution of those reads and that branch, the
+[word semantics](Blood/Compiler/BIR/Ownership/Counter.lean) proves
+that the operation is defined and returns the mathematical predecessor.
+The ownership proof holds for arbitrary iteration counts. The test
+executes both an immediate exit and two passes through the loop.
+
 This is an ownership semantics for successful instruction steps. It
 models destruction as transfer to a consumer and follows either side
-of a branch. It does not prove the native string runtime, exact string
+of a branch. Its record cases cover whole linear transfers and
+independently tracked fields of borrowed records. As in the graph
+semantics, a formal with projected uses is represented by its accessed
+fields. It does not prove the native string runtime, exact string
 results, the source-to-graph translation, or the allocator. It requires
 one closed library function, no side-table lifetime transitions, and
 the [supported instruction forms](Blood/Compiler/BIR/Ownership/Lift.lean).

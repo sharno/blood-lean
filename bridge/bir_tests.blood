@@ -6,9 +6,13 @@ namespace blood.own;
 priv fn lean_linked(name: str, p: ProbeBody, checked: CheckedBody, move all: blood.Sigs, faults: blood.link.UnitFaults)
     -> blood.link.LinkedBir fails { blood.Unsupported, std.Malformed, compiler.InvalidBir, compiler.BodyGap, blood.link.RtMissing } {
     all.lineages = [blood.DefSubject.Instance { id: h } for h in all.defs]
+    // Nominal references are also resolved in the pre-definition
+    // environment. Use the same instance identity in both tables.
+    let deps = p.env.clone()
+    deps.lineages = [blood.DefSubject.Instance { id: h } for h in deps.defs]
     let id = all.defs[p.env.defs.len()]
-    let planned = blood.link.plan_unit(checked, [], p.env)?
-    let scan = blood.link.instance_scan(planned.unit, id, p.env)?
+    let planned = blood.link.plan_unit(checked, [], deps)?
+    let scan = blood.link.instance_scan(planned.unit, id, deps)?
     let unit = blood.link.LinkUnit { id, unit: planned.unit, refs: scan.refs, nominals: scan.nominals, symbol: .Some(compiler.public_symbol(name)) }
     blood.link.link_bir_named([unit], all, [], [], [], "x86_64-unknown-linux-gnu",
         compiler.EntryAbi.Library, .None, blood.link.LinearPolicy.AllowWithProof, faults)?

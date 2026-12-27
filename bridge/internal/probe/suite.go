@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 )
 
-// Suite produces the scalar, linked cleanup and string ownership evidence
+// Suite produces scalar, linked cleanup, string and record evidence
 // in one batch. Each graph and wire pair uses the same source declaration.
 func Suite() ([]byte, error) {
 	const path = "Tests/Exports/probes.txt"

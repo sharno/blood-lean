@@ -88,7 +88,7 @@ private def stale (e : Example) : Bool :=
     binders := [.mut, .mut, .move]
     changes := [[⟨0, []⟩], [], []]
     blocks := e.graph.blocks.map fun b => {b with ops := b.ops.set 7 (.fill (slot 0) 5)}}
-  e.flow modified graph (.scheduled { direct := [0] })
+  e.flow modified graph (.scheduled { direct := [slot 0] })
 
 /-- Keep the branch graph and wire in agreement about a second use
 of a register whose string was already moved to another slot. -/
@@ -108,7 +108,7 @@ theorem lifetime :
 exit obligation and the graph's own lender claims. -/
 theorem wrong_claims :
     (exampleNamed "borrowAndWrite").any (fun e =>
-      e.flow e.fn e.graph (.scheduled {direct := [2]})) = true ∧
+      e.flow e.fn e.graph (.scheduled {direct := [slot 2]})) = true ∧
     (exampleNamed "twoElements").any (fun e =>
       e.flow e.fn {e.graph with origins := [[⟨[], .view, [.held 0 []]⟩]]} .transfer) = true ∧
     (exampleNamed "expose").any (fun e =>
