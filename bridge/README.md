@@ -47,7 +47,9 @@ lake build Tests.Ownership.Executions Tests.Ownership.Controls
 
 The [BIR probes](bir_tests.blood) compile twelve separate functions,
 plan the checked body, scan references, and call the library linker and
-`write_module`. The closed probe returns the environment preceding the
+`write_module`. The two basic examples are followed by the same
+[probe records](../Tests/Exports/probes.txt) that the scalar batch
+proof checks against the original source. The closed probe returns the environment preceding the
 selected definition. A sentinel makes the completed definition table
 available to the linker. The probe uses in-memory instance identities,
 an empty host plan and the x86-64 Linux target. Blood's `decode_version`
@@ -56,6 +58,7 @@ provides a separate smoke test. Go preserves the hex payload verbatim.
 ```sh
 go run bridge/export.go "$BLOOD" --bir | cmp Tests/BIR/Wire/Modules.hex -
 lake build Tests.BIR.Wire.Controls Tests.BIR.Wire.Mutations
+lake build Tests.BIR.Scalar.Basic Tests.BIR.Scalar.Exports Tests.BIR.Scalar.Optimizations
 ```
 
 The [vacancy probes](vacancies_tests.blood) run the closed compiler harness

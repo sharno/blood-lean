@@ -15,6 +15,7 @@ import Blood.Prove.Signed.Divide
 import Blood.Prove.Signed.Multiply
 import Blood.Prove.Witness.Offsets
 import Blood.Scalar.Batch
+import Blood.Scalar.BIR.Validate
 import Blood.Prove.Numeric.Contract
 import Blood.Prove.Numeric.Control.Link
 import Blood.Prove.Stamped.Disequality

@@ -7,7 +7,9 @@ temporaries on every structured exit.
 The [combined checker](#ownership-at-every-instruction) checks loans,
 linear ownership, effects and cleanup along the same execution.
 The [binary reader](#reading-linked-bir) also checks a fragment of
-serialized BIR directly in Lean.
+serialized BIR directly in Lean. For ten scalar exports it connects
+the [actual linked bytes](#checking-optimized-bir) to the source,
+ownership graph and emitted LLVM.
 
 ## Try it
 
@@ -1620,6 +1622,49 @@ metadata definitions, backend optimization, the runtime or machine code.
 
 The [reproduction steps](bridge/README.md#llvm-definitions) include building
 the pinned compiler and comparing the generated terms.
+
+### Checking optimized BIR
+
+[`BIR.certified`](Blood/Scalar/BIR/Validate.lean) links the scalar
+batch proof to complete version 30 libraries. For every accepted
+row, `Linked.exact` identifies the original bytes, `Linked.sound`
+gives [ownership safety](#ownership-at-every-instruction) at every
+instruction boundary, and `Linked.correct` shows agreement of the
+source, checked graph, optimized BIR and internal LLVM definition on
+every input. This includes the precise trap and any backing data
+outside the live slice.
+
+The [lifter](Blood/Scalar/BIR/Lift.lean) checks placements of read-only
+words, borrowed slices, registers and addressable temporaries. It
+recreates the reference graph from the decoded instructions. Register
+operands must be disjoint from the reserved storage for temporaries.
+The verifier compares the entire graph with the one obtained from the
+checked-body probe, including branch destinations, index expressions,
+ownership transfers and inferred read effects.
+
+The [BIR machine](Blood/Scalar/BIR/Machine.lean) distinguishes ordinary
+runtime checks from preconditions on optimized operations. A failed
+precondition leaves execution undefined. The [path checker](Blood/Scalar/BIR/Walk.lean)
+proves equality of the two machines' states at every block budget.
+Facts refer to immutable arguments and expressions. For example, the
+second read in `twiceRead` is safe only after the first one succeeds.
+In `distance`, successful checked subtraction leaves room to add the
+subtrahend back. A wrapping subtraction would require a different proof.
+
+[Ten exports](Tests/BIR/Scalar/Exports.lean) check eight specialized
+instructions across six definitions. The [controls](Tests/BIR/Scalar/Optimizations.lean)
+invert five branches, remove the first bounds check on a repeated read,
+or suppress a necessary overflow check. All fail the guard proof,
+including the two cases where the reference graph is unchanged.
+[Two additional libraries](Tests/BIR/Scalar/Basic.lean) establish a
+constant result and checked addition without an LLVM premise.
+
+This part is limited to closed single-definition x86-64 Linux libraries
+with plain register ownership, empty before/after and edge actions,
+and the supported word and slice instructions. It recomputes safety
+from the instructions. It does not verify the computed liveness hints,
+an arbitrary BIR interpreter, the linker, or the production serializer
+itself. The graph and BIR machines share scalar actions and memory.
 
 ## Linking calls
 

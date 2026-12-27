@@ -191,6 +191,24 @@ func TestSeparateEnvironments(t *testing.T) {
 	}
 }
 
+func TestWireHarness(t *testing.T) {
+	const marker = "        // Insert scalar cases here.\n"
+	const record = "inc\n@overflow(wrap)\nfn inc(x: u64) -> u64 { x + 1u64 }\n"
+	job, err := wireHarness([]byte("header\n"+marker+"footer"), record)
+	want := "header\n" + `        ("inc", "@overflow(wrap)\nfn inc(x: u64) -> u64 { x + 1u64 }"),` + "\nfooter"
+	if err != nil || string(job.code) != want {
+		t.Fatalf("unexpected linker harness %q (%v)", job.code, err)
+	}
+	for _, template := range []string{"", marker + marker} {
+		if _, err := wireHarness([]byte(template), record); err == nil {
+			t.Errorf("accepted ambiguous boundary %q", template)
+		}
+	}
+	if _, err := wireHarness([]byte(marker), ""); err == nil {
+		t.Error("accepted empty record")
+	}
+}
+
 func TestScalarBatch(t *testing.T) {
 	const template = "head\n" + `test "export checked graphs to Lean" { unreachable }`
 	const records = "inc\n@overflow(wrap)\nfn inc(x: u64) -> u64 { x + 1u64 }\n\n" +

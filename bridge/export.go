@@ -227,23 +227,46 @@ var scalar = regexp.MustCompile(`^([a-z][A-Za-z0-9]*)\n((?:@overflow\(wrap\)\n)?
 
 const firstTest = `test "export checked graphs to Lean" {`
 
+// The two compiler invocations use exactly the same definition text.
+func scalarCases(records string) (string, error) {
+	if !strings.HasSuffix(records, "\n") {
+		return "", fmt.Errorf("missing probe boundary")
+	}
+	var cases strings.Builder
+	for i, entry := range strings.Split(strings.TrimSuffix(records, "\n"), "\n\n") {
+		probe := scalar.FindStringSubmatch(entry)
+		if len(probe) != 4 || probe[1] != probe[3] {
+			return "", fmt.Errorf("invalid scalar probe %d", i+1)
+		}
+		fmt.Fprintf(&cases, "        (%q, %q),\n", probe[1], probe[2])
+	}
+	return cases.String(), nil
+}
+
+func wireHarness(code []byte, records string) (harness, error) {
+	const marker = "        // Insert scalar cases here.\n"
+	if bytes.Count(code, []byte(marker)) != 1 {
+		return harness{}, fmt.Errorf("expected one scalar case boundary")
+	}
+	cases, err := scalarCases(records)
+	if err != nil {
+		return harness{}, err
+	}
+	return ownership(bytes.Replace(code, []byte(marker), []byte(cases), 1), renderWire), nil
+}
+
 func batchHarness(code []byte, records string) (harness, error) {
 	head, _, ok := strings.Cut(string(code), firstTest)
-	if !ok || !strings.HasSuffix(records, "\n") {
-		return harness{}, fmt.Errorf("missing test or probe boundary")
+	if !ok {
+		return harness{}, fmt.Errorf("missing test boundary")
 	}
-	entries := strings.Split(strings.TrimSuffix(records, "\n"), "\n\n")
-	rows := make([]string, len(entries))
-	for i, entry := range entries {
-		probe := scalar.FindStringSubmatch(entry)
-		if probe == nil || probe[1] != probe[3] {
-			return harness{}, fmt.Errorf("invalid scalar probe %d", i+1)
-		}
-		rows[i] = fmt.Sprintf("        (%q, %q),\n", probe[1], probe[2])
+	cases, err := scalarCases(records)
+	if err != nil {
+		return harness{}, err
 	}
 	test := `test "export scalar batch" {
     let cases = [
-` + strings.Join(rows, "") + `    ]
+` + cases + `    ]
     for (name, src) in cases {
         let body = lean_standalone(name, "namespace p;\n$src")?
         provide { std.sys.SystemStdio } { std.sys.Stdio.eprintln("LEAN $name $body") }
@@ -313,7 +336,11 @@ func prepare(args []string) (harness, error) {
 		if err != nil {
 			return harness{}, err
 		}
-		return ownership(code, renderWire), nil
+		records, err := os.ReadFile(filepath.Join("Tests", "Exports", "probes.txt"))
+		if err != nil {
+			return harness{}, err
+		}
+		return wireHarness(code, string(records))
 	}
 	if slices.Equal(args, []string{"--intern"}) {
 		const name = "interner_tests.blood"
