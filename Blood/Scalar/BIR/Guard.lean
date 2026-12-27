@@ -13,7 +13,7 @@ def arithmeticGuard (path : History k) (a b : Expr k) : Operator → Bool
   | .mul => match b with
     | .lit scale => path.any (scaleBound a scale)
     | _ => false
-  | .div | .rem => path.contains (.greater b (.lit 0))
+  | .div | .rem => path.contains (.greater b (.lit 0)) || path.any (usedDivisor b)
   | .shl | .shr => path.contains (.greater (.lit 64) b)
   | .bitAnd | .bitOr | .bitXor => true
 
@@ -61,7 +61,8 @@ theorem Known.binary (known : Known c path) (ha : a.eval c.mode c.args = .ok x)
       simp only [Operator.eval, Scalar.arithmetic, dite_eq_left room]
       exact ⟨_, rfl⟩
   case div | rem =>
-    have NZ : y.val ≠ 0 := Nat.ne_of_gt (known.greater test hb rfl)
+    have NZ : y.val ≠ 0 := test.elim (fun gt => Nat.ne_of_gt (known.greater gt hb rfl))
+      (known.nonzero hb)
     simp [Operator.eval, NZ]
   case shl | shr =>
     have lt : y.val < 64 := known.greater test rfl hb

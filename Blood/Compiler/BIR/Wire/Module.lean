@@ -25,9 +25,9 @@ def ABI.trailer : ABI → Bytes
   | .program | .report => [0]
   | .library => [1, 0, 0, 0, 0]
 
-/-- A decoded v30 module, retaining the separate definition and frame
+/-- The common module data, retaining the separate definition and frame
 tables. Shape and index consistency are checked after decoding. -/
-structure Module where
+structure Payload where
   /-- Target triple as encoded. -/
   target : String
   /-- Reference to the entry function. -/
@@ -46,22 +46,37 @@ structure Module where
   names : List (Id .reference × String)
 deriving Repr, DecidableEq
 
-/-- The v30 envelope has a five-byte prefix. -/
-def magic : Bytes := [66, 73, 82, 1, 30]
+/-- Retain the version so two distinct wire formats cannot describe
+the same decoded value even when the slot table is empty. -/
+structure Module extends Payload where
+  /-- Version read directly from the envelope. -/
+  version : Version
+deriving Repr, DecidableEq
 
 /-- This fragment requires checked bounds, zero arena capacity, no arena
 or process state, and empty baked, nominal, constant, service and runtime
 tables. Each frame is decoded separately and must consume its own slice. -/
-def envelope (abi : ABI) : Codec Module :=
-  let triple := (after magic text).before [abi.tag, 0, 0]
+def payload (abi : ABI) (v : Version) : Codec Payload :=
+  let triple := text.before [abi.tag, 0, 0]
   let entry := (idOf .reference).before [0, 0]
   let types := node.vector.before [0, 0, 0, 0, 0, 0, 0]
-  let functions := function.framed.vector.before [0]
+  let functions := (function v).framed.vector.before [0]
   let names := (idOf .reference ⊗ text).vector.before (0 :: abi.trailer)
   (triple ⊗ entry ⊗ text.vector ⊗ reference.vector ⊗ types ⊗
     (idOf .reference).vector ⊗ functions ⊗ names).record
       (fun (t, e, s, r, ts, ds, fs, ns) => ⟨t, e, s, r, ts, ds, fs, ns⟩)
       (fun m => (m.target, m.entry, m.strings, m.refs, m.types, m.definitions, m.functions, m.names))
+
+/-- The version byte selects the slot grammar for every function.
+There is no retry with another grammar on a malformed payload. -/
+def envelope (abi : ABI) : Codec Module :=
+  after [66, 73, 82, 1] <| tagged (fun m =>
+    match m.version with
+    | .v30 => 30 :: (payload abi .v30).pack m.toPayload
+    | .v31 => 31 :: (payload abi .v31).pack m.toPayload) fun
+    | 30 => arm (payload abi .v30) (fun p => ⟨p, .v30⟩)
+    | 31 => arm (payload abi .v31) (fun p => ⟨p, .v31⟩)
+    | _ => reject
 
 /-- Hard upper bound of the pinned envelope reader. -/
 def maxBytes : Nat := 536870912

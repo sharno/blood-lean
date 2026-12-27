@@ -1452,9 +1452,12 @@ declaration's Discard constraint, destruction or allocating fresh owners.
 [`Wire.check`](Blood/Compiler/BIR/Wire/Layout.lean) takes bytes and
 an expected entry ABI. The [native harness](bridge/bir_tests.blood)
 compiles and links twelve separate libraries. The only data it sends
-to Lean are their names and [complete byte strings](Tests/BIR/Wire/Modules.hex).
-Lean reads the version 30 envelope, type and symbol tables, solved
-functions, compressed initialization rows and ownership frames.
+to Lean are their names and complete byte strings for
+[version 30](Tests/BIR/Wire/Modules.hex) and [version 31](Tests/BIR/Wire/Modules31.hex).
+Lean reads the envelope, type and symbol tables, solved functions,
+compressed initialization rows and ownership frames. The version byte
+selects the slot format. Version 31 includes an optional presentation-local
+ordinal. The decoder retains both the ordinal and the version.
 
 There are two checks.
 
@@ -1478,7 +1481,8 @@ overlong integers and frame boundaries. [Another 22 edits](Tests/BIR/Wire/Mutati
 still decode but fail table validation. They include a copy of the wrong
 parameter, a missing edge, and a run claiming 2^62 slots.
 
-This is a strict subset of [the pinned format](https://github.com/anomalyco/blood/blob/05c5a1ce22e43727360824d182130f9f1e2b1394/compiler/bir/bir.blood).
+This is a strict subset of [version 30](https://github.com/anomalyco/blood/blob/05c5a1ce22e43727360824d182130f9f1e2b1394/compiler/bir/bir.blood)
+and [version 31](https://github.com/anomalyco/blood/blob/de1daa0132a7cba12e96d7d92bc313f8981c2433/compiler/bir/bir.blood).
 It requires solved frames, empty nominal, baked, constant, service and
 runtime tables, and the supported [instruction tags](Blood/Compiler/BIR/Wire/Instructions.lean).
 It preserves origin numbers as data. It does not resolve them to source
@@ -1635,7 +1639,7 @@ the pinned compiler and comparing the generated terms.
 ### Checking optimized BIR
 
 [`BIR.certified`](Blood/Scalar/BIR/Validate.lean) links the scalar
-batch proof to complete version 30 libraries. For every accepted
+batch proof to complete libraries in both formats. For every accepted
 row, `Linked.exact` identifies the original bytes, `Linked.sound`
 gives [ownership safety](#ownership-at-every-instruction) at every
 instruction boundary, and `Linked.correct` shows agreement of the
@@ -1660,7 +1664,15 @@ second read in `twiceRead` is safe only after the first one succeeds.
 In `distance`, successful checked subtraction leaves room to add the
 subtrahend back. A wrapping subtraction would require a different proof.
 
-[Ten exports](Tests/BIR/Scalar/Exports.lean) check eight specialized
+[The second compiler revision](Tests/BIR/Scalar/Current.lean) removes
+the second zero check in `(x / y) / y` in both BIR and LLVM. A previous
+successful division or remainder implies that the same divisor expression
+is nonzero on this path. The dividend may differ. The first division
+still traps on zero. [Comparing decoded modules](Tests/BIR/Wire/Versions.lean)
+checks that this is the only change beyond the new slot metadata and
+version in all twelve BIR payloads.
+
+[The original ten exports](Tests/BIR/Scalar/Exports.lean) check eight specialized
 instructions across six definitions. The [controls](Tests/BIR/Scalar/Optimizations.lean)
 invert five branches, remove the first bounds check on a repeated read,
 or suppress a necessary overflow check. All fail the guard proof,

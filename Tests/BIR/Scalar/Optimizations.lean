@@ -1,5 +1,5 @@
 import Blood.Scalar.BIR.Validate
-import Tests.BIR.Wire.Fixtures
+import Tests.BIR.Wire.Versions
 
 namespace Blood.Scalar.BIR.Tests
 set_option maxRecDepth 65536
@@ -17,6 +17,11 @@ private def changed (a : Wire.Artifact) (edit : Wire.Block → Wire.Block) : Opt
 private def omitOverflow (i : Wire.Instruction) : Wire.Instruction :=
   if let .binary dst ty .addChecked x y := i.op then
     { i with op := .binary dst ty .addNoWrap x y }
+  else i
+
+private def omitDivision (i : Wire.Instruction) : Wire.Instruction :=
+  if let .binary dst ty .divChecked x y := i.op then
+    { i with op := .binary dst ty .divNonZero x y }
   else i
 
 private def omitBounds (i : Wire.Instruction) : Wire.Instruction :=
@@ -48,6 +53,18 @@ theorem premature :
     (Wire.artifacts Wire.Tests.input).any (fun rows =>
       exposed rows "sum" .binary omitOverflow (pair (2^64 - 1) 1) .overflow &&
       exposed rows "twiceRead" .slice omitBounds (array empty 0 127) .bounds) = true := by decide +kernel
+
+/-- The v31 writer leaves only the first check. Without that check
+there is no proof for the first quotient on zero. A different divisor
+cannot reuse a fact about the previous one either. -/
+theorem divisor :
+    (Wire.artifacts Wire.Tests.input31).any (fun rows =>
+      exposed rows "twiceDiv" .binary omitDivision (pair 7 0) .division) = true ∧
+    let x : Expr .binary := .var .left
+    let y : Expr .binary := .var .right
+    proves [.done (.binary .div x y)] (.binary .rem y x) = false ∧
+    proves [.done (.binary .rem x y)] (.binary .div y y) = true :=
+  by decide +kernel
 
 /-- The presence of a comparison somewhere in the graph is insufficient.
 Putting guarded operations on the opposite branch invalidates them. -/

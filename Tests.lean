@@ -41,6 +41,7 @@ import Tests.BIR.Wire.Controls
 import Tests.BIR.Wire.Mutations
 import Tests.BIR.Scalar.Basic
 import Tests.BIR.Scalar.Exports
+import Tests.BIR.Scalar.Current
 import Tests.BIR.Scalar.Optimizations
 import Tests.Infer.TrailCases
 import Tests.Infer.Resolve

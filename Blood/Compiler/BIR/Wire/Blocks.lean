@@ -3,7 +3,7 @@ import Blood.Compiler.BIR.Wire.Instructions
 namespace Blood.Compiler.BIR.Wire
 open Codec
 
-/-- All six terminal transfers in the v30 format. -/
+/-- All six terminal transfers in the supported formats. -/
 inductive Terminator where
   /-- Jump to another block. -/
   | jump (target : Id .block)
@@ -99,6 +99,14 @@ deriving Repr, DecidableEq
 def slotKind : Codec SlotKind :=
   enumeration [.localVar, .temp, .paramValue, .paramSink, .paramBorrow, .paramInout]
 
+/-- The two supported formats differ in the middle of a slot record. -/
+inductive Version where
+  /-- Slot kind immediately followed by ownership. -/
+  | v30
+  /-- Optional presentation-local ordinal after the slot kind. -/
+  | v31
+deriving Repr, DecidableEq
+
 /-- A local or temporary slot of one function. -/
 structure Slot where
   /-- Ordinal within this function. -/
@@ -109,6 +117,8 @@ structure Slot where
   ty : Id .type
   /-- Slot role. -/
   kind : SlotKind
+  /-- No such field is encoded in v30. The v31 field can also be absent. -/
+  presLocal : Option (Id .presLocal)
   /-- Role prior to any post-decoding normalization by Blood. -/
   ownership : SlotOwn
   /-- Flagged for conditional destruction. -/
@@ -117,9 +127,12 @@ deriving Repr, DecidableEq
 
 /-- Keep the original slot information so disagreement with the
 parallel frame table can be rejected. -/
-def slot : Codec Slot :=
-  (idOf .slot ⊗ text ⊗ idOf .type ⊗ slotKind ⊗ slotOwn ⊗ flag).record
-    (fun (i, n, t, k, o, g) => ⟨i, n, t, k, o, g⟩)
-    (fun s => (s.id, s.name, s.ty, s.kind, s.ownership, s.guarded))
+def slot (v : Version) : Codec Slot :=
+  let localId : Codec (Option (Id .presLocal)) := match v with
+    | .v30 => empty.record (fun _ => none) (fun _ => ())
+    | .v31 => (idOf .presLocal).optional
+  (idOf .slot ⊗ text ⊗ idOf .type ⊗ slotKind ⊗ localId ⊗ slotOwn ⊗ flag).record
+    (fun (i, n, t, k, p, o, g) => ⟨i, n, t, k, p, o, g⟩)
+    (fun s => (s.id, s.name, s.ty, s.kind, s.presLocal, s.ownership, s.guarded))
 
 end Blood.Compiler.BIR.Wire

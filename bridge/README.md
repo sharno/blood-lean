@@ -61,6 +61,15 @@ lake build Tests.BIR.Wire.Controls Tests.BIR.Wire.Mutations
 lake build Tests.BIR.Scalar.Basic Tests.BIR.Scalar.Exports Tests.BIR.Scalar.Optimizations
 ```
 
+The [second transcript](../Tests/BIR/Wire/Modules31.hex) and
+[LLVM definitions](../Tests/BIR/Scalar/Functions31.ll) come from
+[Blood de1daa01](https://github.com/anomalyco/blood/tree/de1daa0132a7cba12e96d7d92bc313f8981c2433).
+The checked graphs of the ten exports match the earlier ones exactly.
+Run `lake build Tests.BIR.Wire.Versions Tests.BIR.Scalar.Current` to check
+the new slot format and the optimization in `twiceDiv`. These proofs
+cover this compiler output. The original source proofs still use the
+pinned revision.
+
 The [vacancy probes](vacancies_tests.blood) run the closed compiler harness
 and export both accepting and rejecting examples of indexed linear stores.
 Each snapshot includes the paths, temporary value names, reachable blocks,
@@ -429,7 +438,7 @@ lake build Tests.Signed Tests.Kernel.Limits Tests.Stamped
 ## Trust boundary
 
 For `--bir`, Lean checks the [binary payload](../Blood/Compiler/BIR/Wire/Module.lean)
-directly against its own version 30 format. It also checks the supplied
+directly against its version 30 and 31 grammars. It also checks the supplied
 name against the corresponding entry name. The association with a
 particular compiler build and source invocation still depends on the
 harness and transport. Ordinary checked-body projections below have a

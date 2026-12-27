@@ -19,6 +19,8 @@ inductive Table where
   | loan
   /-- A source operation ordinal. -/
   | origin
+  /-- A presentation local used by the debugger, distinct from a BIR slot. -/
+  | presLocal
 deriving Repr, DecidableEq
 
 /-- No out-of-range u32 can be turned into an identifier. -/

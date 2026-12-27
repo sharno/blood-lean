@@ -112,4 +112,28 @@ theorem Known.product (known : Known c path) (ha : a.eval c.mode c.args = .ok x)
   have lt := known.greater hit rfl ha
   exact Nat.lt_of_le_of_lt (Nat.mul_le_mul_right _ (by omega)) limit
 
+/-- Reaching the normal continuation of either operation establishes
+nonzero for this exact divisor expression. The dividend can change. -/
+def usedDivisor (b : Expr k) : Fact k → Bool
+  | .done (.binary .div _ r) | .done (.binary .rem _ r) => r == b
+  | _ => false
+
+theorem Known.nonzero (known : Known c path) (hb : b.eval c.mode c.args = .ok y)
+    (prior : path.any (usedDivisor b) = true) : y.val ≠ 0 := by
+  obtain ⟨fact, hit, used⟩ := List.any_eq_true.mp prior
+  unfold usedDivisor at used
+  split at used <;> try contradiction
+  all_goals
+    rename_i l r
+    have same : r = b := eq_of_beq used
+    subst r
+    obtain ⟨_, ok⟩ := known _ hit
+    intro zero
+    rw [Expr.eval] at ok
+    cases left : l.eval c.mode c.args with
+    | error => rw [left] at ok; contradiction
+    | ok =>
+      simp only [left, hb, ok_bind, Operator.eval] at ok
+      split at ok <;> contradiction
+
 end Blood.Scalar.BIR
