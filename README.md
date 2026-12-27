@@ -926,6 +926,28 @@ above. The [site projection](Blood/Compiler/Infer/Fresh/Source/Site.lean)
 checks every expectation variant. The [parsed lookups](Tests/Infer/Fresh/Lookup.lean)
 retain the original name and provenance across solver edits.
 
+#### Interning and first-use numbering
+
+[`Intern.borrow_correct`](Blood/Compiler/Infer/Intern/Correct.lean)
+proves that the interning model returns the first equal row or
+appends once at the old length. This holds for every stable node hash,
+including arbitrary collisions. [Linear probing](Blood/Compiler/Infer/Intern/Total.lean)
+visits at most one full revolution. [Placement](Blood/Compiler/Infer/Intern/Insert.lean)
+preserves earlier searches and indexes duplicates under their first ID.
+The same proof handles [rehashing and backfilling](Blood/Compiler/Infer/Intern/Fill.lean).
+The capacity proof includes the growth triggered by the final legal
+32-bit ordinal.
+
+The [caller invariant](Blood/Compiler/Infer/Intern/Sync.lean) admits
+an empty index, external appends to a matching prefix, and a shrink
+below the indexed count. A caller replacing rows at the same length
+must invalidate the index first. The [tests](Tests/Infer/Intern/Collision.lean)
+give a counterexample for that precondition and check wraparound,
+missing columns and load thresholds. The [allocator theorem](Tests/Infer/Intern/Allocate.lean)
+combines this model with the parsed allocation body. The type-count
+error case assumes that the variable ordinal made before the call
+fits its own 32-bit representation.
+
 ### Place overlap and hole identity
 
 The [shared rule](Blood/Compiler/Overlap/Specification.lean) distinguishes

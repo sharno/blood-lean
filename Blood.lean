@@ -60,6 +60,7 @@ import Blood.Compiler.Infer.Unify.Probe.Correspondence
 import Blood.Compiler.Infer.Fresh.Concrete
 import Blood.Compiler.Infer.Fresh.Source.Execute
 import Blood.Compiler.Infer.Fresh.Source.Site
+import Blood.Compiler.Infer.Intern.Variable
 import Blood.Compiler.Infer.Unify.Vector.Binders
 import Blood.Compiler.Infer.Unify.Vector.Execute
 import Blood.Compiler.Infer.Unify.Nominal.Bounds
