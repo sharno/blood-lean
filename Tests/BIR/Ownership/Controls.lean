@@ -23,7 +23,7 @@ def exampleNamed (name : String) : Option Example := do
   let m ← Wire.decode .library a.bytes
   let [f] := m.functions | none
   let graph ← original.lookup name
-  let duty ← contracts.lookup name
+  let (duty, _) ← contracts.lookup name
   return ⟨m, f, graph, duty⟩
 
 /-- Controls at the byte, lift and flow boundaries. Require the altered

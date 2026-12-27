@@ -57,12 +57,28 @@ private def renamed : Bool := (exampleNamed "identity").any fun e =>
   let m := {e.program with names := [(e.program.entry, "passStr")]}
   let a : Wire.Artifact := ⟨"identity", (Wire.envelope .library).pack m⟩
   (link a.bytes e.graph e.duty 64).isSome &&
-    !accepts ("identity", e.duty) (("identity", e.graph), a)
+    !accepts ("identity", e.duty, .straight ⟨.loan (.held (slot 0)), []⟩) (("identity", e.graph), a)
 
 theorem matching :
     renamed = true ∧ validate original.dropLast input = false ∧
     validate (original ++ original) input = false ∧
     validate original.reverse input = false ∧ validate original (input ++ input) = false := by
+  decide +kernel
+
+/-- A premature stop, an edge skipping the conditional, and a path
+continuing past a return all fail. Exchanging the expected outgoing
+identities fails on both real paths. -/
+private def routes (e : Example) : Bool :=
+  let bytes := (Wire.envelope .library).pack e.program
+  (link bytes e.graph e.duty 64).any fun v =>
+    let p := v.program
+    let wrong : Routes :=
+      .branch ⟨.owner (slot 1), [(slot 0, slot 1)]⟩ ⟨.owner (slot 0), [(slot 0, slot 0)]⟩
+    (finish p []).isNone && (finish p [4]).isNone && (finish p [2, 4, 4]).isNone &&
+    wrong.cases.all fun (path, expect) =>
+      (finish p path).any fun (out, r) => !expect.matches out r
+
+theorem rejected_routes : (exampleNamed "strSwapWhen").any routes = true := by
   decide +kernel
 
 end Blood.Compiler.BIR.Ownership.Tests

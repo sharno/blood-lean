@@ -1542,7 +1542,17 @@ arms of a conditional move, a view kept across an unrelated write and
 two shared handles indexed by potentially equal arguments. [Flow controls](Tests/BIR/Ownership/Controls.lean)
 change the graph and bytecode together to exercise stale handles and
 second moves. [Further tests](Tests/BIR/Ownership/Mutations.lean) alter
-loan IDs, runtime guards, registration modes and module names.
+loan IDs, runtime guards, register ownership modes and module names.
+
+The [path evaluator](Blood/Compiler/BIR/Ownership/Replay.lean) runs
+the physical instructions without consulting the invariant. Every successful replay reaches
+the stated store with exactly its recorded actions. Every finite run
+has such a replay, including the intermediate instruction positions.
+[`finished`](Blood/Compiler/BIR/Ownership/Finish.lean) specializes both
+directions to returns. The [batch contract](Tests/BIR/Ownership/Routes.lean)
+requires eighteen concrete returning paths per revision. Each one
+supplies the expected payload, owners of the asserted slots and full
+exit obligations. An unreachable return cannot satisfy the contract.
 
 This is an ownership semantics for successful instruction steps. It
 models destruction as transfer to a consumer and follows either side

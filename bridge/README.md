@@ -300,8 +300,9 @@ It leaves the source checkout and installed toolchain untouched.
   graphs and LLVM syntax. It reads `Modules.hex`, `Views.hex` and
   `Functions.ll`, checks the two basic probes, proves the scalar batch
   for all inputs and verifies the new ownership modules against their
-  graphs and cleanup contracts. These four files are enough to replay this
-  evidence with the same Lean project.
+  graphs and cleanup contracts. This includes eighteen returning paths
+  with independently specified payloads and retained owners. These four
+  files are enough to replay this evidence with the same Lean project.
 * The [independent proof check](#independent-proof-check) includes the
   new module and requires all four of its public theorems by name. A successful
   run emits a single JSON record with the exact revision, proof counts

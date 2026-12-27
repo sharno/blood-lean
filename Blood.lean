@@ -48,7 +48,7 @@ import Blood.Compiler.Own.Numbers.Continuity
 import Blood.Compiler.BIR.Stores.Alignment
 import Blood.Compiler.BIR.Wire.Sound
 import Blood.Compiler.BIR.Wire.Transport
-import Blood.Compiler.BIR.Ownership.Contract
+import Blood.Compiler.BIR.Ownership.Finish
 import Blood.Compiler.Infer.Trail.Execute
 import Blood.Compiler.Infer.Find.Execute
 import Blood.Compiler.Infer.Resolve.Execute

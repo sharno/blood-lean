@@ -149,6 +149,6 @@ theorem change : original ≠ current ∧ original.map Prod.fst = current.map Pr
 
 theorem pinned : Certified original input := certified (by decide +kernel)
 
-theorem latest : Certified current input31 := certified (by decide +kernel)
+theorem v31 : Certified current input31 := certified (by decide +kernel)
 
 end Blood.Compiler.BIR.Ownership.Tests
