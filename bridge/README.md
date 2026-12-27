@@ -45,6 +45,19 @@ go run bridge/export.go "$BLOOD" --ownership | cmp Tests/Ownership/Fixtures.lean
 lake build Tests.Ownership.Executions Tests.Ownership.Controls
 ```
 
+The [BIR probes](bir_tests.blood) compile twelve separate functions,
+plan the checked body, scan references, and call the library linker and
+`write_module`. The closed probe returns the environment preceding the
+selected definition. A sentinel makes the completed definition table
+available to the linker. The probe uses in-memory instance identities,
+an empty host plan and the x86-64 Linux target. Blood's `decode_version`
+provides a separate smoke test. Go preserves the hex payload verbatim.
+
+```sh
+go run bridge/export.go "$BLOOD" --bir | cmp Tests/BIR/Wire/Modules.hex -
+lake build Tests.BIR.Wire.Controls Tests.BIR.Wire.Mutations
+```
+
 The [vacancy probes](vacancies_tests.blood) run the closed compiler harness
 and export both accepting and rejecting examples of indexed linear stores.
 Each snapshot includes the paths, temporary value names, reachable blocks,
@@ -407,6 +420,13 @@ lake build Tests.Signed Tests.Kernel.Limits Tests.Stamped
 ```
 
 ## Trust boundary
+
+For `--bir`, Lean checks the [binary payload](../Blood/Compiler/BIR/Wire/Module.lean)
+directly against its own version 30 format. It also checks the supplied
+name against the corresponding entry name. The association with a
+particular compiler build and source invocation still depends on the
+harness and transport. Ordinary checked-body projections below have a
+different trust boundary.
 
 The compiler supplies the graph and the claims. The Blood helper and Go
 renderer are trusted to transcribe the selected data. The proofs apply to

@@ -1,0 +1,42 @@
+/// Emit the linker's exact bytes. No compiler-provided table projection is used.
+namespace blood.own;
+
+test "emit linked BIR to Lean" {
+    let cases = [
+        ("constant", "fn constant() -> u64 { 42u64 }"),
+        ("sum", "fn sum(x: u64, y: u64) -> u64 { x + y }"),
+        ("gap", "fn gap(x: u64, y: u64) -> u64 { if x > y { x - y } else { y - x } }"),
+        ("clampedTriple", "fn clampedTriple(x: u64) -> u64 { if 100u64 > x { x * 3u64 } else { 7u64 } }"),
+        ("limitedShift", "fn limitedShift(x: u64, y: u64) -> u64 { if 64u64 > y { x << y } else { x } }"),
+        ("twiceRead", "fn twiceRead(xs: [u64], i: u64) -> u64 { xs[i] + xs[i] }"),
+        ("readAhead", "fn readAhead(xs: [u64], i: u64) -> u64 { xs[i + 1u64] }"),
+        ("cubic", "fn cubic(x: u64) -> u64 { (x * x) * x }"),
+        ("rotateMix", "@overflow(wrap)\nfn rotateMix(x: u64, y: u64) -> u64 { (x << y) | (x >> (64u64 - y)) }"),
+        ("residue", "fn residue(x: u64, y: u64) -> u64 { if y > 0u64 { x % y } else { x } }"),
+        ("twiceDiv", "fn twiceDiv(x: u64, y: u64) -> u64 { (x / y) / y }"),
+        ("distance", "fn distance(x: u64, y: u64) -> u64 { if x > y { (x - y) + y } else { y } }"),
+    ]
+    for (name, src) in cases {
+        let p = compile_probe_closed("namespace p;\n$src", ".$name")?
+        assert p.verdict == "accepted"
+        // compile_probe_closed returns the declarations preceding the selected
+        // function. The sentinel exposes the completed table only to the linker.
+        let after = compile_probe_closed("namespace p;\n$src\nfn endOfUnit() {}", ".endOfUnit")?
+        let all = after.env
+        assert all.defs.len() == p.env.defs.len() + 1
+        // The isolated probe has no store. Give each definition the same
+        // instance identity as the linker's own in-memory fixtures.
+        all.lineages = [blood.DefSubject.Instance { id: h } for h in all.defs]
+        let id = all.defs[p.env.defs.len()]
+        let checked = check_body_full(p.cfg, p.env, p.callees, .None)?
+        let planned = blood.link.plan_unit(checked, [], p.env)?
+        let scan = blood.link.instance_scan(planned.unit, id, p.env)?
+        let unit = blood.link.LinkUnit { id, unit: planned.unit, refs: scan.refs, nominals: scan.nominals, symbol: .Some(compiler.public_symbol(name)) }
+        let linked = blood.link.link_bir_named([unit], all, [], [], [], "x86_64-unknown-linux-gnu",
+            compiler.EntryAbi.Library, .None, blood.link.LinearPolicy.AllowWithProof, blood.link.UnitFaults.Refuse)?
+        let wire = blood.link.write_module(linked.wire, linked.frames, compiler.WIRE_VERSION)?
+        let _ = compiler.decode_version(wire.view_of(), compiler.WIRE_VERSION)?
+        let bytes = std.text.to_hex(wire)
+        provide { std.sys.SystemStdio } { std.sys.Stdio.eprintln("BIR $name $bytes") }
+    }
+}

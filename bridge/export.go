@@ -97,6 +97,28 @@ func renderTypes(transcript string) ([]byte, error) {
 	)
 }
 
+// Hex is only the transport through the test runner. Lean independently
+// decodes the raw module, including the name that binds it to a source.
+var wireLine = regexp.MustCompile(`^BIR [a-z][A-Za-z0-9]* (?:[0-9a-f]{2})+$`)
+
+func renderWire(transcript string) ([]byte, error) {
+	var out bytes.Buffer
+	for line := range strings.Lines(transcript) {
+		if !strings.HasPrefix(line, "BIR ") {
+			continue
+		}
+		record := strings.TrimSuffix(line, "\n")
+		if !wireLine.MatchString(record) {
+			return nil, fmt.Errorf("malformed BIR transport")
+		}
+		fmt.Fprintln(&out, strings.TrimPrefix(record, "BIR "))
+	}
+	if out.Len() == 0 {
+		return nil, fmt.Errorf("missing BIR modules")
+	}
+	return out.Bytes(), nil
+}
+
 func renderOwnership(transcript string) ([]byte, error) {
 	return renderSet(transcript, "Schema", "Ownership.Fixtures",
 		group{"UNIFIED", "program", "ResourceProc", "Ownership graph", "Linked declarations sharing one destructor"},
@@ -286,6 +308,13 @@ func withTypes(name string) ([]byte, error) {
 }
 
 func prepare(args []string) (harness, error) {
+	if slices.Equal(args, []string{"--bir"}) {
+		code, err := os.ReadFile(filepath.Join("bridge", "bir_tests.blood"))
+		if err != nil {
+			return harness{}, err
+		}
+		return ownership(code, renderWire), nil
+	}
 	if slices.Equal(args, []string{"--intern"}) {
 		const name = "interner_tests.blood"
 		code, err := withTypes(name)
@@ -366,7 +395,7 @@ func export(repo string, probes []string) ([]byte, error) {
 
 func main() {
 	if len(os.Args) < 2 || len(os.Args) > 3 {
-		fmt.Fprintln(os.Stderr, "usage: go run bridge/export.go /path/to/blood [--paths|--types|--ownership|--vacancies|--stores|--inference|--intern|probes.txt]")
+		fmt.Fprintln(os.Stderr, "usage: go run bridge/export.go /path/to/blood [--paths|--types|--ownership|--bir|--vacancies|--stores|--inference|--intern|probes.txt]")
 		os.Exit(2)
 	}
 	data, err := export(os.Args[1], os.Args[2:])

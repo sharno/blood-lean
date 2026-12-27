@@ -37,6 +37,8 @@ import Tests.Flow.Fallback
 import Tests.Vacancies.Examples
 import Tests.Numbers.Controls
 import Tests.BIR.Stores.Controls
+import Tests.BIR.Wire.Controls
+import Tests.BIR.Wire.Mutations
 import Tests.Infer.TrailCases
 import Tests.Infer.Resolve
 import Tests.Infer.Loops

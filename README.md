@@ -6,6 +6,8 @@ The move checker requires a whole mutable input and no abandoned linear
 temporaries on every structured exit.
 The [combined checker](#ownership-at-every-instruction) checks loans,
 linear ownership, effects and cleanup along the same execution.
+The [binary reader](#reading-linked-bir) also checks a fragment of
+serialized BIR directly in Lean.
 
 ## Try it
 
@@ -1433,6 +1435,46 @@ error register has the declared nominal type at the one-based row.
 linear tokens and a swap that can fail. Failure payloads here are
 transferred owners or empty records. The model does not verify the
 declaration's Discard constraint, destruction or allocating fresh owners.
+
+## Reading linked BIR
+
+[`Wire.check`](Blood/Compiler/BIR/Wire/Layout.lean) takes bytes and
+an expected entry ABI. The [native harness](bridge/bir_tests.blood)
+compiles and links twelve separate libraries. The only data it sends
+to Lean are their names and [complete byte strings](Tests/BIR/Wire/Modules.hex).
+Lean reads the version 30 envelope, type and symbol tables, solved
+functions, compressed initialization rows and ownership frames.
+
+There are two checks.
+
+1. [Decoding](Blood/Compiler/BIR/Wire/Module.lean) accounts for every
+   byte. For every accepted input, `exact_bytes` proves that encoding the
+   returned syntax gives exactly the original input. `no_truncation` and
+   `no_extension` exclude every strict prefix and extension of that
+   file. Each length-delimited function has its own exact boundary.
+2. [Table validation](Blood/Compiler/BIR/Wire/Sound.lean) checks that
+   the entry is defined, that successors name real blocks and that
+   register, slot and loan references fit their domains. A block has a
+   complete initialization row, one counted row per instruction, and
+   one set of effects per edge. `Tables.capped` bounds the total dense
+   size without materializing the runs. `Checked.instruction_at` proves
+   that each attached ownership action describes the executable
+   operation, down to its register numbers and physical place.
+
+The [positive tests](Tests/BIR/Wire/Validation.lean) check names, target
+and layout. [Grammar tests](Tests/BIR/Wire/Controls.lean) include
+overlong integers and frame boundaries. [Another 22 edits](Tests/BIR/Wire/Mutations.lean)
+still decode but fail table validation. They include a copy of the wrong
+parameter, a missing edge, and a run claiming 2^62 slots.
+
+This is a strict subset of [the pinned format](https://github.com/anomalyco/blood/blob/05c5a1ce22e43727360824d182130f9f1e2b1394/compiler/bir/bir.blood).
+It requires solved frames, empty nominal, baked, constant, service and
+runtime tables, and the supported [instruction tags](Blood/Compiler/BIR/Wire/Instructions.lean).
+It preserves origin numbers as data. It does not resolve them to source
+positions. It also preserves the distinction between checked and
+proof-specialized operations. Structural validation alone does not
+justify a removed check, establish an ownership invariant, or prove
+that the Blood writer implements the Lean format for arbitrary programs.
 
 ## Concrete scalar execution
 

@@ -18,6 +18,19 @@ func TestRender(t *testing.T) {
 	}
 }
 
+func TestRenderWire(t *testing.T) {
+	const transcript = "other output\nBIR a 424952011e00\nBIR b 00ff\n"
+	got, err := renderWire(transcript)
+	if err != nil || string(got) != "a 424952011e00\nb 00ff\n" {
+		t.Fatalf("bad BIR bytes %q (%v)", got, err)
+	}
+	for _, bad := range []string{"", "BIR a A0", "BIR a 0", "BIR a zz", "BIR a 00 00", transcript + "BIR b "} {
+		if got, err := renderWire(bad); err == nil || len(got) != 0 {
+			t.Errorf("accepted malformed BIR transport %q", bad)
+		}
+	}
+}
+
 func TestRenderOwnership(t *testing.T) {
 	const first = "UNIFIED finish ⟨14, [.int false 64], ⟨19, [], []⟩⟩"
 	const second = "UNIFIED report ⟨14, [], ⟨20, [19], []⟩⟩"
