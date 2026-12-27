@@ -72,48 +72,81 @@ theorem History.child (past : History nodes a x xs) (wf : Acyclic nodes a)
     · exact one
     · exact one.trans (past.below i h)
 
+/-- The right operand of a borrow may be normalized to an alias of a
+free variable. Retain its original path until we descend into an actual
+child. Only the normalized identity of the current tip is observable. -/
+def OnPath (nodes : List Ty) (a : Arena) (t : TypeId) (xs : List Nat) : Prop :=
+  ∃ raw, History nodes a raw xs ∧ norm nodes a raw = norm nodes a t
+
+theorem History.onPath (path : History nodes a x xs) : OnPath nodes a x xs :=
+  ⟨x, path, rfl⟩
+
+theorem OnPath.later (path : OnPath nodes a x xs) (ab : Extends a b)
+    (start : Ready nodes a) (finish : Ready nodes b) : OnPath nodes b x xs := by
+  obtain ⟨raw, past, eq⟩ := path
+  refine ⟨raw, past.later ab, ?_⟩
+  rw [← ab.renormalize start finish raw, eq, ab.renormalize start finish]
+
+theorem OnPath.head (path : OnPath nodes a x xs) (ok : Ready nodes a)
+    (r : Resolves nodes a x y) : OnPath nodes a y xs := by
+  obtain ⟨raw, past, eq⟩ := path
+  exact ⟨raw, past, eq.trans ((norm_hit ok r).trans (congrArg Prod.fst r.normal).symm)⟩
+
+theorem OnPath.concrete (path : OnPath nodes a x xs) (ok : Ready nodes a)
+    (hit : nodes[x.index]? = some row) (plain : variableOf row = none) : History nodes a x xs := by
+  obtain ⟨raw, past, eq⟩ := path
+  have fixed : Concrete nodes x := ⟨_, hit, plain⟩
+  rw [norm_fixed fixed] at eq
+  have head := norm_resolves (x := raw) ok (eq.symm ▸ hit : nodes[(norm nodes a raw).index]? = some row)
+  exact past.head (eq ▸ head) fixed
+
 /-- There is a separate stack history for each argument. Only the
 vertical depth is bounded, with no limit on sibling count. -/
 def Enough (nodes : List Ty) (a : Arena) (p : Pair) (n : Nat) : Prop :=
-  ∃ xs ys, History nodes a p.left xs ∧ History nodes a p.right ys ∧
+  ∃ xs ys, OnPath nodes a p.left xs ∧ OnPath nodes a p.right ys ∧
     2 * nodes.length < xs.length + ys.length + n
 
 theorem Enough.start (nodes : List Ty) (a : Arena) (p : Pair) {n : Nat}
     (room : 2 * nodes.length < n) : Enough nodes a p n :=
-  ⟨[], [], .empty .., .empty .., by simpa⟩
+  ⟨[], [], (History.empty ..).onPath, (History.empty ..).onPath, by simpa⟩
 
 theorem Enough.pos (room : Enough nodes a p n) : 0 < n := by
-  obtain ⟨_, _, l, r, _⟩ := room
+  obtain ⟨_, _, ⟨_, l, _⟩, ⟨_, r, _⟩, _⟩ := room
   have := l.length
   have := r.length
   omega
 
-theorem Enough.later (room : Enough nodes a p n) (ab : Extends a b) : Enough nodes b p n := by
+theorem Enough.later (room : Enough nodes a p n) (ab : Extends a b)
+    (start : Ready nodes a) (finish : Ready nodes b) : Enough nodes b p n := by
   obtain ⟨xs, ys, l, r, bound⟩ := room
-  exact ⟨xs, ys, l.later ab, r.later ab, bound⟩
+  exact ⟨xs, ys, l.later ab start finish, r.later ab start finish, bound⟩
 
-theorem Enough.heads (room : Enough nodes a p n) (l : Resolves nodes a p.left x)
-    (r : Resolves nodes a p.right y) (lx : Concrete nodes x) (ry : Concrete nodes y) :
+theorem Enough.heads (room : Enough nodes a p n) (ok : Ready nodes a)
+    (l : Resolves nodes a p.left x) (r : Resolves nodes a p.right y) :
     Enough nodes a ⟨x, y⟩ n := by
   obtain ⟨xs, ys, lp, rp, bound⟩ := room
-  exact ⟨xs, ys, lp.head l lx, rp.head r ry, bound⟩
+  exact ⟨xs, ys, lp.head ok l, rp.head ok r, bound⟩
 
 theorem view_child (found : view row = some x) : x.index ∈ row.children := by
   cases row <;> simp [view] at found
   subst x
   simp [Ty.children, Ty.layer, Types.Layer.children]
 
-theorem Enough.peelLeft (room : Enough nodes a p (n+1)) (wf : Acyclic nodes a)
+theorem Enough.peelLeft (room : Enough nodes a p (n+1)) (ok : Ready nodes a) (wf : Acyclic nodes a)
     (hit : nodes[p.left.index]? = some row) (found : view row = some x) :
     Enough nodes a ⟨x, p.right⟩ n := by
   obtain ⟨xs, ys, l, r, bound⟩ := room
-  exact ⟨_, _, l.child wf hit (view_child found), r, by simp only [List.length_cons]; omega⟩
+  have path := l.concrete ok hit (child_plain (view_child found))
+  exact ⟨_, _, (path.child (y := x) wf hit (view_child found)).onPath, r,
+    by simp only [List.length_cons]; omega⟩
 
-theorem Enough.peelRight (room : Enough nodes a p (n+1)) (wf : Acyclic nodes a)
+theorem Enough.peelRight (room : Enough nodes a p (n+1)) (ok : Ready nodes a) (wf : Acyclic nodes a)
     (hit : nodes[p.right.index]? = some row) (found : view row = some x) :
     Enough nodes a ⟨p.left, x⟩ n := by
   obtain ⟨xs, ys, l, r, bound⟩ := room
-  exact ⟨_, _, l, r.child wf hit (view_child found), by simp only [List.length_cons]; omega⟩
+  have path := r.concrete ok hit (child_plain (view_child found))
+  exact ⟨_, _, l, (path.child (y := x) wf hit (view_child found)).onPath,
+    by simp only [List.length_cons]; omega⟩
 
 theorem children_mem {q : Pair} (member : q ∈ children left right) :
     q.left.index ∈ left.children ∧ q.right.index ∈ right.children := by
@@ -121,11 +154,14 @@ theorem children_mem {q : Pair} (member : q ∈ children left right) :
   simp only [children, List.length_zipWith, Nat.lt_min] at hi
   simp [children, List.getElem_zipWith, List.getElem_mem]
 
-theorem Enough.both (room : Enough nodes a p (n+1)) (wf : Acyclic nodes a)
+theorem Enough.both (room : Enough nodes a p (n+1)) (ok : Ready nodes a) (wf : Acyclic nodes a)
     (lh : nodes[p.left.index]? = some left) (rh : nodes[p.right.index]? = some right)
     {q : Pair} (member : q ∈ children left right) : Enough nodes a q n := by
   obtain ⟨xs, ys, l, r, bound⟩ := room
   obtain ⟨i, j⟩ := children_mem member
-  exact ⟨_, _, l.child wf lh i, r.child wf rh j, by simp only [List.length_cons]; omega⟩
+  have lp := l.concrete ok lh (child_plain i)
+  have rp := r.concrete ok rh (child_plain j)
+  exact ⟨_, _, (lp.child (y := q.left) wf lh i).onPath, (rp.child (y := q.right) wf rh j).onPath,
+    by simp only [List.length_cons]; omega⟩
 
 end Blood.Compiler.Infer.Unify

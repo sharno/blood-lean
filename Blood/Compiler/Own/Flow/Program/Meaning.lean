@@ -26,6 +26,8 @@ def literal {k : Kind} : Const k → Value k
 Ordinal construction rejects inputs outside the u32 range. -/
 def unary {a b : Kind} : Unary a b → Value a → Option (Value b)
   | .raw op, x => Raw.Source.unary op x
+  | .exact, i => some (.exact i)
+  | .prefixOnly, i => some (.prefixOnly i)
   | .tree, d => some d.tree
   | .handles, d => some d.handles
   | .count, xs => some xs.length
@@ -49,6 +51,7 @@ def binary (lib : Calls) {a b c : Kind} :
 /-- Independent matches for each of the three HandleKind alternatives. -/
 def select {k : Kind} {Δ : Scope} :
     Pattern k Δ → Value k → Option (Environment Value Δ)
+  | .path, result => some (result.path, ())
   | .reference, .view | .reference, .mut | .reference, .slice => some ()
   | .reference, .storage | .reference, .callable => none
   | .view, .view => some ()

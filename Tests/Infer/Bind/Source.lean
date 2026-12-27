@@ -6,7 +6,7 @@ namespace Blood.Compiler.Infer.Tests
 set_option maxRecDepth 65536
 set_option maxHeartbeats 12000000
 
-/-- The complete definition in compiler/check/types/infer.blood, lines 364–382. -/
+/-- The complete definition in compiler/check/types/infer.blood, lines 367–385. -/
 def bindText := include_str "../../../bridge/upstream/infer_bind.blood"
 
 theorem bind_source : Surface.parse bindText =

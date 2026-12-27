@@ -117,7 +117,7 @@ inductive Binary where
   | clmul
 deriving Repr, DecidableEq
 
-/-- Consecutive v30 discriminants of all binary opcodes. -/
+/-- Consecutive discriminants of all binary opcodes. -/
 def binary : Codec Binary :=
   enumeration [.addChecked, .subChecked, .mulChecked, .divChecked, .remChecked,
     .addWrap, .subWrap, .mulWrap, .mulHigh, .bitAnd, .bitOr, .bitXor, .shlChecked,

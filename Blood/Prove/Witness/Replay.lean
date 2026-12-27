@@ -1,6 +1,6 @@
 import Blood.Prove.Checked
 
-/-! Executable replay of difference constraints from compiler/prove/witness.blood.
+/-! Executable replay of difference constraints from compiler/prove/witness_tests.blood.
 Node and edge ordinals are u32. Lengths and indices use the natural values
 of the u64 vector interface. Sums are actual signed machine words. -/
 namespace Blood.Prove.Witness

@@ -232,12 +232,6 @@ dz_trap_0:
 dz_nz_0:
   %r_2 = udiv i64 %r_0, %r_1
   %r_3 = load i64, ptr %slot_1, align 8
-  %dz_1 = icmp eq i64 %r_3, 0
-  br i1 %dz_1, label %dz_trap_1, label %dz_nz_1, !prof !0
-dz_trap_1:
-  call void @__blood_trap_division_by_zero(ptr @.site_.fn_ebac85b6cbad371785591b88cdc2ccb4_0) #1
-  unreachable
-dz_nz_1:
   %r_4 = udiv i64 %r_2, %r_3
   ret i64 %r_4
 }

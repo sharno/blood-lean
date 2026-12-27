@@ -12,6 +12,7 @@ def Expr.calls : Expr → List String
   | .unitValue => []
   | .typeArgs e _ | .byMut e | .byMove e | .breakWith e | .forever e => e.calls
   | .vector args => args.calls
+  | .errdefer a b
   | .index a b | .pair a b | .binary _ a b | .bind _ _ a b | .bindPair _ _ a b | .sequence a b
   | .update _ a b | .iterate _ _ a b
   | .orAssert a b | .orReturn a b | .orBreak a b | .requires a b | .loopElse a b

@@ -22,7 +22,7 @@ abbrev catching : Scope := ("at", .raw .pathId) :: suffixArgs
 
 /-- Drop the range index but preserve both kinds of loop control. -/
 def tryChild (lib : Calls) (i : Nat) (env : Environment Value catching) :
-    Outcome (Environment Value catching) Id :=
+    Outcome (Environment Value catching) CollapsedPath :=
   unbind (catchStep.run (runtime lib) 0 (i, env))
 
 theorem catch_one (lib : Calls) (base : Id) (start : Nat) (step : xs[i]? = some x)
@@ -30,25 +30,31 @@ theorem catch_one (lib : Calls) (base : Id) (start : Nat) (step : xs[i]? = some 
     tryChild lib i (cur, d, base, xs, start, ()) =
     some (if x == Step.element && p.element then (.skip, cur, d, base, xs, start, ())
       else match d.tree.children ⟨cur, x⟩ with
-        | none => (.stop, cur, d, base, xs, start, ())
+        | none => (.returned (.prefixOnly cur), cur, d, base, xs, start, ())
         | some child => (.normal, child, d, base, xs, start, ())) := by
   cases edge : d.tree.children ⟨cur, x⟩ <;> cases x <;>
     simp [tryChild, catchStep, childExpr, pathAt, Stmt.run, thenDo, Prove.Source.Typed.Term.eval,
       read, ref, resolve, Ref.get, Ref.set, runtime, meaning, unary, binary, select, Raw.Source.select,
-      Raw.Source.unary, Raw.Source.binary, step, found, unwrap, unbind, Step.element, edge]
+      Raw.Source.unary, Raw.Source.binary, step, found, unwrap, unbind, inject, Step.element, edge]
   all_goals
-    cases p.element <;> simp [step, edge]
+    cases p.element <;> simp [edge]
 
 theorem has_element (good : d.tree.Accurate) (found : d.tree.paths[cur.index]? = some p)
     (eq : Intern.key p.addr = a) : p.element = a.steps.contains Step.element := by
   subst a
   exact (good _ (List.mem_of_getElem? found)).1
 
+/-- Only the first missing child can return a prefix. Skipping a repeated
+element never changes a successful traversal into a partial one. -/
+def status (tree : State) (cur : Id) (steps : List Key) : Exit CollapsedPath :=
+  if (follow tree cur steps).isSome then .normal else .returned (.prefixOnly (deepest tree cur steps))
+
 theorem catch_range (lib : Calls) (ok : Ready d.tree) (good : d.tree.Accurate)
     (base : Id) (start : Nat) (hit : Intern.atId d.tree.pool.cells cur = some a)
     (remaining : xs.drop i = rest) :
     forRange (tryChild lib) i rest.length (cur, d, base, xs, start, ()) =
-      some (.normal, deepest d.tree cur (collapse (a.steps.contains Step.element) rest),
+      some (status d.tree cur (collapse (a.steps.contains Step.element) rest),
+        deepest d.tree cur (collapse (a.steps.contains Step.element) rest),
         d, base, xs, start, ()) := by
   induction rest generalizing i cur a with
   | nil => rfl
@@ -60,7 +66,7 @@ theorem catch_range (lib : Calls) (ok : Ready d.tree) (good : d.tree.Accurate)
       has_element good found eq, collapse]
     split
     · exact ih hit tail
-    · rw [deepest]
+    · rw [status, deepest, follow, List.foldlM_cons]
       cases step : d.tree.children ⟨cur, x⟩ with
       | none => rfl
       | some j =>
@@ -75,15 +81,29 @@ theorem catch_range (lib : Calls) (ok : Ready d.tree) (good : d.tree.Accurate)
 
 /-- Starting beyond the end is permitted and does not read the vector.
 The bound on the loop comes from the captured end, independent of fuel. -/
-theorem run_catch (lib : Calls) (ok : Ready d.tree) (good : d.tree.Accurate)
+theorem run_collapse (lib : Calls) (ok : Ready d.tree) (good : d.tree.Accurate)
     (hit : Intern.atId d.tree.pool.cells cur = some a) (xs : List Key) (start : Nat) :
-    extendCatch.run (runtime lib) 0 (d, cur, xs, start, ()) =
-      some (deepest d.tree cur (collapse (a.steps.contains Step.element) (xs.drop start))) := by
+    let steps := collapse (a.steps.contains Step.element) (xs.drop start)
+    let dest := deepest d.tree cur steps
+    collapseFrom.run (runtime lib) 0 (d, cur, xs, start, ()) =
+      some (if (follow d.tree cur steps).isSome then .exact dest else .prefixOnly dest) := by
+  intro steps dest
   have run := catch_range lib ok good cur start hit (xs := xs) (i := start) rfl
   rw [List.length_drop] at run
-  simp only [Routine.run, extendCatch, Stmt.run, Prove.Source.Typed.Term.eval, read, ref,
+  simp only [Routine.run, collapseFrom, procedure, Stmt.run, Prove.Source.Typed.Term.eval, read, ref,
     resolve, runtime, meaning, unary, Raw.Source.unary, Option.bind_eq_bind, Option.bind_some]
   erw [run]
+  unfold status
+  split <;> rfl
+
+/-- The wrapper discards the completion flag without changing the chosen path. -/
+theorem run_catch (lib : Calls) (d : Domains) (cur : Id) (xs : List Key) (start : Nat)
+    (result : CollapsedPath) (linked : lib .collapseFrom (d, cur, xs, start, ()) = some result) :
+    extendCatch.run (runtime lib) 0 (d, cur, xs, start, ()) = some result.path := by
+  simp only [Routine.run, extendCatch, Stmt.run, Prove.Source.Typed.Term.eval,
+    Prove.Source.Typed.Actuals.eval, read, ref, runtime, meaning,
+    Option.pure_def, Option.bind_eq_bind, Option.bind_some]
+  erw [linked]
   rfl
 
 end Blood.Compiler.Own.Flow.Program

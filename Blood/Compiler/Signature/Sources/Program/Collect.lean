@@ -16,8 +16,10 @@ variable {lib : Code.Calls} {imp : Imports} {xs ys : List Origin}
 
 /-- The classifier's callers keep the two source rows alongside the
 five accumulators in reverse binding order. -/
-abbrev buffers (g : Groups) (xs ys : List Origin) : Env groups :=
-  (g.services, g.captures, g.slots, g.args.held, g.args.storage, xs, ys, ())
+abbrev buffers (copied : Bool) (g : Groups) (xs ys : List Origin) : Env groups :=
+  (copied, g.services, g.captures, g.slots, g.args.held, g.args.storage, xs, ys, ())
+
+variable {copied : Bool}
 
 /-- One step of either input pass. -/
 def route (lib : Code.Calls) (imp : Imports) (o : Origin) (env : Env groups) :
@@ -26,41 +28,42 @@ def route (lib : Code.Calls) (imp : Imports) (o : Origin) (env : Env groups) :
 
 theorem route_one (linked : Linked imp) (o : Origin) (g : Groups)
     (cap : g.size + 1 < 2^64) :
-    route lib imp o (buffers g xs ys) =
-      some (.normal, buffers (g.add (Groups.one o)) xs ys) := by
+    route lib imp o (buffers copied g xs ys) =
+      some (.normal, buffers copied (g.add (Groups.one o)) xs ys) := by
   simp [route, distribute, Stmt.run, unbind, Prove.Source.Typed.Term.eval, read, ref,
     Ref.get, Ref.set, resolve, runtime, meaning, mutate, Bins.get, Bins.set, buffers,
     linked.distribute o g cap]
 
 theorem route_all (linked : Linked imp) (os : List Origin) (g : Groups)
     (cap : g.size + os.length < 2^64) :
-    forList (route lib imp) os (buffers g xs ys) =
-      some (.normal, buffers (g.add (Groups.collect os)) xs ys) := by
+    forList (route lib imp) os (buffers copied g xs ys) =
+      some (.normal, buffers copied (g.add (Groups.collect os)) xs ys) := by
   induction os generalizing g with
   | nil => simp [forList, Groups.collect]
   | cons x os ih =>
     rw [List.length_cons] at cap
     have fits : (g.add (Groups.one x)).size + os.length < 2^64 := by
-      rw [Groups.size_add, Groups.size_one]
+      rw [Groups.size_add]
+      have := Groups.size_one x
       omega
     rw [forList, route_one linked x g (by omega), Groups.collect, ← Groups.add_assoc]
     exact ih _ fits
 
 /-- Neither pass alters the input of the other. -/
 theorem run_collect (linked : Linked imp) (cap : xs.length + ys.length < 2^64) :
-    collect.run (runtime lib imp) 0 (buffers Groups.empty xs ys) =
-      reduce.run (runtime lib imp) 0 (buffers (Groups.collect (xs ++ ys)) xs ys) := by
-  have one := route_all (lib := lib) (xs := xs) (ys := ys) linked xs Groups.empty
+    collect.run (runtime lib imp) 0 (buffers copied Groups.empty xs ys) =
+      reduce.run (runtime lib imp) 0 (buffers copied (Groups.collect (xs ++ ys)) xs ys) := by
+  have one := route_all (copied := copied) (lib := lib) (xs := xs) (ys := ys) linked xs Groups.empty
     (by change 0 + xs.length < 2^64; omega)
   rw [Groups.empty_add] at one
-  have two := route_all (lib := lib) (xs := xs) (ys := ys) linked ys (Groups.collect xs)
-    (by rw [Groups.size_collect]; exact cap)
+  have two := route_all (copied := copied) (lib := lib) (xs := xs) (ys := ys) linked ys (Groups.collect xs)
+    (by have := Groups.size_collect xs; omega)
   rw [Groups.collect_append]
-  change thenDo (forList (route lib imp) xs (buffers Groups.empty xs ys))
-    (fun s => thenDo (forList (route lib imp) s.2.2.2.2.2.2.1 s)
+  change thenDo (forList (route lib imp) xs (buffers copied Groups.empty xs ys))
+    (fun s => thenDo (forList (route lib imp) s.2.2.2.2.2.2.2.1 s)
       (reduce.run (runtime lib imp) 0)) = _
   rw [one]
-  change thenDo (forList (route lib imp) ys (buffers (Groups.collect xs) xs ys)) _ = _
+  change thenDo (forList (route lib imp) ys (buffers copied (Groups.collect xs) xs ys)) _ = _
   rw [two]
   rfl
 

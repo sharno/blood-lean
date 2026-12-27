@@ -17,6 +17,8 @@ def calls : Nat → Calls
   | 0, _, _, _, _ => none
   | _+1, _, _, .rootOpt, (s, r, ()) => Own.Tests.Construction.lookup s r
   | n+1, _, _, .root, env => Program.root.checked (excerpt slots 5 5) (runtime (calls n)) 0 env
+  | n+1, _, _, .collapseFrom, env =>
+      Program.collapseFrom.checked (excerpt slots 51 64) (runtime (calls n)) 0 env
   | n+1, _, _, .extend, env => Program.extend.checked (excerpt slots 17 23) (runtime (calls n)) 0 env
   | n+1, _, _, .locate, env => Program.locate.checked (excerpt formals 2 6) (runtime (calls n)) 0 env
   | n+1, _, _, .isRef, env => Program.isRef.checked (excerpt handles 4 6) (runtime (calls n)) 0 env
@@ -30,7 +32,7 @@ def calls : Nat → Calls
   | n+1, _, _, .via .slot, env =>
       (Program.via .slot).checked (excerpt formals 17 20) (runtime (calls n)) 0 env
   | n+1, _, _, .held, env =>
-      Program.held.checked (excerpt Signature.Tests.source 300 302) (runtime (calls n)) 0 env
+      Program.held.checked (excerpt Signature.Tests.source 304 306) (runtime (calls n)) 0 env
 
 theorem roots (n : Nat) : Program.Roots (calls (n+1)) := by
   intro d r
@@ -83,7 +85,7 @@ theorem held (n : Nat) : Program.Held (calls (n+5)) := by
 /-- Entry point at a proved sufficient call depth, independent of
 the number of projections and the number of physical ancestors. -/
 def sourceOf (d : Domains) (kind : LoanKind) (input : UInt32) (xs : List Key) (a : Access) :=
-  Program.origin.checked (excerpt Signature.Tests.source 309 312) (runtime (calls 5)) 0
+  Program.origin.checked (excerpt Signature.Tests.source 313 316) (runtime (calls 5)) 0
     (d, kind, input, xs, a.slotAddr, ())
 
 theorem source_eq (d : Domains) (kind : LoanKind) (input : UInt32) (xs : List Key) (a : Access) :

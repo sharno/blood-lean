@@ -43,7 +43,7 @@ theorem Refines.operation (h : Refines go more) (ran : perform go g s m op = som
     perform more g s m op = some out := by
   cases op with
   | done | mismatch | union | bind | hint => exact ran
-  | peel => exact h ran
+  | peel | borrow => exact h ran
   | concrete => exact h.heads ran
 
 /-- This proof does not require a well-formed input. -/

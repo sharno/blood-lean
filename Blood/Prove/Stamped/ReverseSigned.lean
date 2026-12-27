@@ -37,7 +37,7 @@ def whenPositive (w : UInt8) (l h : Int64) : Option Int64 → Cut
 /-- The last narrowing is done only after comparing the unsigned
 quotient with the high endpoint, as it might exceed the signed range. -/
 def needWide (w : UInt8) (l h p k c : Int64) : Option Cut := do
-  let mag ← magnitude c
+  let mag := Witness.unsignedAbs c
   let sum ← narrow (p.toUInt64.toNat + mag.toNat)
   let z ← ceilingWord sum k.toUInt64
   if z > h.toUInt64 then return .conflict
@@ -52,11 +52,11 @@ def needI (w : UInt8) (l h p k c : Int64) : Option Cut :=
   | none =>
     if 0 ≤ p ∧ c < 0 then needWide w l h p k c else some (.accept none)
 
-/-- An unrepresentable upper calculation supplies no constraint. -/
+/-- A full product lets a negative offset bring a large intermediate
+back into the interval. -/
 def topI (w : UInt8) (p q h k c : Int64) : Cut :=
-  match (checkedMul h k).bind (checkedAdd · c) with
-  | some cap => highI w p q cap
-  | none => .accept none
+  applyTop (fun word => highI w p q word.toInt64)
+    (scaledTop h.toUInt64 k.toUInt64 c (signedCap w))
 
 /-- The reverse scaled constraint is applied only within a common
 signed width on nonnegative intervals. -/
@@ -74,8 +74,7 @@ theorem needWide_exact (left : 0 ≤ h.toInt) (positive : 0 ≤ p.toInt) (neg : 
     needWide w l h p k c = some (cutLow (boxI w l h) (-((c.toInt - p.toInt) / k.toInt))) := by
   have pa : (p.toUInt64.toNat : Int) = p.toInt := by
     rw [positive_repr positive, Int.toNat_of_nonneg positive]
-  have mag : ((0 - c.toUInt64).toNat : Int) = -c.toInt := by
-    rw [negative_repr neg, Int.toNat_of_nonneg (by omega)]
+  have mag := unsignedAbs_neg neg
   have fp := fits_word p
   have fc := fits_word c
   have fh := fits_word h
@@ -84,7 +83,7 @@ theorem needWide_exact (left : 0 ≤ h.toInt) (positive : 0 ≤ p.toInt) (neg : 
   have den := scaled_word (k := k) (by omega)
   obtain ⟨z, div, exactZ⟩ := ceilingWord_exact (n := sum) (d := k.toUInt64) (by omega) (by omega)
   rw [eq, show -(p.toInt + -c.toInt) = c.toInt - p.toInt by omega, den] at exactZ
-  simp only [needWide, magnitude_exact neg, add, div, Option.bind_eq_bind, Option.bind_some,
+  simp only [needWide, add, div, Option.bind_eq_bind, Option.bind_some,
     gt_iff_lt, UInt64.lt_iff_toNat_lt, positive_repr left, ← exactZ]
   split
   · have lt : (boxI w l h).hi < (z.toNat : Int) := by dsimp [boxI]; omega
@@ -122,6 +121,18 @@ theorem needI_exact (good : (boxI w l h).Good) (left : 0 ≤ l.toInt)
       and_self, ↓reduceIte]
     exact needWide_exact (by omega) positive neg large
 
+theorem topI_eq (good : (boxI w p q).Good) (lo : 0 ≤ p.toInt)
+    (left : 0 ≤ h.toInt) (pos : 0 < k.toInt) (c : Int64) :
+    topI w p q h k c = cutHigh (boxI w p q) (k.toInt * h.toInt + c.toInt) := by
+  have hi : (boxI w p q).hi ≤ ((signedCap w).toNat : Int) := by
+    rw [signedCap_eq]
+    exact good.2.2
+  have write (z : UInt64) (le : z ≤ signedCap w) :
+      highI w p q z.toInt64 = cutHigh (boxI w p q) z.toNat := by
+    rw [highI_eq, cap_signed le]
+  rw [topI, applyTop_exact lo good.2.1 hi write, unsigned_nonneg left,
+    scaled_word pos, Int.mul_comm]
+
 theorem backwardI_sound {s t : Span} (left : s.Valid) (right : t.Valid) (k c : Int64) :
     Solves s t (backward k.toInt c.toInt) (backwardI s k t c) := by
   cases s <;> cases t <;> try exact Solves.unchanged ..
@@ -136,23 +147,13 @@ theorem backwardI_sound {s t : Span} (left : s.Valid) (right : t.Valid) (k c : I
     have large : 2 ≤ k.toInt := by omega
     have leftPos : 0 ≤ a.toInt := by omega
     have positive : 0 ≤ p.toInt := by omega
-    rw [needI_exact gl leftPos positive large, Cut.finishRight_some]
+    have ordered : a.toInt ≤ b.toInt := gl.2.1
+    rw [needI_exact gl leftPos positive large, Cut.finishRight_some,
+      topI_eq gr positive (by omega) (by omega)]
     refine solve (a := boxI u a b) (b := boxI v p q) rfl rfl
-      (low_refines rfl gl _) ?_ ?_
-    · unfold topI
-      split
-      · rw [highI_eq]
-        exact high_refines rfl gr _
-      · trivial
-    · intro x y hx hy valid
-      obtain ⟨lower, upper⟩ := backward_bounds (by omega) hx hy valid
-      refine ⟨low_keeps gl hx lower, ?_⟩
-      unfold topI
-      split
-      · rename_i z eq
-        obtain ⟨r, mul, add⟩ := Option.bind_eq_some_iff.mp eq
-        rw [highI_eq, (checkedAdd_eq ..).mp add, (checkedMul_eq ..).mp mul, Int.mul_comm]
-        exact high_keeps gr hy upper
-      · trivial
+      (low_refines rfl gl _) (high_refines rfl gr _) ?_
+    intro x y hx hy valid
+    obtain ⟨lower, upper⟩ := backward_bounds (by omega) hx hy valid
+    exact ⟨low_keeps gl hx lower, high_keeps gr hy upper⟩
 
 end Blood.Prove.Stamped

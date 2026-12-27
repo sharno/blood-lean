@@ -1,7 +1,7 @@
 /// Run inside compiler/prove of an unpacked Blood checkout.
 namespace blood.prove;
 
-test "signed overflow and intermediate edge weights" {
+test "signed overflow and exact final edge weights" {
     assert add_i64(std.i64.MAX, 1) is Option.None
     assert sub_i64(std.i64.MIN, 1) is Option.None
     assert sub_i64(0, std.i64.MIN) is Option.None
@@ -13,7 +13,9 @@ test "signed overflow and intermediate edge weights" {
     assert mul_i64(3037000499, 3037000499) is Option.Some(9223372030926249001)
     assert mul_i64(-4294967296, 2147483648) is Option.Some(v) && v == std.i64.MIN
     assert mul_i64(4294967296, 2147483648) is Option.None
-    assert edge_weight(std.i64.MAX, -1, .Strict) is Option.None
+    assert edge_weight(std.i64.MAX, -1, .Strict) is Option.Some(w) && w == std.i64.MAX
+    assert edge_weight(std.i64.MAX, -1, .Inclusive) is Option.None
+    assert edge_weight(std.i64.MIN, std.i64.MAX, .Strict) is Option.None
     assert edge_weight(std.i64.MIN, 0, .Strict) is Option.None
     assert edge_weight(std.i64.MIN, 0, .Inclusive) is Option.Some(v) && v == std.i64.MIN
 }

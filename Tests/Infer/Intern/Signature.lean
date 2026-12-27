@@ -22,6 +22,11 @@ def sizeText := include_str "../../../bridge/upstream/sig_type_size_ok_with.bloo
 /-- Pinned fallible signature routine. -/
 def internText := include_str "../../../bridge/upstream/sig_type_intern_with.blood"
 
+/-- The classifier has its own source and result type. -/
+def compoundText := include_str "../../../bridge/upstream/sig_type_has_compound_size.blood"
+
+theorem compound_syntax : compound.reader compoundText = some compound.erase := by decide +kernel
+
 theorem gap_syntax : gap.reader gapText = some gap.erase := by decide +kernel
 
 theorem rows_syntax : Surface.parse rowsText =

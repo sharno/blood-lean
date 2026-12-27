@@ -44,7 +44,7 @@ inductive Effect where
   | commitEdit (pair : Fin (2^32)) (mem : Access) (src : Use)
 deriving Repr, DecidableEq
 
-/-- Full v30 ownership opcode table. -/
+/-- Full ownership opcode table. -/
 def effect : Codec Effect :=
   let reg := idOf .reg
   let loan := idOf .loan

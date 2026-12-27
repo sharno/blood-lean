@@ -7,7 +7,7 @@ open Unify.Source
 set_option maxRecDepth 65536
 set_option maxHeartbeats 10000000
 
-/-- Lines 545–555 of compiler/check/types/infer.blood. -/
+/-- Lines 554–561 of compiler/check/types/infer.blood. -/
 def unifyText := include_str "../../../bridge/upstream/infer_unify.blood"
 
 theorem unify_source : Surface.parse unifyText =

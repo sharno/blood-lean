@@ -8,7 +8,6 @@ def point : Span → Option Int64
   | .unsigned _ lo hi =>
     if lo = hi ∧ lo ≤ Int64.maxValue.toUInt64 then some lo.toInt64 else none
   | .signed _ lo hi => if lo = hi then some lo else none
-  | .float32 .. | .float64 .. => none
 
 theorem max_as_unsigned : Int64.maxValue.toUInt64.toNat = 2^63 - 1 := by decide
 
@@ -33,7 +32,7 @@ private theorem extract {lo hi : UInt64} {v : Int64} (w : UInt8) :
 
 theorem point_exact {s : Span} {r : Range} (decoded : s.decode = some r) (v : Int64) :
     point s = some v ↔ r.lo = r.hi ∧ r.lo = v.toInt := by
-  cases s <;> simp only [Span.decode, Option.some.injEq, reduceCtorEq] at decoded
+  cases s <;> simp only [Span.decode, Option.some.injEq] at decoded
   · subst r
     exact extract _
   · subst r

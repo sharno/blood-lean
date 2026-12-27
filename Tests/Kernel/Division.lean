@@ -36,9 +36,9 @@ def division : Procedure :=
     fun f => some ((divRem f.1 f.2.1.math f.2.2.1.math f.2.2.2.1).map USpan.pack)⟩
 
 private theorem parsed :
-    read (arithmetic :: comparison :: lattice) division.header (excerpt kernel 166 186) =
+    read (arithmetic :: comparison :: lattice) division.header (excerpt kernel 164 184) =
     some (fun f => divisionBody f.1 f.2.1 f.2.2.1 f.2.2.2.1) := by
-  rw [read, read_range 166 186 (by decide)]
+  rw [read, read_range 164 184 (by decide)]
   refine function_eq (by decide +kernel) ?_
   rintro ⟨op, a, b, p, _⟩
   cases op <;> cases p <;> kernel_rfl
@@ -107,7 +107,7 @@ private theorem division_eval (op : Division) (a b : USpan) (p : Policy) :
         rfl
       · rfl
 
-theorem division_link : link (arithmetic :: comparison :: lattice) (excerpt kernel 166 186) =
+theorem division_link : link (arithmetic :: comparison :: lattice) (excerpt kernel 164 184) =
     some (division :: arithmetic :: comparison :: lattice) := by
   apply link_eq
   erw [parsed]

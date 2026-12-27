@@ -3,7 +3,8 @@ import Blood.Compiler.Infer.Unify.Step.Operation
 namespace Blood.Compiler.Infer.Unify.Step
 open Occurs (State)
 open Prove.Source.Typed (prepend)
-open Prove.Source.Typed.Control (Fallible)
+open Unify.Source (read)
+open Prove.Source.Typed.Control (Fallible Guard)
 
 set_option maxRecDepth 32768
 set_option maxHeartbeats 4000000
@@ -61,26 +62,54 @@ theorem peel_read {rel : Types.Rel} {t : Ty} {id : TypeId} (yes : peel rel t = s
   · assumption
   · contradiction
 
+/-- The guard for the inner view is evaluated with elem already bound. -/
+theorem inner_eval (u : TypeId) :
+    Guard.eval (runtime lib).toMeaning (Γ := ("elem", Source.Kind.ty) :: rows)
+      (u, f.loaded s m a b) (.matchTag (read "nb") (.element .view "inner")) =
+      some ((view b).map (·, ())) := by cases b <;> rfl
+
+theorem supplied_variable :
+    Guard.eval (runtime lib).toMeaning (f.loaded s m a b)
+      (.matchTag (read "nb") (.variable "vb")) = some ((variableOf b).map (·, ())) := rfl
+
 theorem views_run : observe fromRows (views.run (runtime lib) 0 (f.loaded s m a b)) =
     operation lib f.goal s m (onViews f.goal a b) := by
   rw [views, Fallible.run, expected_eval, onViews]
   cases left : peel f.goal.rel a with
   | some u =>
-    dsimp only [Option.map_some, Option.bind_eq_bind, Option.bind_some, prepend, operation]
-    rw [project_local, ← peel_read left]
-    exact (propagation lib _ _ _ _ id
-      (fun x : Result => (u, f.loaded x.state x.memo a b)) rfl (fun _ => rfl)
-      (fun _ => rfl)).trans (congrFun Option.map_id _)
-  | none =>
-    dsimp only [Option.map_none, Option.bind_eq_bind, Option.bind_some]
-    rw [Fallible.run, supplied_eval]
-    cases right : peel f.goal.rel b with
-    | none => exact policy_run lib f s m a b
-    | some u =>
+    dsimp only [Option.map_some, Option.bind_eq_bind, Option.bind_some, prepend]
+    rw [project_local, borrow, Fallible.run, inner_eval]
+    cases inner : view b with
+    | some v =>
       dsimp only [Option.map_some, Option.bind_eq_bind, Option.bind_some, prepend, operation]
-      rw [project_local, ← peel_read right]
+      rw [project_local, ← peel_read left]
+      exact (propagation lib _ _ _ _ id
+        (fun x : Result => (v, u, f.loaded x.state x.memo a b)) rfl (fun _ => rfl)
+        (fun _ => rfl)).trans (congrFun Option.map_id _)
+    | none =>
+      dsimp only [Option.map_none, Option.bind_eq_bind, Option.bind_some, operation]
       exact (propagation lib _ _ _ _ id
         (fun x : Result => (u, f.loaded x.state x.memo a b)) rfl (fun _ => rfl)
         (fun _ => rfl)).trans (congrFun Option.map_id _)
+  | none =>
+    dsimp only [Option.map_none, Option.bind_eq_bind, Option.bind_some]
+    rw [Fallible.run, supplied_variable]
+    cases var : variableOf b with
+    | some w =>
+      dsimp only [Option.map_some, Option.bind_eq_bind, Option.bind_some, prepend, operation]
+      rw [project_local]
+      exact propagation lib _ _ _ _ (reuse m) (fun x => (w, f.loaded x.2 m a b)) rfl
+        (fun _ => rfl) (fun _ => rfl)
+    | none =>
+      dsimp only [Option.map_none, Option.bind_eq_bind, Option.bind_some]
+      rw [Fallible.run, supplied_eval]
+      cases right : peel f.goal.rel b with
+      | none => exact policy_run lib f s m a b
+      | some u =>
+        dsimp only [Option.map_some, Option.bind_eq_bind, Option.bind_some, prepend, operation]
+        rw [project_local, ← peel_read right]
+        exact (propagation lib _ _ _ _ id
+          (fun x : Result => (u, f.loaded x.state x.memo a b)) rfl (fun _ => rfl)
+          (fun _ => rfl)).trans (congrFun Option.map_id _)
 
 end Blood.Compiler.Infer.Unify.Step

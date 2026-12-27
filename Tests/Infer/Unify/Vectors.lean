@@ -11,7 +11,7 @@ open Prove.Source.Typed.Control (Fallible)
 set_option maxRecDepth 65536
 set_option maxHeartbeats 10000000
 
-/-- Lines 414–420, 479–481 and 483–485 of compiler/check/types/infer.blood. -/
+/-- Lines 417–423, 482–484 and 486–488 of compiler/check/types/infer.blood. -/
 def binderText := include_str "../../../bridge/upstream/infer_binders_same.blood"
 
 /-- Type-vector comparison. -/

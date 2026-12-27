@@ -21,30 +21,30 @@ def satAdd : Procedure :=
 def satSub : Procedure :=
   ⟨⟨"sat_sub_u", pair, .uint⟩, fun f => some (satSubU f.1 f.2.1)⟩
 
-theorem flip_link : link [] (excerpt kernel 72 78) = some [flip] := by
+theorem flip_link : link [] (excerpt kernel 70 76) = some [flip] := by
   apply link_eq
-  rw [read, read_range 72 78 (by decide)]
+  rw [read, read_range 70 76 (by decide)]
   change some _ = _
   apply congrArg some
   funext ⟨op, _⟩
   cases op <;> rfl
 
-theorem satAdd_link : link [flip] (excerpt kernel 87 87) = some [satAdd, flip] := by
+theorem satAdd_link : link [flip] (excerpt kernel 85 85) = some [satAdd, flip] := by
   refine install (fun f =>
     let x := f.1
     let y := f.2.1
-    if decide (x + y < x) then some (UInt64.ofNat ceiling) else some (x+y)) (by rw [read, read_range 87 87 (by decide)]; rfl) ?_
+    if decide (x + y < x) then some (UInt64.ofNat ceiling) else some (x+y)) (by rw [read, read_range 85 85 (by decide)]; rfl) ?_
   intro f
   simp only [satAdd, satAddU, decide_eq_true_eq]
   split <;> rfl
 
-theorem satSub_link : link [satAdd, flip] (excerpt kernel 88 88) =
+theorem satSub_link : link [satAdd, flip] (excerpt kernel 86 86) =
     some [satSub, satAdd, flip] := by
   refine install (fun f =>
     let x := f.1
     let y := f.2.1
     if decide (x < y) then some (0 : UInt64) else if x < y then none else some (x-y))
-    (by rw [read, read_range 88 88 (by decide)]; rfl) ?_
+    (by rw [read, read_range 86 86 (by decide)]; rfl) ?_
   intro f
   simp only [satSub, satSubU, decide_eq_true_eq]
   split <;> simp_all

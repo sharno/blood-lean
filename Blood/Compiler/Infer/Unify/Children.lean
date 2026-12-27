@@ -59,7 +59,7 @@ theorem siblings_total (ih : Total go n) (ok : Active g.nodes s)
       cases success
     | ok _ =>
       have more : ∀ q ∈ ps, Enough g.nodes one.state.arena q n :=
-        fun q h => (room q (.tail _ h)).later first.extendsArena
+        fun q h => (room q (.tail _ h)).later first.extendsArena ok.ready first.ready
       obtain ⟨out, rest, later, proved⟩ := tail (m := one.memo) first.toActive more
       refine ⟨out, by simpa [ans] using rest, first.trans later, ?_⟩
       intro success facts

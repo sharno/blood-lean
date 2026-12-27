@@ -7,7 +7,7 @@ open Prove.Source.Typed (Function)
 set_option maxRecDepth 65536
 set_option maxHeartbeats 10000000
 
-/-- Lines 405–412 of compiler/check/types/infer.blood. -/
+/-- Lines 408–415 of compiler/check/types/infer.blood. -/
 def nominalText := include_str "../../../bridge/upstream/infer_same_nominal.blood"
 
 theorem nominal_source : Surface.parse nominalText = some Unify.Nominal.comparePaths.erase := by

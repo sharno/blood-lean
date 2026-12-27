@@ -16,6 +16,8 @@ inductive Plan where
   | bind (v : Var) (t : TypeId)
   /-- Continue past a read view on either side. -/
   | peel (pair : Pair)
+  /-- Borrow an actual as a view of a precisely matching element. -/
+  | borrow (element : TypeId)
   /-- Viewness is significant. Diagnose the failure. -/
   | hint
   /-- Both heads are concrete. -/
@@ -29,8 +31,8 @@ def view (t : Ty) : Option TypeId :=
   | .slice _ | .array .. | .tuple _ | .simd .. | .buf _ | .fn .. | .closure ..
   | .mut _ | .variant .. | .infer _ => none
 
-/-- Views are peeled one at a time, with a fresh resolve between
-layers. A free target is handled before peeling the other side. -/
+/-- Two leading views descend together. Borrowing a plain supplied
+value changes the comparison to Exact, preserving inner views. -/
 def classify (g : Goal) (a b : Ty) : Plan :=
   if g.rel ≠ .exact ∧ b = .never then .done
   else if g.rel = .read ∧ a = .never then .done
@@ -38,10 +40,14 @@ def classify (g : Goal) (a b : Ty) : Plan :=
   else match variableOf a, variableOf b with
     | some x, some y => .union x y
     | some x, none => .bind x (strip g.nodes g.right g.rel)
-    | none, some y => .bind y (strip g.nodes g.left g.rel)
+    | none, some y =>
+      match g.rel, view a with
+      | .read, some x => .borrow x
+      | .read, none | .write, _ | .exact, _ => .bind y g.left
     | none, none =>
       match g.rel, view a, view b with
-      | .read, some child, _ => .peel ⟨child, g.right⟩
+      | .read, some x, some y => .peel ⟨x, y⟩
+      | .read, some x, none => .borrow x
       | .read, none, some child => .peel ⟨g.left, child⟩
       | .exact, some _, none | .exact, none, some _ | .write, some _, none
       | .write, none, some _ => .hint
@@ -97,6 +103,7 @@ def perform (go : Go) (g : Goal) (s : State) (m : Memo) : Plan → Option Result
     some ⟨answer, ⟨a, s.scratch⟩, m⟩
   | .bind v t => (s.bindVar g.nodes v t).map fun x => ⟨x.1, x.2, m⟩
   | .peel p => go s m (g.atPair p .read)
+  | .borrow x => go s m (g.atPair ⟨x, g.right⟩ .exact)
   | .hint => some ⟨.error (Hint.diagnose s.arena g), s, m⟩
   | .concrete a b => compareHeads go g s m a b
 

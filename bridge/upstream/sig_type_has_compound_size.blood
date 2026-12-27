@@ -1,0 +1,3 @@
+priv fn sig_type_has_compound_size(node: blood.TyNode) -> bool {
+    node is .Array | .Tuple | .Simd
+}

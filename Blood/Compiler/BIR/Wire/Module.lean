@@ -26,9 +26,9 @@ def ABI.trailer : ABI → Bytes
   | .program | .report => [0]
   | .library => [1, 0, 0, 0, 0]
 
-/-- The common module data, retaining the separate definition and frame
+/-- The decoded module, retaining the separate definition and frame
 tables. Shape and index consistency are checked after decoding. -/
-structure Payload where
+structure Module where
   /-- Target triple as encoded. -/
   target : String
   /-- Reference to the entry function. -/
@@ -51,22 +51,18 @@ structure Payload where
   names : List (Id .reference × String)
 deriving Repr, DecidableEq
 
-/-- Retain the version so two distinct wire formats cannot describe
-the same decoded value even when the slot table is empty. -/
-structure Module extends Payload where
-  /-- Version read directly from the envelope. -/
-  version : Version
-deriving Repr, DecidableEq
+/-- The compiler's current BIR envelope version. -/
+def version : UInt8 := 31
 
 /-- This fragment requires checked bounds, zero arena capacity, no arena
 or process state, and empty baked, enum, constant, service and runtime
 tables. Each frame is decoded separately and must consume its own slice. -/
-def payload (abi : ABI) (v : Version) : Codec Payload :=
+private def payload (abi : ABI) : Codec Module :=
   let triple := text.before [abi.tag, 0, 0]
   let entry := (idOf .reference).before [0, 0]
   let types := node.vector.before [0]
   let order := (idOf .reference).vector.before [0, 0, 0, 0]
-  let functions := (function v).framed.vector.before [0]
+  let functions := function.framed.vector.before [0]
   let names := (idOf .reference ⊗ text).vector.before (0 :: abi.trailer)
   (triple ⊗ entry ⊗ text.vector ⊗ reference.vector ⊗ types ⊗ recordDef.vector ⊗ order ⊗
     (idOf .reference).vector ⊗ functions ⊗ names).record
@@ -74,16 +70,9 @@ def payload (abi : ABI) (v : Version) : Codec Payload :=
       (fun m => (m.target, m.entry, m.strings, m.refs, m.types, m.records, m.order,
         m.definitions, m.functions, m.names))
 
-/-- The version byte selects the slot grammar for every function.
-There is no retry with another grammar on a malformed payload. -/
+/-- The magic and version are fixed bytes, including for slotless functions. -/
 def envelope (abi : ABI) : Codec Module :=
-  after [66, 73, 82, 1] <| tagged (fun m =>
-    match m.version with
-    | .v30 => 30 :: (payload abi .v30).pack m.toPayload
-    | .v31 => 31 :: (payload abi .v31).pack m.toPayload) fun
-    | 30 => arm (payload abi .v30) (fun p => ⟨p, .v30⟩)
-    | 31 => arm (payload abi .v31) (fun p => ⟨p, .v31⟩)
-    | _ => reject
+  after [66, 73, 82, 1, version] (payload abi)
 
 /-- Hard upper bound of the pinned envelope reader. -/
 def maxBytes : Nat := 536870912
@@ -100,6 +89,20 @@ theorem exact_bytes {abi : ABI} {raw : Bytes} {m : Module} (ok : decode abi raw 
   split at ok
   · exact ⟨by assumption, Codec.exact ok⟩
   · contradiction
+
+/-- Every accepted input carries exactly the current version, regardless of its body. -/
+theorem current_version {abi : ABI} {raw : Bytes} {m : Module} (ok : decode abi raw = some m) :
+    raw[4]? = some version := by
+  rw [(exact_bytes ok).2]
+  rfl
+
+/-- A stale or future format cannot be accepted even when its payload
+would also have parsed under the current grammar. -/
+theorem wrong_version {raw : Bytes} {tag : UInt8} (abi : ABI) (read : raw[4]? = some tag)
+    (wrong : tag ≠ version) : decode abi raw = none := by
+  cases ok : decode abi raw with
+  | none => rfl
+  | some m => exact absurd (Option.some.inj (read.symm.trans (current_version ok))) wrong
 
 /-- A successful module cannot be reproduced by appending data,
 changing a length, or altering any other byte under the same ABI. -/

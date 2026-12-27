@@ -45,23 +45,4 @@ theorem lowI_eq (w : UInt8) (l h z : Int64) :
     lowI w l h z = cutLow (boxI w l h) z.toInt := by
   simp [lowI, cutLow, boxI, Range.encode, Int64.lt_iff_toInt_lt]
 
-/-- Magnitude as computed by Blood with a complement and checked
-increment. At zero the surrounding conditional must select a literal. -/
-def magnitude (x : Int64) : Option UInt64 :=
-  narrow ((x ^^^ (-1 : Int64)).toUInt64.toNat + 1)
-
-theorem magnitude_exact {x : Int64} (negative : x.toInt < 0) :
-    magnitude x = some (0 - x.toUInt64) := by
-  have eq := repr_sign x
-  rw [ite_eq_left negative] at eq
-  have := Int64.le_toInt x
-  have h : (x ^^^ (-1 : Int64)).toUInt64.toNat + 1 = (0 - x.toUInt64).toNat := by
-    rw [Int64.toUInt64_xor, Int64.toUInt64_neg, show (1 : Int64).toUInt64 = 1 by decide,
-      UInt64.xor_neg_one, UInt64.toNat_not, negative_repr negative]
-    change 2^64 - 1 - x.toUInt64.toNat + 1 = _
-    omega
-  rw [magnitude, h, narrow_ok (word_bound _), UInt64.ofNat_toNat]
-
-theorem magnitude_zero : magnitude 0 = none := by decide
-
 end Blood.Prove.Stamped

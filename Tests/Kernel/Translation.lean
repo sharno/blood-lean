@@ -47,10 +47,4 @@ theorem rejection (decoded : s.decode = some r) (good : r.Good) :
   erw [execute_eq (proc := translate) exact_library rfl, ← shift_failure decoded good]
   exact ⟨Option.some.inj, congrArg some⟩
 
-theorem floating (float : s.decode = none) (off : Int64) :
-    execute declarations translate.header (s, off, ()) =
-      some (if off = 0 then some s else none) := by
-  erw [execute_eq (proc := translate) exact_library rfl, ← float_shift float]
-  rfl
-
 end Blood.Prove.Numeric.Kernel.Tagged

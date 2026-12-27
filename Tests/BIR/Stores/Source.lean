@@ -8,13 +8,13 @@ open Program
 set_option maxRecDepth 65536
 set_option maxHeartbeats 9000000
 
-/-- Lines 1074–1088 of compiler/bir/types.blood. -/
+/-- Lines 1261–1275 of compiler/bir/types.blood. -/
 def types := include_str "../../../bridge/upstream/bir_place_ty.blood"
 
 /-- Error helper at line 96 of compiler/prove/verify_bir_own.blood. -/
 def diagnostic := include_str "../../../bridge/upstream/bir_own_fail.blood"
 
-/-- Lines 581, 2683–2685 and 10418–10424 of the ownership verifier. -/
+/-- Lines 715, 3300–3302 and 11041–11047 of the ownership verifier. -/
 def verifier := include_str "../../../bridge/upstream/bir_store_guard.blood"
 
 theorem proj_source : Surface.parse (excerpt types 1 6) = some proj.erase := by decide +kernel

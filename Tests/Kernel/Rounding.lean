@@ -38,17 +38,17 @@ private theorem directed_eval (sign : Int64 → Bool) (correct : Int64 → Int64
       and_false, or_self, ↓reduceIte, Option.bind_some]
     split <;> rfl
 
-theorem floor_link : link (mul :: basic) (excerpt kernel 204 209) =
+theorem floor_link : link (mul :: basic) (excerpt kernel 202 207) =
     some (floor :: mul :: basic) := by
   refine install (fun f => directed (fun r => decide (r < 0)) checkedSub f.1 f.2.1)
-    (by rw [read, read_range 204 209 (by decide)]; rfl) ?_
+    (by rw [read, read_range 202 207 (by decide)]; rfl) ?_
   intro f
   simp only [directed_eval, floor, rounded, floorDivPos, decide_eq_true_eq]
 
-theorem ceil_link : link (floor :: mul :: basic) (excerpt kernel 212 217) =
+theorem ceil_link : link (floor :: mul :: basic) (excerpt kernel 210 215) =
     some (ceil :: floor :: mul :: basic) := by
   refine install (fun f => directed (fun r => decide (r > 0)) checkedAdd f.1 f.2.1)
-    (by rw [read, read_range 212 217 (by decide)]; rfl) ?_
+    (by rw [read, read_range 210 215 (by decide)]; rfl) ?_
   intro f
   simp only [directed_eval, ceil, rounded, ceilDivPos, decide_eq_true_eq]
 

@@ -35,9 +35,9 @@ def multiplication : Procedure :=
     fun f => some (checkMul f.1 f.2.1 f.2.2.1 f.2.2.2.1)⟩
 
 private theorem parsed : Control.read (product :: Verdicts.library)
-    multiplication.header (excerpt kernel 726 748) =
+    multiplication.header (excerpt kernel 736 758) =
       some (fun f => (query f.1 f.2.1 (unsigned f.1) (signed f.1) f.2.2.1 f.2.2.2.1).bind some) := by
-  rw [Control.read, read_range 726 748 (by decide)]
+  rw [Control.read, read_range 736 758 (by decide)]
   refine function_eq (by decide +kernel) ?_
   rintro ⟨w, sign, s, t, _⟩
   cases sign <;> cases s <;> cases t <;> kernel_rfl
@@ -77,7 +77,7 @@ private theorem signed_eq (w : UInt8) (l h p q : Int64) :
         Bool.false_and, Bool.or_false, Bool.false_eq_true, Option.bind_some, decide_eq_true_eq]
       split <;> rfl
 
-theorem multiplication_link : Control.link (product :: Verdicts.library) (excerpt kernel 726 748) =
+theorem multiplication_link : Control.link (product :: Verdicts.library) (excerpt kernel 736 758) =
     some (multiplication :: product :: Verdicts.library) := by
   apply Control.link_eq
   erw [parsed]
@@ -89,9 +89,9 @@ theorem multiplication_link : Control.link (product :: Verdicts.library) (excerp
   rfl
 
 /-- Both block definitions complete the three arithmetic verdicts. -/
-def module := source.append (excerpt kernel 726 748)
+def module := source.append (excerpt kernel 736 758)
 
-/-- All 35 implementations in the extended library. -/
+/-- All 38 implementations in the extended library. -/
 def library := multiplication :: product :: Verdicts.library
 
 theorem complete : module.load = some library :=

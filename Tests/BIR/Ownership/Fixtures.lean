@@ -26,7 +26,7 @@ private def strings : Rows :=
           .intrinsic 2 .len [.temp 1],
           .read 3 ⟨⟨.local 0, []⟩, .value, .read⟩,
           .intrinsic 4 .slice [.temp 3, .temp 0, .temp 2]], .ret 4⟩],
-       [[⟨0, []⟩]], [[]], [[⟨[], .mut, [.storage 0 []]⟩]], []⟩),
+       [[⟨0, []⟩]], [[]], [[⟨[], .view, [.storage 0 []]⟩]], []⟩),
    ("whichever", ⟨[.unit, .text, .view 1, .bool], [], [.view, .view, .view], [2, 2, 3], [3, 2, 2, 2, 2], 2, 0,
        [⟨[.read 0 ⟨⟨.local 2, []⟩, .value, .copy⟩], .branch 0 2 3⟩,
         ⟨[.read 3 ⟨⟨.local 1, []⟩, .value, .copy⟩,
@@ -133,24 +133,11 @@ private def strings : Rows :=
        [[⟨0, [.element]⟩], [⟨1, []⟩], [⟨2, []⟩], [⟨3, []⟩]], [[], [], [], []], [[⟨[], .view, [.held 0 [.element]]⟩]], []⟩)]
 
 /-- Strings followed by closed record declarations. -/
-def original : Rows := strings ++ recordGraphs ++ packageGraphs
-
-/-- The later compiler reports the shared permission of the returned
-view even when the storage was lent mutably. All other rows agree. -/
-def current : Rows := original.map fun (name, g) =>
-  (name, {g with origins := g.origins.map fun row => row.map fun o => {o with kind := .view}})
+def graphs : Rows := strings ++ recordGraphs ++ packageGraphs
 
 /-- Complete library modules produced by the pinned compiler. -/
 def input := include_str "Views.hex"
 
-/-- Complete library modules produced at 31507c83. -/
-def input31 := include_str "Views31.hex"
-
-theorem change : original ≠ current ∧ original.map Prod.fst = current.map Prod.fst := by
-  decide +kernel
-
-theorem pinned : Certified original input := certified (by decide +kernel)
-
-theorem v31 : Certified current input31 := certified (by decide +kernel)
+theorem pinned : Certified graphs input := certified (by decide +kernel)
 
 end Blood.Compiler.BIR.Ownership.Tests

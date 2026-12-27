@@ -17,11 +17,11 @@ theorem children_source :
   decide +kernel
 
 theorem replace_source :
-    Surface.parse (excerpt rawchildren 42 56) = some Program.replace.erase := by
+    Surface.parse (excerpt rawchildren 43 57) = some Program.replace.erase := by
   decide +kernel
 
 theorem stored_source :
-    Surface.parse (excerpt rawchildren 61 67) = some Program.stored.erase := by
+    Surface.parse (excerpt rawchildren 62 68) = some Program.stored.erase := by
   decide +kernel
 
 end Blood.Compiler.Types.Tests

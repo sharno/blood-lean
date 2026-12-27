@@ -93,24 +93,55 @@ theorem incremental (a b : Groups) : (a.clean.add b).clean = (a.add b).clean := 
 
 end Groups
 
+/-- The copied bound, when present, is always the last entry. -/
+def finish (g : Groups) (copied : Bool) : List Origin :=
+  if copied then g.emit ++ [.copiedReadOnly] else g.emit
+
+theorem collect_finish (g : Groups) (copied : Bool) :
+    Groups.collect (finish g copied) = g := by
+  cases copied <;> simp [finish, Groups.collect_append, Groups.collect, Groups.one]
+
+theorem finish_length (g : Groups) (copied : Bool) :
+    (finish g copied).length = g.size + (if copied then 1 else 0) := by
+  cases copied <;> simp [finish]
+
 /-- Canonical order of a complete source list. -/
-def normalize (xs : List Origin) := (Groups.collect xs).clean.emit
+def normalize (xs : List Origin) :=
+  finish (Groups.collect xs).clean (decide (.copiedReadOnly ∈ xs))
+
+@[simp] theorem collect_normalize (xs : List Origin) :
+    Groups.collect (normalize xs) = (Groups.collect xs).clean := collect_finish ..
+
+@[simp] theorem marker_normalize (xs : List Origin) :
+    .copiedReadOnly ∈ normalize xs ↔ .copiedReadOnly ∈ xs := by
+  by_cases h : Origin.copiedReadOnly ∈ xs <;> simp [normalize, finish, h]
 
 @[simp] theorem normalize_twice (xs : List Origin) : normalize (normalize xs) = normalize xs := by
-  simp [normalize]
+  change finish (Groups.collect (normalize xs)).clean (decide (.copiedReadOnly ∈ normalize xs)) = _
+  simp only [collect_normalize, Groups.clean_twice, marker_normalize]
+  rfl
 
 theorem normalize_merge (xs ys : List Origin) :
     normalize (normalize xs ++ ys) = normalize (xs ++ ys) := by
-  simp only [normalize, Groups.collect_append, Groups.roundtrip, Groups.incremental]
+  change finish (Groups.collect (normalize xs ++ ys)).clean
+      (decide (.copiedReadOnly ∈ normalize xs ++ ys)) =
+    finish (Groups.collect (xs ++ ys)).clean (decide (.copiedReadOnly ∈ xs ++ ys))
+  simp only [Groups.collect_append, collect_normalize, Groups.incremental, List.mem_append, marker_normalize]
 
 theorem normalize_length (xs : List Origin) : (normalize xs).length ≤ xs.length := by
-  rw [normalize, Groups.emit_length]
-  simpa using (Groups.collect xs).size_clean
+  rw [normalize, finish_length]
+  simp only [decide_eq_true_eq]
+  exact Nat.le_trans (Nat.add_le_add (Groups.collect xs).size_clean (Nat.le_refl _))
+    (Groups.size_with_marker xs)
 
-/-- The old two-partition projection is recovered on all monomorphic rows. -/
+/-- The two-partition projection is recovered on all monomorphic rows. -/
 theorem embed_normalize (xs : List Source) :
     normalize (xs.map embed) = (Origins.collect xs).clean.emit.map embed := by
-  rw [normalize, Groups.collect_embed]
+  have free : Origin.copiedReadOnly ∉ xs.map embed := by
+    intro h
+    obtain ⟨s, _, hs⟩ := List.mem_map.mp h
+    cases s <;> contradiction
+  rw [normalize, Groups.collect_embed, finish, ite_eq_right (by simp [free])]
   simp [Groups.clean, Groups.emit, Origins.emit, List.map_map, Function.comp_def, embed,
     Compact.normalize, Compact.scan, Compact.initial, sort, services, order, dedup]
 

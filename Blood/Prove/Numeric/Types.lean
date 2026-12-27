@@ -1,6 +1,7 @@
 import Blood.Prove.Stamped.Basic
 import Blood.Surface.Parse
 import Blood.Prove.Witness.Offsets
+import Blood.Prove.Numeric.Bounds
 import Blood.Prove.Interval.Division
 
 /-! A typed interpretation of expressions in the numeric verifier.
@@ -52,6 +53,14 @@ inductive Kind where
   | policy
   /-- Strict or inclusive comparison. -/
   | bound
+  /-- Full signed difference before narrowing. -/
+  | delta
+  /-- Pair of optional order refinements. -/
+  | ordered
+  /-- Classification of an affine expression. -/
+  | mulSub
+  /-- Product split into two machine words. -/
+  | wide
   /-- An optional payload. -/
   | maybe (payload : Kind)
   /-- Two values, used as a combined dispatch key. -/
@@ -74,6 +83,10 @@ deriving DecidableEq, Repr
   | .comparison => Comparison
   | .policy => Policy
   | .bound => Witness.Bound
+  | .delta => Witness.ExactDelta
+  | .ordered => OrderedTighten
+  | .mulSub => MulSub
+  | .wide => WideProduct
   | .maybe k => Option k.Value
   | .pair a b => a.Value × b.Value
 
@@ -93,6 +106,9 @@ def kind : Surface.Ty → Option Kind
   | .named "CmpOp" => some .comparison
   | .named "UnsignedArithPolicy" => some .policy
   | .named "BoundKind" => some .bound
+  | .named "ExactDelta" => some .delta
+  | .named "OrderedTighten" => some .ordered
+  | .named "MulSub" => some .mulSub
   | .app "Option" t => (kind t).map .maybe
   | .pair a b => do return .pair (← kind a) (← kind b)
   | .named _ | .app .. | .app2 .. | .slice _ | .mutable _ | .moving _ | .unit => none

@@ -22,7 +22,7 @@ def exampleNamed (name : String) : Option Example := do
   let a ← rows.find? (·.name == name)
   let m ← Wire.decode .library a.bytes
   let [f] := m.functions | none
-  let graph ← original.lookup name
+  let graph ← graphs.lookup name
   let (duty, _) ← contracts.lookup name
   return ⟨m, f, graph, duty⟩
 

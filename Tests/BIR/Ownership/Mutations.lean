@@ -60,9 +60,9 @@ private def renamed : Bool := (exampleNamed "identity").any fun e =>
     !accepts ("identity", e.duty, .straight ⟨.loan (.held (slot 0)), []⟩) (("identity", e.graph), a)
 
 theorem matching :
-    renamed = true ∧ validate original.dropLast input = false ∧
-    validate (original ++ original) input = false ∧
-    validate original.reverse input = false ∧ validate original (input ++ input) = false := by
+    renamed = true ∧ validate graphs.dropLast input = false ∧
+    validate (graphs ++ graphs) input = false ∧
+    validate graphs.reverse input = false ∧ validate graphs (input ++ input) = false := by
   decide +kernel
 
 /-- A premature stop, an edge skipping the conditional, and a path

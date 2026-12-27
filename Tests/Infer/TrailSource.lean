@@ -7,7 +7,7 @@ open Surface.Tests (excerpt)
 set_option maxRecDepth 32768
 set_option maxHeartbeats 4000000
 
-/-- The five functions at lines 151–183 of compiler/check/types/infer.blood. -/
+/-- The five functions at lines 154–186 of compiler/check/types/infer.blood. -/
 def trail := include_str "../../bridge/upstream/infer_trail.blood"
 
 theorem create_source : Surface.parse (excerpt trail 1 1) = some Program.create.erase := by

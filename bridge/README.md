@@ -1,8 +1,14 @@
 # Reproducing the compiler fixtures
 
+The [compiler pin](internal/probe/export.go) pairs Blood
+[v0.0.24](https://github.com/anomalyco/blood/releases/tag/v0.0.24)
+with commit `41b020de0f8213cccfbd1d538d937ca0eb4b9c1a`. All active
+wire fixtures use BIR 31. Use [release certification](#certifying-a-blood-build)
+for the complete check. No branch tip is needed.
+
 [lean_export_tests.blood](lean_export_tests.blood) runs in the upstream
 `blood.own` compiler test batch. It uses Blood's [closed-slot probe
-harness](https://github.com/anomalyco/blood/blob/05c5a1ce22e43727360824d182130f9f1e2b1394/compiler/own/probes_tests.blood#L60-L66)
+harness](https://github.com/anomalyco/blood/blob/v0.0.24/compiler/own/probes_tests.blood#L70-L78)
 to parse, resolve and check each example with the harness's small prelude.
 It then calls `check_body_full` and exports data from the resulting
 `CheckedBody`. The projection includes type nodes, projection types, block
@@ -61,28 +67,24 @@ lake build Tests.BIR.Wire.Controls Tests.BIR.Wire.Mutations
 lake build Tests.BIR.Scalar.Basic Tests.BIR.Scalar.Exports Tests.BIR.Scalar.Optimizations
 ```
 
-The [second transcript](../Tests/BIR/Wire/Modules31.hex) and
-[LLVM definitions](../Tests/BIR/Scalar/Functions31.ll) come from
-[Blood de1daa01](https://github.com/anomalyco/blood/tree/de1daa0132a7cba12e96d7d92bc313f8981c2433).
-The checked graphs of the ten exports match the earlier ones exactly.
-Run `lake build Tests.BIR.Wire.Versions Tests.BIR.Scalar.Current` to check
-the new slot format and the optimization in `twiceDiv`. These proofs
-cover this compiler output. The original source proofs still use the
-pinned revision.
+[Version validation](../Tests/BIR/Wire/Validation.lean) checks the decoder
+against the release's [wire constant](upstream/wire_version.blood).
+The [LLVM definitions](../Tests/Exports/functions.ll) and BIR for `twiceDiv`
+both omit the repeated zero check. The optimization tests reject a
+mutation that also removes the first check.
 
 The [string and record probes](bir_views.blood) use the same linker
 helper with 34 more closed functions. Both the instance scanner and
-the linker get the same identities for nominal declarations. The
-in-memory environment lacks implicit
-string runtime bindings. The library link uses `UnitFaults.Gap` so the
-older compiler can omit these helpers. Both test batches require an
-empty gap list. The [ownership reader](../Blood/Compiler/BIR/Ownership/Check.lean)
+the linker get the same identities for nominal declarations. The in-memory environment lacks implicit
+string runtime bindings. The library link uses `UnitFaults.Gap` to
+allow serialization in this environment. Both batches require an empty
+gap list. The [ownership reader](../Blood/Compiler/BIR/Ownership/Check.lean)
 rejects stub traps, checks each instruction from the bytes, and uses
 the exported graph to check correspondence and obtain its effect and
 lender claims. The [batch](../Tests/BIR/Ownership/Batch.lean) specifies
 the cleanup schedule and original owners separately. To check the
 captured bytes and all mutation tests, run `lake test`. To generate and
-validate new ones, use the [revision command](#certifying-a-blood-build).
+validate new ones, use the [release command](#certifying-a-blood-build).
 
 The [vacancy probes](vacancies_tests.blood) run the closed compiler harness
 and export both accepting and rejecting examples of indexed linear stores.
@@ -144,9 +146,11 @@ The `BIND` rows record both sides of a call to `bind_var`, including the
 resolved IDs in any diagnostic. Lean checks the rank bound using class
 populations and verifies the original argument names before replay.
 The `UNIFY` probes use the upstream `tfx_unify` harness with an empty
-signature environment. They include all three diagnostics after a
-successful earlier sibling, a shared tuple graph, all three comparison
-policies, an outer mark, a missing ID and the identical-ID fast path.
+signature environment. The 23 cases include 11 failures. They cover
+all three diagnostics after a successful earlier sibling, a shared tuple
+graph, all three comparison policies, an outer mark, a missing ID and
+the identical-ID fast path. Nested views check the exact borrow of an
+inner view and the read-only diagnostic probe.
 
 ```sh
 go run bridge/export.go "$BLOOD" --inference | cmp Tests/Infer/Fixtures.lean -
@@ -203,11 +207,12 @@ blood test pool_tests.blood --engine native
 ```
 
 From the Lean repository root, use a local clone of
-[Blood](https://github.com/anomalyco/blood) containing revision
-`05c5a1ce22e43727360824d182130f9f1e2b1394`. The generator uses `git archive`
-in a temporary directory and leaves the original clone untouched. It needs
-Go 1.24 or later, Git, tar and a working Blood bootstrap compiler on PATH.
-Tested with Blood 0.0.19 (`54f5e63e`).
+[Blood](https://github.com/anomalyco/blood) containing the pinned commit.
+The generator uses `git archive` in a temporary directory and leaves the
+original clone untouched. Use Go 1.24 or later, Git, tar and Blood 0.0.24
+on PATH with its matching standard store. The generator invokes the
+`blood` on PATH. The [release command](#certifying-a-blood-build)
+builds its own compiler from the pinned source.
 
 ```sh
 go test ./bridge/internal/probe
@@ -269,24 +274,33 @@ to the independent checker.
 
 ## Certifying a Blood build
 
-Run the following at the root of this repository with a trusted local
-Blood clone. Choose the bootstrap executable for the revision, using
-that commit's `.github/release/seed.json` to identify its release. For
-example, the pinned commit below uses Blood 0.0.19. Blood
-`de1daa0132a7cba12e96d7d92bc313f8981c2433` uses 0.0.23.
+Run this at the repository root with a trusted local Blood clone. Use the
+bootstrap executable named in the release's [seed manifest](https://github.com/anomalyco/blood/blob/v0.0.24/.github/release/seed.json).
+For this example `blood` on PATH is the v0.0.23 seed. Its version differs
+from the v0.0.24 compiler built by the command.
 
 ```sh
 BLOOD="$HOME/src-sharno/blood"
-rev=05c5a1ce22e43727360824d182130f9f1e2b1394
+tag=v0.0.24
+git -C "$BLOOD" fetch --no-tags origin "refs/tags/$tag:refs/tags/$tag"
+rev="$(git -C "$BLOOD" rev-parse "refs/tags/$tag^{commit}")"
 seed="$(command -v blood)"
-mkdir -p "$TMPDIR/blood-lean/$rev"
-out="$TMPDIR/blood-lean/$rev/evidence"
-go run ./bridge/certify revision "$BLOOD" "$rev" "$seed" "$out"
+out="${TMPDIR:-/tmp}/blood-lean/$rev/evidence"
+mkdir -p "$(dirname "$out")"
+go run ./bridge/certify release "$BLOOD" "$seed" "$out"
 ```
 
-The output directory must be new. The command resolves the commit once
-and extracts its compiler, standard library and bootstrap packages from
-Git. It builds the compiler and standard store in the output directory
+The output directory must be new. The command requires the local release
+tag to resolve to the pinned commit. It checks every source selection
+against that commit at its recorded line numbers. A missing tag, moved
+tag or source difference stops the command before the build. After
+those checks, `lake clean blood-lean` clears this package's build outputs.
+This ensures Lean rereads the source excerpts and binary fixtures loaded
+with `include_str`, even if the importing Lean file stayed the same.
+Keep evidence outside `.lake/build`.
+
+The command extracts the compiler, standard library and bootstrap packages from Git.
+It builds the compiler and standard store in the output directory
 and removes the temporary build tree when the native checks finish.
 It leaves the source checkout and installed toolchain untouched.
 
@@ -308,33 +322,35 @@ It leaves the source checkout and installed toolchain untouched.
   The adjacent `source-revision` file records the full Git commit.
 * The [independent proof check](#independent-proof-check) includes the
   new module and requires all four of its public theorems by name. A successful
-  run emits a single JSON record with the exact revision, proof counts
-  and any differences from pinned source selections.
+  run emits a single JSON record with the release, exact revision, proof
+  counts and source comparison.
 
 To replay the saved evidence with Lean after the native build is gone,
 run `lake build Tests` and `lake env lean "$out/Revision.lean"`.
 Native agreement and the generated theorems concern these programs.
-Source differences are reported separately because the generated proofs
-apply to the new output even when earlier source theorems apply only to
-the pin. Run `certify sources` to require exact source agreement too.
+For an individual diagnostic build, `certify revision REPO REV SEED NEW-DIR`
+reports source differences separately. Its generated theorems concern
+the observed output and do not update the pin.
+
+## Updating the release
+
+Choose a published, non-prerelease tag from [Blood releases](https://github.com/anomalyco/blood/releases).
+Fetch its exact tag, resolve the commit and check its seed manifest.
+Compare the candidate with `certify sources`. Update `Release` and
+`Revision` together, review the [manifest](certify/sources.tsv) and
+source proofs, regenerate the fixtures and run `certify release`.
+Keep one active BIR grammar and preserve the previous verifier in Git
+history. Ordinary development and certification use the fixed local pin.
 
 ## Certifying a series of builds
 
-Choose a range whose commits build with the same seed compiler. For example,
-the following run assumes `blood` on the path is version 0.0.23.
-
-```sh
-BLOOD="$HOME/src-sharno/blood"
-first=de1daa0132a7cba12e96d7d92bc313f8981c2433
-last=31507c83e957b5b1c220c00c715a7f4a460e11ac
-out="$TMPDIR/blood-series-$first-$last"
-go run ./bridge/certify series "$BLOOD" "$first" "$last" "$(command -v blood)" "$out"
-```
-
-The command verifies the first-parent chain including both endpoints.
+For diagnosing a change between two compatible commits, use
+`certify series REPO FROM TO SEED NEW-DIR`. Choose a range whose
+commits build with the same seed and emit supported BIR. This optional
+command verifies the first-parent chain including both endpoints.
 For each commit it builds a fresh compiler and standard store, compares
 native behavior and saves the newly observed evidence under
-`$out/<commit>/`. It removes that build before moving to the next commit.
+`NEW-DIR/<commit>/`. It removes that build before moving to the next commit.
 Keep the Lean checkout fixed throughout the run.
 
 The kernel checks run once for each distinct set of proof inputs.
@@ -377,20 +393,22 @@ rechecks the claims, including negative controls with modified summaries.
 
 ## LLVM definitions
 
-Build the pinned Blood revision and its own standard store in a temporary
-directory. Run from the root of this repository with Blood 0.0.19 on PATH.
+Build the pinned release and its standard store once per revision. Run
+from this repository root with the v0.0.23 seed on PATH. Reuse the
+resulting compiler and store for further checks.
 
 ```sh
-work="$(mktemp -d)"
-mkdir "$work/compiler"
-git -C "$HOME/src-sharno/blood" archive 05c5a1ce22e43727360824d182130f9f1e2b1394 |
+rev=41b020de0f8213cccfbd1d538d937ca0eb4b9c1a
+work="${TMPDIR:-/tmp}/blood-lean/$rev"
+mkdir -p "$work/compiler"
+git -C "$HOME/src-sharno/blood" archive "$rev" |
   tar -x -C "$work/compiler"
 (
   cd "$work/compiler" &&
   blood load --stage-only . &&
   blood build --dev blood.drive.main -o "$work/blood-dev" &&
   BLOOD_STD_STORE=0 "$work/blood-dev" build --std-store "$work/std-store" &&
-  rm -rf "$work/compiler/.blood" # about 3 GB; the later steps don't use it
+  rm -rf "$work/compiler/.blood" # The compiler and standard store work independently.
 )
 go test bridge/ir/*.go
 (cd bridge/ir/decode && go test *.go)
@@ -405,16 +423,13 @@ lake test
 requires a single full internal definition, and sorts by function name.
 [The decoder](ir/decode/main.go) generates a proposal for the typed LLVM
 syntax. The [kernel checks](../Tests/LLVMText.lean) the printed form
-against the original definition bytes. Repeating this on
-[dev at e7dca729](https://github.com/anomalyco/blood/commit/e7dca729e184ff7cf081346f13fbd16dc12f0967)
-produced the same LLVM bytes, 50 standalone bodies, four scoped arena
-bodies, 21 linked declarations, 18 callback declarations with 14
-inner graphs, eight cleanup declarations and six scope graphs with
-eight worker bodies.
+against the original definition bytes. The same extractor accepts
+`Tests/Exports` as its second argument to regenerate the ten additional
+[LLVM definitions](../Tests/Exports/functions.ll).
 
 ## Validate a new file
 
-With the bootstrap on PATH and the compiler and store from the previous
+With Blood 0.0.24 on PATH and the compiler and store from the previous
 section, run the following from the Lean repository root.
 
 ```sh
@@ -432,7 +447,8 @@ the pinned source archive. It then asks Lean to validate both outputs.
 The last command replays the result independently of Blood and Go.
 An unsuccessful run can leave intermediate files for diagnosis. Check
 the exit status or replay the proof before trusting a result.
-Delete `$work` when you are done with this revision.
+Keep the compiler and store for the active release. Retire the work
+directory when upgrading to a newer release, after saving the evidence.
 
 Replace the first argument with a file like this one, including the
 newline at EOF. Skip the comparison with the example when doing so.
@@ -462,15 +478,15 @@ The [source manifest](certify/sources.tsv) pairs every file in
 `bridge/upstream` with an upstream path and one or more inclusive line
 ranges, or `*` for an entire file. Tabs separate the three fields. The
 manifest has one row per file, sorted by fixture name. To check an
-individual commit or a sequence of revisions in a local Blood clone, run
+individual release in a local Blood clone, run
 
 ```sh
-pin=05c5a1ce22e43727360824d182130f9f1e2b1394
-go run ./bridge/certify sources "$BLOOD" "$pin"
-go run ./bridge/certify range "$BLOOD" "$pin" origin/dev
+BLOOD="$HOME/src-sharno/blood"
+go run ./bridge/certify sources "$BLOOD" refs/tags/v0.0.24
 ```
 
-The range includes both endpoints and checks every first-parent commit.
+For a diagnostic comparison, `certify range REPO FROM TO` includes
+both endpoints and checks every first-parent commit.
 It verifies the parent links and reads the source blob for each path
 directly from Git. Identical blobs share comparisons. The JSON record
 includes the initial result and every change of result, even when a
@@ -488,10 +504,11 @@ for the native comparisons and proof checks on every revision in a range.
 
 ## Verifier source
 
-[witness.blood](upstream/witness.blood) is the complete upstream file
+[witness.blood](upstream/witness.blood) contains the first 149 lines of
+[the upstream replay oracle](https://github.com/anomalyco/blood/blob/v0.0.24/compiler/prove/witness_tests.blood#L1-L149)
 under [its MIT license](upstream/LICENSE). To check the copy and run the
-upstream tests with the bootstrap compiler, set `work` to an unpacked
-archive of the revision above and run
+upstream tests with Blood 0.0.24 on PATH, set `work` to the unpacked
+source archive and run
 
 ```sh
 go run ./bridge/certify archive "$work"
@@ -505,7 +522,7 @@ lake build Tests.Signature.Library Tests.Signature.Lookup
 lake build Tests.Types.Linked Tests.Types.Copy
 ```
 
-The [source theorem](../Tests/WitnessSource.lean) checks the complete file
+The [source theorem](../Tests/WitnessSource.lean) checks the complete excerpt
 independently of the compiler bridge or LLVM extraction.
 
 Run the arithmetic, width-tagged span, constraint and graph cases on both Blood engines in the
@@ -532,7 +549,7 @@ lake build Tests.Signed Tests.Kernel.Limits Tests.Stamped
 ## Trust boundary
 
 For `--bir`, Lean checks the [binary payload](../Blood/Compiler/BIR/Wire/Module.lean)
-directly against its version 30 and 31 grammars. It also checks the supplied
+directly against its BIR 31 grammar. It also checks the supplied
 name against the corresponding entry name. The association with a
 particular compiler build and source invocation still depends on the
 harness and transport. Ordinary checked-body projections below have a

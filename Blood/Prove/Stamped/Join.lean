@@ -91,7 +91,7 @@ private theorem signed_join (w v : UInt8) (l h a b : Int64) :
 theorem join_exact (left : s.decode = some a) (right : t.decode = some b) :
     (joinSpan s t).bind Span.decode =
       if a.fmt.sign = b.fmt.sign then some (hull a b) else none := by
-  cases s <;> cases t <;> simp only [Span.decode, Option.some.injEq, reduceCtorEq] at left right
+  cases s <;> cases t <;> simp only [Span.decode, Option.some.injEq] at left right
   · subst a; subst b; exact unsigned_join ..
   · subst a; subst b; rfl
   · subst a; subst b; rfl
@@ -99,7 +99,7 @@ theorem join_exact (left : s.decode = some a) (right : t.decode = some b) :
 
 theorem join_available (left : s.decode = some a) (right : t.decode = some b) :
     (joinSpan s t).isSome ↔ a.fmt.sign = b.fmt.sign := by
-  cases s <;> cases t <;> simp only [Span.decode, Option.some.injEq, reduceCtorEq] at left right <;>
+  cases s <;> cases t <;> simp only [Span.decode, Option.some.injEq] at left right <;>
     subst a <;> subst b <;> simp [joinSpan]
 
 end Blood.Prove.Stamped

@@ -13,14 +13,14 @@ open Prove.Source.Typed (prepend)
 set_option maxRecDepth 8192
 set_option maxHeartbeats 3500000
 
-variable {lib : Code.Calls} {imp : Imports} {xs ys : List Origin}
+variable {copied : Bool} {lib : Code.Calls} {imp : Imports} {xs ys : List Origin}
 
 /-- The five input vectors are read in order. Assignment changes
 only the srcs slot. -/
-theorem run_emit (g : Groups) (cap : g.size < 2^64) :
-    emit.run (runtime lib imp) 0 ([], buffers g xs ys) =
-      some (.normal, g.emit, buffers g g.emit ys) := by
-  let env := buffers g xs ys
+theorem run_emit (g : Groups) (cap : g.size + (if copied then 1 else 0) < 2^64) :
+    emit.run (runtime lib imp) 0 ([], buffers copied g xs ys) =
+      some (.normal, finish g copied, buffers copied g (finish g copied) ys) := by
+  let env := buffers copied g xs ys
   let a := g.args.storage.map Origin.storage
   let b := a ++ g.args.held.map Origin.held
   let c := b ++ g.slots.map Origin.typeSlot
@@ -44,12 +44,21 @@ theorem run_emit (g : Groups) (cap : g.size < 2^64) :
   erw [captures]
   simp only [Option.bind_some]
   erw [services]
-  rfl
+  have len : g.emit.length + (if copied then 1 else 0) < 2^64 := by
+    rw [Groups.emit_length]
+    exact cap
+  cases copied
+  · rfl
+  · have extra : (d ++ g.services.map Origin.scopedService).length + 1 < 2^64 := len
+    simp only [Option.bind_eq_bind, Option.bind_some, ref, resolve,
+      mutate, append, Vector.appendOne, Prove.Source.Typed.Term.eval, meaning]
+    erw [ite_eq_left_of_eq_true _ _ (eq_true extra)]
+    rfl
 
 /-- All four intermediate sums and the final allocation size agree
-with the number of values actually pushed by run_emit. -/
+with the number of non-marker entries. The optional final push can grow the vector. -/
 theorem run_capacity (g : Groups) (cap : g.size < 2^64) :
-    capacity.eval (meaning lib) (buffers g xs ys) = some g.emit.length := by
+    capacity.eval (meaning lib) (buffers copied g xs ys) = some g.emit.length := by
   rw [Groups.emit_length]
   unfold Groups.size at *
   have two : g.args.storage.length + g.args.held.length < 2^64 := by omega

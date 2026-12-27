@@ -10,6 +10,10 @@ open Prove.Source.Typed.Control (Passing Fallible)
 /-- All checker declarations use the same failure type. -/
 abbrev Code := Fallible actions .error
 
+/-- Classify array, tuple and SIMD rows for the size computation. -/
+def compound : Function language [("node", .node)] .bool :=
+  ⟨.priv, "sig_type_has_compound_size", .value (.one .aggregate (.var .head))⟩
+
 /-- Diagnostic constructor including both nested records. -/
 def gap : Function language [("what", .what)] .error :=
   ⟨.pub, "sig_gap", .value <| .call .unsupported
@@ -25,7 +29,7 @@ abbrev args : Scope := [("table", .types), ("ix", .index), ("node", .node)]
 
 /-- The guard returns on all but three aggregate types. -/
 def size (tail : Surface.Expr) : Code args none :=
-  .leaveIf (.one .neg (.one .aggregate (.var (.tail (by decide) (.tail (by decide) .head)))))
+  .leaveIf (.one .neg (.one .compound (.var (.tail (by decide) (.tail (by decide) .head)))))
     (.act (.layout tail))
 
 /-- Source-ordered guard calls followed by the borrowed method. -/

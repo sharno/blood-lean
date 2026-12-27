@@ -15,34 +15,32 @@ private def errors : List Error :=
 /-- Literal comments, namespace and enum declarations surrounding the
 four executable source trees in the upstream file. -/
 def rendered : String :=
-  r#"/// Independent, zero-search shadow replay checker for Blood's difference-logic prover.
+  r#"/// Independent, zero-search replay checker (test oracle), its adversarial mutation and boundary
+/// arithmetic tests, and deterministic solver and CFG-walk boundary regressions.
 ///
 /// Mirrors `DiffEdge { a: u32, b: u32, c: i64 }` meaning `a - b <= c` over Z.
 ///
 /// Trust boundary:
-///   - Trusted core (97 non-blank, non-comment LOC; 76 excl. brace-only lines):
-///     `witness_add_i64`, `replay_diff_witness_scoped`, `replay_diff_witness`, and
+///   - Trusted core:
+///     `witness_add_i64`, `replay_diff_witness_scoped`, and
 ///     `replay_neg_cycle_i64`. Zero search, zero recursion, zero heap allocation, and no
-///     calls into solver helpers from `kernel.blood` or `kernel_sssp.blood`.
+///     calls into solver helpers from `kernel.blood` or `compiler/prove/kernel/sssp.blood`.
 ///   - Empty reflexive witness contract: `witness.len() == 0` succeeds iff
 ///     `src == dst && 0 <= bound` (after checking `active_len <= edges.len()`). It
 ///     intentionally bypasses `node_limit` checks because `v - v = 0 <= bound` holds over Z
 ///     for every vertex id `v` and matches `diff_bound_with`, `facts_diff_bound`, and
-///     `facts_diff_synced_q` returning `Some(0)` (and `vb_bound_to_root` returning
+///     `facts_diff_synced_q` returning `Some(0)` (and `pred_diff_bound_to_root` returning
 ///     `Some(lhs.offset)`) for `from == to` even when `from >= n`.
-///   - Untrusted witness capture, bounded reconstruction, negative-cycle extraction,
-///     persistent-history fallback (for `i64.MIN`-underflow predecessor overwrite/cycles),
-///     and out-of-line certify-once row caching (`ShadowState` / `ShadowWay`). Every newly
-///     produced path or cycle is passed through the trusted core before certification.
+///   - Standalone test and property oracle; production solver calls do not invoke it.
 namespace blood.prove;
 
 @derive(Copy, Eq)
-pub enum WitnessErr {
+priv enum WitnessErr {
 "# ++ String.join (errors.map (fun e => "    " ++ errorName e ++ "\n")) ++
   r#"}
 
 @derive(Copy, Eq)
-pub enum WitnessVerdict {
+priv enum WitnessVerdict {
     Valid { sum: i64, steps: u64 }
     Reject { err: WitnessErr, at: u64 }
 }
@@ -57,17 +55,18 @@ pub enum WitnessVerdict {
 /// intentionally bypass `node_limit` checks (see module doc).
 "# ++ Function.path.render ++
   r#"
-/// Boolean wrapper over `replay_diff_witness_scoped` with `node_limit = std.u64.MAX`.
-"# ++ Function.check.render ++
-  r#"
 /// Verify a closed directed negative-cycle contradiction witness `[e_0, ..., e_{k-1}]`
 /// (`k >= 1`) over `edges[0..active_len]` with all endpoints in `0..node_limit` and checked
 /// `i64` sum `<= -1` (proving `0 <= -1`, hence the active constraints are unsatisfiable).
-"# ++ Function.cycle.render
+"# ++ Function.cycle.render ++
+  r#"
+/// Boolean wrapper over `replay_diff_witness_scoped` with `node_limit = std.u64.MAX`.
+"# ++ Function.check.render
 
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 3000000 in
-theorem exact_file :
+/-- The first 149 lines of the upstream test oracle, before the test cases. -/
+theorem exact_oracle :
     rendered = include_str "../bridge/upstream/witness.blood" := by decide +kernel
 
 -- Variable resolution must not skip a nearer incompatible declaration.

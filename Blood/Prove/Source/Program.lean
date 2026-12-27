@@ -1,6 +1,6 @@
 import Blood.Prove.Source.Block
 
-/-! Typed source trees for all four functions in compiler/prove/witness.blood.
+/-! Typed source trees for the four oracle functions in compiler/prove/witness_tests.blood.
 The local indices are generated from names. A later text check uses these
 same trees, including the order of all checks and all diagnostic offsets. -/
 namespace Blood.Prove.Source
@@ -73,7 +73,7 @@ def pathBody : Block .verdict pathArgs :=
       (.test .atLeast (.widen (var "dst")) (var "node_limit")))
     (.exit (.reject .nodeOutOfRange .zero)) <|
   .letVar .inferred "cur" (var (t := .u32) "src") <|
-  .letVar .annotated "sum" .nilCost <|
+  .letVar .inferred "sum" .nilCost <|
   loop
 
 /-- Arguments of the Boolean wrapper. -/

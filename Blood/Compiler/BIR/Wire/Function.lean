@@ -51,8 +51,8 @@ structure Code where
 deriving Repr, DecidableEq
 
 /-- The signature precedes all code and labels. -/
-def code (v : Version) : Codec Code :=
-  (param.vector ⊗ idOf .type ⊗ (slot v).vector ⊗ (idOf .type).vector ⊗ block.vector).record
+def code : Codec Code :=
+  (param.vector ⊗ idOf .type ⊗ slot.vector ⊗ (idOf .type).vector ⊗ block.vector).record
     (fun (p, t, s, r, b) => ⟨p, t, s, r, b⟩)
     (fun c => (c.params, c.result, c.slots, c.regs, c.blocks))
 
@@ -93,8 +93,8 @@ deriving Repr, DecidableEq
 
 /-- Function frames are tagged 178. The two required presence
 markers are those of counted ownership and exact frames. -/
-def function (v : Version) : Codec Function :=
-  (after [178, 1] counted ⊗ header ⊗ code v ⊗ target ⊗ after [1] frames).record
+def function : Codec Function :=
+  (after [178, 1] counted ⊗ header ⊗ code ⊗ target ⊗ after [1] frames).record
     (fun (c, h, b, t, f) => ⟨c, h, b, t, f⟩)
     (fun f => (f.counted, f.header, f.code, f.target, f.frames))
 

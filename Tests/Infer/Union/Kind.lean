@@ -8,7 +8,7 @@ open Prove.Source.Typed.Control (Routine)
 set_option maxRecDepth 65536
 set_option maxHeartbeats 6000000
 
-/-- Lines 316–361 of the pinned compiler/check/types/infer.blood. -/
+/-- Lines 319–364 of the pinned compiler/check/types/infer.blood. -/
 def unionText := include_str "../../../bridge/upstream/infer_union.blood"
 
 theorem kind_source : Surface.parse (excerpt unionText 1 9) = some Rule.joinCode.erase := by

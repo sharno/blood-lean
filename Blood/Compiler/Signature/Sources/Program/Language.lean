@@ -27,6 +27,7 @@ abbrev language : Language where
   Pattern := Pattern
   constant := fun
     | .zero => .number "0"
+    | .copied => ctor "CopiedReadOnly"
     | .paths | .services | .origins => .vector .nil
   unary := fun
     | .count _, x => .call (.field x "len") .nil
@@ -47,6 +48,7 @@ abbrev language : Language where
         (sourceFields tag.field (.var tag.field) (.var "steps"))
     | .service => .record (ctor "ScopedService") (.cons "slot" (.var "slot") .nil)
     | .isHeld => ctor "Held"
+    | .copied => ctor "CopiedReadOnly"
     | .any => .var "_"
 
 /-- An immutable operand. -/
@@ -73,8 +75,8 @@ def select : {k : Kind} → {Δ : Scope} → Pattern k Δ → Value k → Option
   | _, _, .path .slot, .typeSlot p | _, _, .path .capture, .callableEnv p =>
     some (p.input, p.steps, ())
   | _, _, .service, .scopedService s => some (s, ())
-  | _, _, .isHeld, .held _ | _, _, .any, _ => some ()
-  | _, _, .path _, _ | _, _, .service, _ | _, _, .isHeld, _ => none
+  | _, _, .copied, .copiedReadOnly | _, _, .isHeld, .held _ | _, _, .any, _ => some ()
+  | _, _, .copied, _ | _, _, .path _, _ | _, _, .service, _ | _, _, .isHeld, _ => none
 
 /-- Reuse the certified comparison library for the immutable dependency. -/
 def invoke (lib : Code.Calls) : {Γ : Scope} → {k : Kind} → Call Γ k → Env Γ → Option (Value k)
@@ -90,6 +92,7 @@ abbrev meaning (lib : Code.Calls) : Meaning language where
   bound := id
   constant := fun
     | .zero => 0
+    | .copied => .copiedReadOnly
     | .paths => []
     | .services => []
     | .origins => []

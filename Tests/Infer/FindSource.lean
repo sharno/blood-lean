@@ -7,7 +7,7 @@ open Surface.Tests (excerpt)
 set_option maxRecDepth 65536
 set_option maxHeartbeats 8000000
 
-/-- The lookup functions at lines 198–269 of compiler/check/types/infer.blood. -/
+/-- The lookup functions at lines 201–272 of compiler/check/types/infer.blood. -/
 def lookup := include_str "../../bridge/upstream/infer_find.blood"
 
 theorem ty_source : Surface.parse (excerpt lookup 1 1) = some Program.tyOf.erase := by

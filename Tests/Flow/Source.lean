@@ -9,16 +9,16 @@ open Prove.Source.Typed.Control (Routine)
 set_option maxRecDepth 65536
 set_option maxHeartbeats 7000000
 
-/-- Lines 69–112 of compiler/own/flow/slots.blood. -/
+/-- Lines 71–134 of compiler/own/flow/slots.blood. -/
 def slots := include_str "../../bridge/upstream/flow_slots.blood"
 
-/-- Lines 107–154 of compiler/own/flow/sources.blood. -/
+/-- Lines 140–187 of compiler/own/flow/sources.blood. -/
 def sources := include_str "../../bridge/upstream/flow_sources.blood"
 
-/-- Lines 270–289 of compiler/own/flow.blood. -/
+/-- Lines 409–428 of compiler/own/flow.blood. -/
 def formals := include_str "../../bridge/upstream/flow_formals.blood"
 
-/-- Lines 454–464 of compiler/own/types.blood. -/
+/-- Lines 456–466 of compiler/own/types.blood. -/
 def handles := include_str "../../bridge/upstream/flow_handles.blood"
 
 /-- Lines 421–425 of compiler/own/types/queries.blood. -/
@@ -40,8 +40,12 @@ theorem extendFrom_source :
     Surface.parse (excerpt slots 24 30) = some Program.extendFrom.erase := by
   decide +kernel
 
+theorem collapseFrom_source :
+    Surface.parse (excerpt slots 51 64) = some Program.collapseFrom.erase := by
+  decide +kernel
+
 theorem extendCatch_source :
-    Surface.parse (excerpt slots 37 44) = some Program.extendCatch.erase := by
+    Surface.parse (excerpt slots 37 39) = some Program.extendCatch.erase := by
   decide +kernel
 
 theorem isRef_source :
@@ -73,13 +77,13 @@ theorem slot_source :
   decide +kernel
 
 theorem held_source :
-    Surface.parse (excerpt Signature.Tests.source 300 302) = some Program.held.erase := by
-  rw [Signature.Tests.read_range 300 302 (by decide)]
+    Surface.parse (excerpt Signature.Tests.source 304 306) = some Program.held.erase := by
+  rw [Signature.Tests.read_range 304 306 (by decide)]
   decide +kernel
 
 theorem origin_source :
-    Surface.parse (excerpt Signature.Tests.source 309 312) = some Program.origin.erase := by
-  rw [Signature.Tests.read_range 309 312 (by decide)]
+    Surface.parse (excerpt Signature.Tests.source 313 316) = some Program.origin.erase := by
+  rw [Signature.Tests.read_range 313 316 (by decide)]
   decide +kernel
 
 end Blood.Compiler.Own.Flow.Tests

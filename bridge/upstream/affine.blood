@@ -1,0 +1,25 @@
+/// Classification of exact `x * sc - mag` against `[0, max]`.
+@derive(Copy)
+priv enum MulSub { BelowZero, InRange(u64), AboveMax }
+
+/// Exact `x * sc - mag` classified against `[0, max]` without overflowing `x * sc` when `mag > 0`
+/// cancels the overshoot (e.g. `(sp - 1) * 3` written as `3 * sp - 3`, or `2 * 2^63 - 1`).
+priv fn affine_u_mul_sub_exact(x: u64, sc: u64, mag: u64, max: u64) -> MulSub {
+    let p = std.u64.mul_wide(x, sc)
+    if p.hi == 0u64 {
+        if p.lo < mag { return .BelowZero }
+        let v = p.lo - mag
+        if v <= max { .InRange(v) } else { .AboveMax }
+    } else if p.hi == 1u64 && p.lo < mag {
+        let v = p.lo.wrapping_sub(mag)
+        if v <= max { .InRange(v) } else { .AboveMax }
+    } else {
+        .AboveMax
+    }
+}
+
+/// Exact `x * sc + add` when it fits in `[0, max]`, else `.None`.
+priv fn affine_u_mul_add_exact(x: u64, sc: u64, add: u64, max: u64) -> Option<u64> {
+    let p = std.u64.mul_wide(x, sc)
+    if p.hi == 0u64 && p.lo <= max && add <= max - p.lo { .Some(p.lo + add) } else { .None }
+}

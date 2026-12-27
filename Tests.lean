@@ -45,7 +45,6 @@ import Tests.BIR.Ownership.RecordControls
 import Tests.BIR.Ownership.PackageControls
 import Tests.BIR.Scalar.Basic
 import Tests.BIR.Scalar.Exports
-import Tests.BIR.Scalar.Current
 import Tests.BIR.Scalar.Smoke
 import Tests.BIR.Scalar.Optimizations
 import Tests.Infer.TrailCases

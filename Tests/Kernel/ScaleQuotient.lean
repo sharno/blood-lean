@@ -34,9 +34,8 @@ theorem reachUCode_eq (u : UInt8) (l h q : UInt64) (c : Int64)
   simp only [reachUCode, decide_eq_true_eq, Int64.lt_iff_toInt_lt, Int64.toInt_zero]
   split
   · rename_i neg
-    have eq := mag_exact neg
+    have eq := unsignedAbs_neg neg
     have pos : 0 < k.toInt := by omega
-    rw [magnitude_exact neg, Option.bind_some]
     split
     · rename_i small
       rw [UInt64.lt_iff_toNat_lt] at small
@@ -53,7 +52,7 @@ theorem reachUCode_eq (u : UInt8) (l h q : UInt64) (c : Int64)
         UInt64.toNat_sub_of_le _ _ le, Int.natCast_sub (Nat.le_of_not_gt fits),
         eq, Int.sub_neg, scaled_word pos]
   · rename_i nonneg
-    have eq := cast_positive (Int.le_of_not_gt nonneg)
+    have eq := unsigned_nonneg (Int.le_of_not_gt nonneg)
     obtain ⟨z, ok, exactZ⟩ := sum_div .down q c.toUInt64 large
     rw [down_exact, ok, Option.bind_some, highWord_eq, highU_eq, exactZ, eq, Rounding.quotient]
 
@@ -75,13 +74,13 @@ theorem needUCode_eq (u : UInt8) (l h p : UInt64) (c : Int64)
   simp only [needUCode, decide_eq_true_eq, Int64.lt_iff_toInt_lt, Int64.toInt_zero]
   split
   · rename_i neg
-    have eq := mag_exact neg
-    obtain ⟨z, ok, exactZ⟩ := sum_div .up p (0 - c.toUInt64) large
-    rw [magnitude_exact neg, Option.bind_some, up_exact, ok, Option.bind_some,
+    have eq := unsignedAbs_neg neg
+    obtain ⟨z, ok, exactZ⟩ := sum_div .up p (unsignedAbs c) large
+    rw [up_exact, ok, Option.bind_some,
       lowWord_eq, lowU_eq, exactZ, eq, Rounding.quotient,
       show -((p.toNat : Int) + -c.toInt) = c.toInt - p.toNat by omega]
   · rename_i nonneg
-    have eq := cast_positive (Int.le_of_not_gt nonneg)
+    have eq := unsigned_nonneg (Int.le_of_not_gt nonneg)
     have denom := scaled_word (k := k) (by omega)
     simp only [gt_iff_lt, UInt64.lt_iff_toNat_lt]
     split
@@ -109,8 +108,7 @@ theorem frontU_eq (s : Span) (k : Int64) (t : Span) (c : Int64) :
   · rfl
   · rename_i active
     rw [Int64.lt_iff_toInt_lt, show (2 : Int64).toInt = 2 by decide] at active
-    have pos : 0 < k.toInt := by omega
-    simp only [reachUCode_eq u l h q c (k := k) (by omega), floorUCode_eq v p q l c pos,
+    simp only [reachUCode_eq u l h q c (k := k) (by omega), floorUCode_eq,
       Cut.next_both]
 
 theorem backU_eq (s : Span) (k : Int64) (t : Span) (c : Int64) :
@@ -125,17 +123,16 @@ theorem backU_eq (s : Span) (k : Int64) (t : Span) (c : Int64) :
     subst v
     have large := mt Or.inr active
     rw [Int64.lt_iff_toInt_lt, show (2 : Int64).toInt = 2 by decide] at large
-    have pos : 0 < k.toInt := by omega
-    simp only [capUCode_eq u p q h c pos, needUCode_eq u l h p c (k := k) (by omega)]
+    simp only [capUCode_eq, needUCode_eq u l h p c (k := k) (by omega)]
     exact Cut.finishRight_some _ _
 
-theorem unsignedForward_link : Control.link signedLib (excerpt kernel 479 518) =
+theorem unsignedForward_link : Control.link signedLib (excerpt kernel 509 534) =
     some (unsignedForward :: signedLib) := by
   apply Control.link_eq
   erw [parsed_unsigned]
   exact congrArg some (funext fun _ => frontU_eq ..)
 
-theorem unsignedReverse_link : Control.link (unsignedForward :: signedLib) (excerpt kernel 558 599) =
+theorem unsignedReverse_link : Control.link (unsignedForward :: signedLib) (excerpt kernel 572 604) =
     some (unsignedReverse :: unsignedForward :: signedLib) := by
   apply Control.link_eq
   erw [parsed_unsigned_reverse]
@@ -146,7 +143,7 @@ def variants := unsignedReverse :: unsignedForward :: signedLib
 
 /-- The selected sources for all four variants and their dependencies. -/
 def variantModule :=
-  (signedModule.append (excerpt kernel 479 518)).append (excerpt kernel 558 599)
+  (signedModule.append (excerpt kernel 509 534)).append (excerpt kernel 572 604)
 
 theorem variants_exact : variantModule.load = some variants :=
   Control.Module.load_append

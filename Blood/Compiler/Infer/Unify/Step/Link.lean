@@ -52,6 +52,7 @@ theorem perform_eq (eq : Matches go n) (ok : Active g.nodes s) (room : Limits g.
   cases op with
   | done | mismatch | hint | bind | union => rfl
   | peel p => exact eq (g := g.atPair p .read) ok room
+  | borrow x => exact eq (g := g.atPair ⟨x, g.right⟩ .exact) ok room
   | concrete => exact eq.heads ok room
 
 end Matches
@@ -93,7 +94,7 @@ private theorem choose (link : Linked lib go) (ok : Active g.nodes s) (room : Li
   | bindLeft _ free | bindRight _ free =>
     rw [operation, link.bind ok room free]
     rfl
-  | peelLeft | peelRight => simp only [operation, link.compare]
+  | borrow | peelBoth | peelRight => simp only [operation, link.compare]
   | concrete => simp only [operation, consult, allow, tryPair, link.spend, link.compare]
 
 /-- The support proof uses the body's uniform bound to identify free

@@ -50,6 +50,8 @@ def Bins.set (b : Bins Γ) (g : Groups) (env : Env Γ) : Env Γ :=
 
 /-- Typed vector operations and mutable calls. -/
 inductive Op (Γ : Scope) : Option Kind → Type where
+  /-- The unit expression in the copied bound arm. -/
+  | unitValue : Op Γ none
   /-- Append the value of an expression. -/
   | push {a b name} (elem : Element a b) (dst : Ref name a Γ) (x : Term Γ b) : Op Γ none
   /-- Route one origin. -/
@@ -69,6 +71,7 @@ private def mutArg (name : String) : Expr := .byMut (.var name)
 
 /-- Recover exact argument order and each mutable marker. -/
 def Op.erase : {r : Option Kind} → Op Γ r → Expr
+  | _, .unitValue => .unitValue
   | _, @Op.push _ _ _ name _ _ x => .call (.field (.var name) "push") (.cons x.erase .nil)
   | _, .distribute x _ => .call (.var "sg_sort_source") (.cons x.erase
       (.cons (mutArg "storage") (.cons (mutArg "held") (.cons (mutArg "type_slots")
@@ -98,6 +101,7 @@ def append : {a b : Kind} → Element a b → Value a → Value b → Option (Va
 before applying any returned mutations. -/
 def mutate (lib : Code.Calls) (imports : Imports) :
     {Γ : Scope} → {r : Option Kind} → Op Γ r → Env Γ → Option (Output Value r × Env Γ)
+  | _, _, .unitValue, env => some ((), env)
   | _, _, .push elem dst term, env => do
     let x ← term.eval (meaning lib) env
     let out ← append elem (dst.get env) x

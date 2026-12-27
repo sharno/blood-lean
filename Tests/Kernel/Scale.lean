@@ -39,7 +39,6 @@ private def scaleBody (s : Span) (scale : Int64) :=
   else match s with
     | .unsigned w l h => unsignedProduct w l h scale
     | .signed w l h => guardedProducts w (checkedMul l scale) (checkedMul h scale)
-    | .float32 .. | .float64 .. => some none
 
 /-- A checked scale is total on valid spans. -/
 def scale : Procedure :=
@@ -49,9 +48,9 @@ def scale : Procedure :=
 private def dependencies := [Signed.mul, Widths.unsigned, Widths.minimum, Widths.maximum]
 
 private theorem parsed :
-    read dependencies scale.header (excerpt kernel 280 299) =
+    read dependencies scale.header (excerpt kernel 276 294) =
       some (fun f => scaleBody f.1 f.2.1) := by
-  rw [read, read_range 280 299 (by decide)]
+  rw [read, read_range 276 294 (by decide)]
   refine function_eq (by decide +kernel) ?_
   rintro ⟨s, k, _⟩
   cases s <;> kernel_rfl
@@ -93,9 +92,8 @@ private theorem scale_eval_source (s : Span) (k : Int64) : scaleBody s k = scale
         rw [Int64.lt_iff_toInt_lt, Int64.toInt_one] at positive
         exact unsigned_eval _ _ _ _ (Int.le_of_not_gt positive)
       | signed => exact signed_eval ..
-      | float32 | float64 => rfl
 
-theorem scale_link : link dependencies (excerpt kernel 280 299) =
+theorem scale_link : link dependencies (excerpt kernel 276 294) =
     some (scale :: dependencies) := by
   apply link_eq
   erw [parsed]

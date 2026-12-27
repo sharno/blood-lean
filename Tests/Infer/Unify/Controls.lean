@@ -7,11 +7,10 @@ open Unify Fixtures
 set_option maxRecDepth 65536
 set_option maxHeartbeats 6000000
 
-/-- Remove a rollback without damaging the syntax. Equality with the
-typed program must fail, even when the altered arm is never reached. -/
-private def omitted := Surface.Tests.excerpt unifyText 1 7 ++
-  "\n        UnifyErr.Cycle { var, ty } => { fail UnifyErr.Cycle { var, ty } }\n" ++
-  Surface.Tests.excerpt unifyText 9 11
+/-- Omission of the deferred rollback leaves valid syntax but must
+invalidate the link to the typed program. -/
+private def omitted := Surface.Tests.excerpt unifyText 1 4 ++ "\n" ++
+  Surface.Tests.excerpt unifyText 6 8
 
 example : (Surface.parse omitted).isSome = true ∧
     Surface.parse omitted ≠ some (Source.code.declare .pub "InferTable.unify" Source.passing) := by

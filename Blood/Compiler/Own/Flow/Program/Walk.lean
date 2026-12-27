@@ -29,9 +29,6 @@ def child : Query [("d", .domains), ("up", .raw .pathId), ("step", .raw .step)]
   name := "flow_child"
   body := .result rfl (childExpr (read "d") (read "up") (read "step"))
 
-/-- The second form starts at a caller-provided u64 offset. -/
-abbrev suffixArgs : Scope := extendArgs ++ [("start", .raw .size)]
-
 /-- The current path and the range variable are local bindings. -/
 abbrev stepScope (tail : Scope) : Scope :=
   ("i", .raw .size) :: ("cur", .raw .pathId) :: (extendArgs ++ tail)
@@ -69,19 +66,28 @@ abbrev catchScope : Scope :=
   ("i", .raw .size) :: ("at", .raw .pathId) :: suffixArgs
 
 /-- Skip an extra Element and stop at the first missing edge. -/
-def catchStep : Body catchScope (.raw .pathId) :=
-  let step : Term catchScope (.raw .step) := .two .step (read "steps") (read "i")
-  .seq (.whenTrue (.both (.isTag step .element)
-    (.one (.raw .element) (pathAt (read "d") (read "at")))) .next)
-    (.assignOrBreak (ref "at") .path (childExpr (read "d") (read "at") step))
+def catchStep : Body catchScope .collapsed :=
+  .bind "step" .infer (.two .step (read "steps") (read "i")) <|
+  .seq (.whenTrue (.both (.isTag (read "step") .element)
+    (.one (.raw .element) (pathAt (read "d") (read "at")))) .next) <|
+  .unpack "next" rfl .path (childExpr (read "d") (read "at") (read "step"))
+    (.one .prefixOnly (read "at")) <|
+  .assign (ref "at") (read (k := .raw .pathId) "next")
 
-/-- The fallback lookup returns the last represented path even on a miss. -/
+/-- A failed edge lookup returns immediately with the current id. -/
+def collapseFrom : Query suffixArgs .collapsed :=
+  procedure .collapseFrom <|
+    .bind "at" .infer (read (k := .raw .pathId) "base") <|
+    .seq (.range "i" .infer (read "start") (.one (.raw .length) (read "steps")) catchStep)
+      (.result rfl (.one .exact (read "at")))
+
+/-- The fallback lookup projects away the completion tag. -/
 def extendCatch : Query suffixArgs (.raw .pathId) where
   visibility := .priv
   name := "flow_extend_catch"
   body :=
-    .bind "at" .infer (read (k := .raw .pathId) "base") <|
-    .seq (.range "i" .infer (read "start") (.one (.raw .length) (read "steps")) catchStep)
-      (.result rfl (read "at"))
+    .matchOn (.call .collapseFrom (.cons (read "d") (.cons (read "base")
+      (.cons (read "steps") (.cons (read "start") .nil)))))
+      (.cons .path (.result rfl (read "p")) .nil)
 
 end Blood.Compiler.Own.Flow.Program

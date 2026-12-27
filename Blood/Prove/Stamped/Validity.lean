@@ -7,8 +7,7 @@ import Blood.Prove.Stamped.Shift
 namespace Blood.Prove.Stamped
 open Numeric
 
-/-- The integer invariant of a stamped span. Floating payloads remain
-opaque. No assumptions about their numerical interpretation are used. -/
+/-- The endpoints must be ordered and fit the stamped width. -/
 def Span.Valid (s : Span) : Prop := ∀ r, s.decode = some r → r.Good
 
 /-- A successful result of a transfer, possibly rejecting its input.
@@ -52,7 +51,6 @@ theorem valid_shift (ok : s.Valid) (off : Int64) : (shiftSpan s off).Valid := by
     have := widths w
     rw [shiftSpan, valid_signed, shiftI_exact, shiftI_exact]
     omega
-  | float32 | float64 => exact ok
 
 theorem valid_translate (ok : s.Valid) (off : Int64) : Checked (some (shiftExact s off)) := by
   refine ⟨_, rfl, ?_⟩
@@ -75,14 +73,7 @@ theorem valid_scale (ok : s.Valid) (factor : Int64) : Checked (scaleExact s fact
     split
     · exact rejected
     · exact check_valid _
-  | none =>
-    rw [scale_float dec]
-    split
-    · refine ⟨_, rfl, ?_⟩
-      intro _ h
-      cases h
-      exact ok
-    · exact rejected
+  | none => cases s <;> contradiction
 
 theorem valid_reflect (ok : s.Valid) (c : Int64) : Checked (reflectSpan c s) := by
   cases dec : s.decode with
@@ -91,8 +82,7 @@ theorem valid_reflect (ok : s.Valid) (c : Int64) : Checked (reflectSpan c s) := 
     split
     · exact check_valid _
     · exact rejected
-  | none =>
-    cases s <;> first | contradiction | exact rejected
+  | none => cases s <;> contradiction
 
 theorem valid_join (left : s.Valid) (right : t.Valid) : Checked (some (joinSpan s t)) := by
   refine ⟨_, rfl, fun u eq q out => ?_⟩

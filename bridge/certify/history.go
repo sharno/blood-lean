@@ -178,6 +178,51 @@ func (refs inventory) inspect(repo repository, commits []revision) ([]results, e
 	return rows, nil
 }
 
+// Each report and build uses the same resolved commits and source observations.
+type sourceBatch struct {
+	repo    repository
+	refs    inventory
+	commits []revision
+	rows    []results
+}
+
+func (refs inventory) scan(repo repository, commits []revision) (sourceBatch, error) {
+	rows, err := refs.inspect(repo, commits)
+	if err != nil {
+		return sourceBatch{}, err
+	}
+	return sourceBatch{repo, refs, commits, rows}, nil
+}
+
+func (b sourceBatch) report() (rangeReport, error) {
+	return b.refs.report(b.commits, b.rows)
+}
+
+type releaseTag string
+
+// Resolve the tag once. Only the immutable commit goes into the build.
+func (refs inventory) release(repo repository, tag releaseTag, pin revision) (sourceBatch, error) {
+	rev, err := repo.resolve("refs/tags/" + string(tag))
+	if err != nil {
+		return sourceBatch{}, err
+	}
+	if rev != pin {
+		return sourceBatch{}, fmt.Errorf("Blood %s points to %s, expected %s", tag, rev, pin)
+	}
+	batch, err := refs.scan(repo, []revision{rev})
+	if err != nil {
+		return sourceBatch{}, err
+	}
+	result, err := batch.report()
+	if err != nil {
+		return sourceBatch{}, err
+	}
+	if result.Exact != 1 {
+		return sourceBatch{}, fmt.Errorf("%w for Blood %s, run certify sources for details", errSourceMismatch, tag)
+	}
+	return batch, nil
+}
+
 type transition struct {
 	Revision revision `json:"revision"`
 	differences

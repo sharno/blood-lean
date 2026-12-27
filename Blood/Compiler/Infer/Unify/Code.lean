@@ -1,7 +1,7 @@
 import Blood.Compiler.Infer.Unify.Actions
 
 namespace Blood.Compiler.Infer.Unify.Source
-open Prove.Source.Typed.Control (Fallible Handlers Passing)
+open Prove.Source.Typed.Control (Fallible Passing)
 
 /-- Parameter order of the public unifier. -/
 abbrev args : Scope := [("inf", .state), ("types", .types), ("sigs", .sigs),
@@ -13,23 +13,12 @@ abbrev locals : Scope := [("mark", .mark), ("seen", .memo)] ++ args
 /-- A comparison can report only UnifyErr. -/
 abbrev Block := Fallible actions .error
 
-/-- The two pair-shaped errors have the same restore-and-rethrow body. -/
-def restorePair (k : Difference) : Block ([("l", .ty), ("r", .ty)] ++ locals) none :=
-  .seq (.act (.rollback dest (read "mark"))) <|
-    .raise (.call (.diff k) (.cons (read "l") (.cons (read "r") .nil)))
-
-/-- Each handler reconstructs the diagnostic from its own pattern bindings. -/
-def handlers : Handlers actions .error locals none :=
-  .cons (.diff .type) (restorePair .type) <|
-  .cons (.diff .view) (restorePair .view) <|
-  .cons .cycle (.seq (.act (.rollback dest (read "mark"))) <|
-    .raise (.call .cycle (.cons (read "var") (.cons (read "ty") .nil)))) .nil
-
-/-- Failure propagates to the catch block inside the current scope.
-Only a normal result can reach the final close. -/
+/-- The solver's original error is propagated after rollback. The
+normal path closes the mark and never executes the deferred action. -/
 def guarded : Block locals none :=
-  .seq (.handle (.propagate .reason (.go dest (read "types") (read "sigs") seen
-    (read "left") (read "right") (read "rel"))) handlers) (.act (.close dest))
+  .errdefer (.rollback dest (read "mark")) <|
+  .seq (.propagate .reason (.go dest (read "types") (read "sigs") seen
+    (read "left") (read "right") (read "rel"))) (.act (.close dest))
 
 /-- Identical IDs are accepted before opening a transaction. -/
 def code : Block args none :=

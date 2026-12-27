@@ -66,7 +66,7 @@ theorem perform_edits (safe : Reversible go) {op : Plan}
   | bind v t =>
     obtain ⟨_, call, rfl⟩ := Option.map_eq_some_iff.mp ran
     exact ⟨2, State.bind_edits call⟩
-  | peel p => exact safe ran
+  | peel | borrow => exact safe ran
   | concrete x y => exact heads_edits safe ran
 
 theorem resolve_preserves (s : State) (g : Goal) :

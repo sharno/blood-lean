@@ -1,47 +1,9 @@
-import Blood.Prove.Signed.Basic
+import Blood.Prove.Witness.Delta
 import Blood.Prove.Witness.Sound
 
 /-! Connecting the signed edge constructor to exact replay, for comparisons
 with unit coefficients. The interpretation of offsets never wraps. -/
 namespace Blood.Prove.Witness
-
-/-- How the left expression compares with the right expression. -/
-inductive Bound where
-  /-- Strict inequality. -/
-  | strict
-  /-- Weak inequality. -/
-  | inclusive
-deriving Repr, DecidableEq
-
-/-- The implementation first checks the difference and only then subtracts
-one for a strict bound. Checking just the final result would accept more. -/
-def edgeWeight (offB offA : Int64) (bound : Bound) : Option Int64 := do
-  let base ← checkedSub offB offA
-  match bound with
-  | .strict => checkedAdd base (-1)
-  | .inclusive => some base
-
-theorem edgeWeight_exact (b a w : Int64) (kind : Bound) :
-    edgeWeight b a kind = some w ↔
-      Fits (b.toInt - a.toInt) ∧
-      w.toInt = b.toInt - a.toInt - (if kind = .strict then 1 else 0) := by
-  simp only [edgeWeight, Option.bind_eq_bind, Option.bind_eq_some_iff, checkedSub_eq]
-  have negOne : (-1 : Int64).toInt = -1 := by decide
-  constructor
-  · rintro ⟨base, eq, result⟩
-    refine ⟨by rw [← eq]; exact fits_word base, ?_⟩
-    cases kind <;> simp [checkedAdd_eq, negOne] at result ⊢ <;> grind
-  · rintro ⟨fits, answer⟩
-    have eq : (Int64.ofInt (b.toInt - a.toInt)).toInt = b.toInt - a.toInt :=
-      Int64.toInt_ofInt.trans (fits_bmod fits)
-    refine ⟨_, eq, ?_⟩
-    cases kind with
-    | strict =>
-      rw [checkedAdd_eq, eq, negOne, Int.add_neg_one]
-      exact answer
-    | inclusive =>
-      rw [Option.some.injEq, ← Int64.toInt_inj, eq]
-      simpa using answer.symm
 
 /-- A guard before conversion to a difference constraint. -/
 structure Guard where
@@ -77,7 +39,7 @@ variable {g : Guard} {e : Edge} {q : Query} {value : UInt32 → Int}
 theorem Guard.edge_iff (ok : g.edge = some e) :
     g.Holds value ↔ value e.a - value e.b ≤ e.c.toInt := by
   obtain ⟨w, eq, rfl⟩ := Option.map_eq_some_iff.mp ok
-  have weight := ((edgeWeight_exact ..).mp eq).2
+  have weight := (edgeWeight_exact ..).mp eq
   cases h : g.kind <;> simp [Guard.Holds, h] at weight ⊢ <;> omega
 
 /-- Every active edge follows from the original guards. This also holds

@@ -23,6 +23,7 @@ def Call.name {Γ : Scope} {k : Kind} : Call Γ k → String
   | .behind => "flow_behind_handle"
   | .root => "flow_root"
   | .extend => "flow_extend"
+  | .collapseFrom => "flow_collapse_from"
   | .locate => "own_param_path"
   | .via .value => "own_param_path_held"
   | .via .slot => "own_param_slot_held"
@@ -49,6 +50,8 @@ abbrev language : Language where
     | .view => .field (.var "HandleKind") "View"
   unary := fun
     | .raw op, x => op.erase x
+    | .exact, x => call (.implicitTag "Exact") x
+    | .prefixOnly, x => call (.implicitTag "Prefix") x
     | .tree, x => .field x "tree"
     | .handles, x => .field x "path_handle"
     | .count, x => method x "len"
@@ -65,9 +68,11 @@ abbrev language : Language where
     | .same, x, y => .binary .eq x y
     | .make which, x, y => Signature.Sources.Program.language.binary (.make which) x y
   pattern := fun
+    | .path => .binary .bitOr (call (.implicitTag "Exact") (.var "p"))
+        (call (.implicitTag "Prefix") (.var "p"))
     | .reference => reference
     | .view => .field (.field (.var "blood") "LoanKind") "View"
-    | .element => Raw.Source.Pattern.element.erase
+    | .element => .implicitTag "Element"
     | .present .reference => call (.field (.var "Option") "Some") (.var "value")
     | .present .view => call (.implicitTag "Some") (.var "value")
 

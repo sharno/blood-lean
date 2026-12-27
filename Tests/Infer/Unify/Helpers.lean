@@ -8,10 +8,10 @@ open Prove.Source.Typed.Control (Routine)
 set_option maxRecDepth 65536
 set_option maxHeartbeats 12000000
 
-/-- Lines 387–401 of compiler/check/types/infer.blood. -/
+/-- Lines 390–404 of compiler/check/types/infer.blood. -/
 def stripText := include_str "../../../bridge/upstream/infer_strip_view.blood"
 
-/-- Lines 431–435. The inline attribute is outside the function. -/
+/-- Lines 434–438. The inline attribute is outside the function. -/
 def allowanceText := include_str "../../../bridge/upstream/infer_memoize_pair.blood"
 
 theorem strip_source : Surface.parse stripText = some Strip.code.erase := by decide +kernel

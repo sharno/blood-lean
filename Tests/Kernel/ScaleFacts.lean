@@ -10,9 +10,9 @@ set_option maxHeartbeats 5400000
 each procedure. The dispatcher is last in source dependency order. -/
 def library := dispatcher :: variants
 
-/-- All 40 numeric functions of kernel.blood with the signed product
-helper they import from kernel/propagate.blood. -/
-def module := variantModule.append (excerpt kernel 631 647)
+/-- All 46 numeric functions of kernel.blood plus the signed product and
+both exact unsigned helpers from kernel/propagate.blood. -/
+def module := variantModule.append (excerpt kernel 641 657)
 
 theorem exact_library : module.load = some library :=
   Control.Module.load_append variants_exact dispatch_link
@@ -49,9 +49,9 @@ def unsignedAll := Span.unsigned 64 0 0xffffffffffffffff
 
 private def before := Span.unsigned 64 (2^63 - 1) (2^63 - 1)
 
-theorem lost_lower :
+theorem recovered_lower :
     module.execute dispatcher.header (middle, 2, unsignedAll, 1, 1, ()) =
-        some TightenResult.same ∧
+        some (TightenResult.narrowed none (some (.unsigned 64 0xffffffffffffffff 0xffffffffffffffff))) ∧
     module.execute dispatcher.header (before, 2, unsignedAll, 1, -1, ()) =
         some (TightenResult.narrowed none (some (.unsigned 64 0xffffffffffffffff 0xffffffffffffffff))) ∧
     ∀ y : Int, 0 ≤ y → y < 2^64 →
@@ -66,9 +66,9 @@ theorem lost_lower :
     unfold inequality
     omega
 
-theorem lost_upper :
+theorem recovered_upper :
     module.execute dispatcher.header (unsignedAll, 1, middle, 2, -2, ()) =
-        some TightenResult.same ∧
+        some (TightenResult.narrowed (some (.unsigned 64 0 (0xffffffffffffffff - 1))) none) ∧
     module.execute dispatcher.header (unsignedAll, 1, before, 2, 0, ()) =
         some (TightenResult.narrowed (some (.unsigned 64 0 (0xffffffffffffffff - 1))) none) ∧
     ∀ x : Int, (inequality 1 2 (-2) x (2^63) ↔ x ≤ 2^64 - 2) ∧

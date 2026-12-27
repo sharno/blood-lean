@@ -21,6 +21,7 @@ def operation (lib : Library) (g : Goal) (s : State) (m : Memo) : Plan → Optio
   | .union x y => (lib.union s x y).map (reuse m)
   | .bind v t => (lib.bind s g.nodes v t).map (reuse m)
   | .peel p => lib.compare .child s m (g.atPair p .read)
+  | .borrow x => lib.compare .child s m (g.atPair ⟨x, g.right⟩ .exact)
   | .concrete _ _ => consult lib s m g
 
 /-- The branch after failed view peeling. -/
@@ -40,20 +41,25 @@ theorem policy_run : observe fromRows (viewPolicy.run (runtime lib) 0 (f.loaded 
 def peel (rel : Types.Rel) (t : Ty) : Option TypeId :=
   if rel = .read then view t else none
 
-/-- Source order of the two view tests. -/
+/-- The expected view takes priority over a free supplied head. -/
 def onViews (g : Goal) (a b : Ty) : Plan :=
-  match peel g.rel a, peel g.rel b with
-  | some child, _ => .peel ⟨child, g.right⟩
-  | none, some child => .peel ⟨g.left, child⟩
-  | none, none => policy g a b
+  match peel g.rel a with
+  | some x => match view b with
+    | some y => .peel ⟨x, y⟩
+    | none => .borrow x
+  | none => match variableOf b with
+    | some y => .bind y g.left
+    | none => match peel g.rel b with
+      | some child => .peel ⟨g.left, child⟩
+      | none => policy g a b
 
-/-- Whether a variable is assigned, merged, or absent on either side. -/
+/-- A free expected type is handled before borrowing. -/
 def onVariables (g : Goal) (a b : Ty) : Plan :=
-  match variableOf a, variableOf b with
-  | some x, some y => .union x y
-  | some x, none => .bind x (strip g.nodes g.right g.rel)
-  | none, some y => .bind y (strip g.nodes g.left g.rel)
-  | none, none => onViews g a b
+  match variableOf a with
+  | some x => match variableOf b with
+    | some y => .union x y
+    | none => .bind x (strip g.nodes g.right g.rel)
+  | none => onViews g a b
 
 theorem classify_eq (g : Goal) : Unify.classify g a b =
     if g.rel ≠ .exact ∧ b = .never then .done
@@ -66,8 +72,14 @@ theorem classify_eq (g : Goal) : Unify.classify g a b =
   · rfl
   split
   · rfl
-  cases variableOf a <;> cases variableOf b <;> try rfl
-  unfold onViews peel policy
-  cases g.rel <;> cases view a <;> cases view b <;> rfl
+  cases variableOf a with
+  | some => cases variableOf b <;> rfl
+  | none =>
+    simp only [onViews, peel, policy]
+    cases h : variableOf b with
+    | some v =>
+      rw [variableOf_iff.mp h]
+      cases g.rel <;> cases view a <;> rfl
+    | none => cases g.rel <;> cases view a <;> cases view b <;> rfl
 
 end Blood.Compiler.Infer.Unify.Step

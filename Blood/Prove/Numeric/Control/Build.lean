@@ -109,7 +109,7 @@ private def conditional (build : Build r) (read : Infer) (Γ : Context) (k : Opt
 
 private def step (build : Build r) (read : Infer) (Γ : Context) (k : Option Kind) :
     Expr → Option (Action Γ r k)
-  | .skip => match k with
+  | .skip | .unitValue => match k with
     | none => some (fun env next => next env ())
     | some _ => none
   | .assign name rhs => match k with

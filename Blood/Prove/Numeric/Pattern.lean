@@ -18,10 +18,24 @@ inductive Form where
   | unsigned
   /-- The signed span constructor. -/
   | signed
-  /-- The single-precision constructor. -/
-  | float32
-  /-- The double-precision constructor. -/
-  | float64
+  /-- A strict comparison. -/
+  | strict
+  /-- An inclusive comparison. -/
+  | inclusive
+  /-- Unsigned size of a nonnegative difference. -/
+  | nonNeg
+  /-- Unsigned magnitude of a negative difference. -/
+  | neg
+  /-- The most negative difference. -/
+  | belowMin
+  /-- A successful ordered tightening. -/
+  | bounds
+  /-- The affine expression fell below zero. -/
+  | belowZero
+  /-- The affine expression is in range. -/
+  | inRange
+  /-- The affine expression exceeded its limit. -/
+  | aboveMax
   /-- An empty option. -/
   | absent
   /-- A present option. -/
@@ -38,19 +52,31 @@ deriving DecidableEq, Repr
 
 /-- All shapes of values of the given type, independently of their payloads. -/
 def forms : Kind → List Form
-  | .tagged => [.unsigned, .signed, .float32, .float64]
+  | .tagged => [.unsigned, .signed]
+  | .bound => [.strict, .inclusive]
+  | .delta => [.nonNeg, .neg, .belowMin]
+  | .ordered => [.conflict, .bounds]
+  | .mulSub => [.belowZero, .inRange, .aboveMax]
   | .maybe _ => [.absent, .present]
   | .tightening => [.unchanged, .narrowed, .conflict]
   | .pair a b => (forms a).flatMap fun x => (forms b).map (.pair x)
   | .bool | .byte | .uint | .sint | .span | .comparison | .policy | .arithmetic | .division
-  | .bound | .neResult | .verdict => [.plain]
+  | .wide | .neResult | .verdict => [.plain]
 
 /-- Erase data except for its constructor tags. -/
 def form : (k : Kind) → k.Value → Form
   | .tagged, .unsigned .. => .unsigned
   | .tagged, .signed .. => .signed
-  | .tagged, .float32 .. => .float32
-  | .tagged, .float64 .. => .float64
+  | .bound, .strict => .strict
+  | .bound, .inclusive => .inclusive
+  | .delta, .nonNeg _ => .nonNeg
+  | .delta, .neg _ => .neg
+  | .delta, .belowMin => .belowMin
+  | .ordered, .conflict => .conflict
+  | .ordered, .bounds .. => .bounds
+  | .mulSub, .belowZero => .belowZero
+  | .mulSub, .inRange _ => .inRange
+  | .mulSub, .aboveMax => .aboveMax
   | .maybe _, none => .absent
   | .maybe _, some _ => .present
   | .tightening, .same => .unchanged
@@ -58,7 +84,7 @@ def form : (k : Kind) → k.Value → Form
   | .tightening, .conflict => .conflict
   | .pair a b, (l, r) => .pair (form a l) (form b r)
   | .bool, _ | .byte, _ | .uint, _ | .sint, _ | .span, _ | .comparison, _ | .policy, _
-  | .arithmetic, _ | .division, _ | .bound, _ | .neResult, _ | .verdict, _ =>
+  | .arithmetic, _ | .division, _ | .wide, _ | .neResult, _ | .verdict, _ =>
     .plain
 
 theorem form_mem (k : Kind) (x : k.Value) : form k x ∈ forms k := by
@@ -66,9 +92,9 @@ theorem form_mem (k : Kind) (x : k.Value) : form k x ∈ forms k := by
   | pair a b ha hb =>
     rcases x with ⟨l, r⟩
     exact List.mem_flatMap.mpr ⟨_, ha l, List.mem_map_of_mem (hb r)⟩
-  | tagged | maybe | tightening => cases x <;> simp [form, forms]
+  | tagged | maybe | tightening | bound | delta | ordered | mulSub => cases x <;> simp [form, forms]
   | bool | byte | uint | sint | span | comparison | policy | arithmetic | division
-  | bound | neResult | verdict => exact List.mem_cons_self ..
+  | wide | neResult | verdict => exact List.mem_cons_self ..
 
 /-- A pattern binds values whose types depend on the successful arm.
 The static shape test precisely predicts whether bindings can be produced. -/

@@ -74,7 +74,7 @@ theorem publish (ok : Ready d.tree) (kind : LoanKind) (input : UInt32) (xs : Lis
     (room : old.length + 1 < 2^64) :
     ∃ origin row, sourceOf d kind input xs access = some origin ∧
       Signature.Tests.addOrigin old origin = some row ∧
-      ∀ x ∈ old ++ [origin], Signature.Sources.Preserved (Signature.Sources.Groups.collect row) x := by
+      ∀ x ∈ old ++ [origin], Signature.Sources.Preserved row x := by
   have exactness := source_exact ok kind input xs access
   have total : ∃ x, sourceOf d kind input xs access = some x := by
     by_cases h : kind = .view ∧ Forwards d input xs access

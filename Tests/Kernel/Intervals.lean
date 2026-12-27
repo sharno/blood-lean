@@ -6,9 +6,9 @@ open Blood.Surface.Tests Interval
 
 /-- The unsigned interval library, including the scalar helpers it calls. -/
 def declarations :=
-  [excerpt kernel 72 78, excerpt kernel 87 87, excerpt kernel 88 88,
-   excerpt kernel 107 111, excerpt kernel 114 116, excerpt kernel 120 133,
-   excerpt kernel 138 161, excerpt kernel 166 186]
+  [excerpt kernel 70 76, excerpt kernel 85 85, excerpt kernel 86 86,
+   excerpt kernel 105 109, excerpt kernel 112 114, excerpt kernel 118 131,
+   excerpt kernel 136 159, excerpt kernel 164 184]
 
 /-- Each source function elaborates to the given mathematical procedure.
 In particular the guard checks themselves cannot fail. -/
@@ -16,9 +16,9 @@ theorem exact_library : build declarations =
     some (division :: arithmetic :: comparison :: lattice) := by
   simp only [build, declarations, List.foldlM_cons, List.foldlM_nil, flip_link, satAdd_link,
     satSub_link, Option.bind_eq_bind, Option.bind_some]
-  change (link scalar (excerpt kernel 107 111)).bind _ = _
+  change (link scalar (excerpt kernel 105 109)).bind _ = _
   simp only [intersection_link, hull_link, Option.bind_some]
-  change (link lattice (excerpt kernel 120 133)).bind _ = _
+  change (link lattice (excerpt kernel 118 131)).bind _ = _
   simp only [comparison_link, arithmetic_link, Option.bind_some]
   rw [division_link]
   rfl

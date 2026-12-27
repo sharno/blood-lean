@@ -24,7 +24,8 @@ A forwarded entry cannot authorize lending the argument's storage. -/
 def Allows : Origin → Source → Prop
   | .storage p, x => Covers p (param x)
   | .held p, .held i ps => Covers p ⟨i, ps⟩
-  | .held _, .storage .. | .typeSlot _, _ | .callableEnv _, _ | .scopedService _, _ => False
+  | .held _, .storage .. | .typeSlot _, _ | .callableEnv _, _ | .scopedService _, _
+  | .copiedReadOnly, _ => False
 
 instance (pub : Origin) (x : Source) : Decidable (Allows pub x) := by
   cases pub <;> cases x <;> unfold Allows <;> infer_instance
@@ -51,7 +52,7 @@ theorem run_covers (ok : Code.Leaves lib) (pub : Origin) (x : Source) :
     cases x with
     | storage => rfl
     | held i ps => exact input_test ok p ⟨i, ps⟩
-  | typeSlot | callableEnv | scopedService => cases x <;> rfl
+  | typeSlot | callableEnv | scopedService | copiedReadOnly => cases x <;> rfl
 
 theorem allows_refl (x : Source) : Allows (embed x) x := by
   cases x <;> exact Covers.refl _

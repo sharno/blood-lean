@@ -41,8 +41,10 @@ example : run guarded (.signed 8 2 12) = some (some 1) := by decide +kernel
 example : run "Span.Unsigned { bits, lo, hi } if hi / lo > 0 => 2, _ => 3"
     (.unsigned 8 0 12) = some none := by decide +kernel
 
-example : run "Span.Float32 | Span.Float64 => 7, _ => 1" (.float64 2 4 true) =
+example : run "Span.Unsigned | Span.Signed => 7" (.signed 8 2 4) =
     some (some 7) := by decide +kernel
+
+example : run "Span.Float32 => 7, _ => 1" (.unsigned 8 2 4) = none := by decide +kernel
 
 -- The last arm is conditional, so these patterns do not cover the domain.
 example : run "Span.Unsigned { bits, .. } => 1, _ if true => 2" (.unsigned 8 2 12) =

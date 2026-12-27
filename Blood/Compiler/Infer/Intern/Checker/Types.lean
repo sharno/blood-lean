@@ -33,6 +33,8 @@ arguments declared mutable by the imported function. -/
 structure Library (σ : Type) where
   /-- Build the typed diagnostic. -/
   gap : Construct → Option Unsupported
+  /-- The imported shape classifier guards the mutable layout cache. -/
+  compound : Ty → Option Bool
   /-- Reject an overflowing type ordinal. -/
   rows : List Ty → Option (Except Unsupported Unit)
   /-- Check representation size before interning. -/

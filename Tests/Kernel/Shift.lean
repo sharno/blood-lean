@@ -18,9 +18,9 @@ private def checkPower (k : Int64) : Option Bool :=
     ((subtract u 1).bind fun v => some (u &&& v)).bind fun masked =>
       some (decide (masked = 0))
 
-theorem power_link : link [] (excerpt kernel 220 224) = some [power] := by
+theorem power_link : link [] (excerpt kernel 218 222) = some [power] := by
   refine install (fun f => checkPower f.1) ?_ ?_
-  · rw [read, read_range 220 224 (by decide)]
+  · rw [read, read_range 218 222 (by decide)]
     kernel_rfl
   · rintro ⟨k, _⟩
     simp only [power, checkPower, isPower, decide_eq_true_eq]
@@ -62,18 +62,18 @@ private def iBody (v off : Int64) (bits : UInt8) : Option Int64 :=
   else if decide (out < lo) then some lo else some out
 
 theorem unsignedShift_link : link [Unsigned.satSub, Unsigned.satAdd, unsigned]
-    (excerpt kernel 234 238) = some [unsignedShift, Unsigned.satSub, Unsigned.satAdd, unsigned] := by
+    (excerpt kernel 232 236) = some [unsignedShift, Unsigned.satSub, Unsigned.satAdd, unsigned] := by
   refine install (fun f => uBody f.1 f.2.1 f.2.2.1) ?_ ?_
-  · rw [read, read_range 234 238 (by decide)]
+  · rw [read, read_range 232 236 (by decide)]
     kernel_rfl
   · rintro ⟨v, off, bits, _⟩
     simp only [unsignedShift, uBody, shiftU, decide_eq_true_eq]
     split <;> simp only [Option.bind_some] <;> split <;> rfl
 
-theorem signedShift_link : link [Signed.sat, minimum, maximum] (excerpt kernel 240 243) =
+theorem signedShift_link : link [Signed.sat, minimum, maximum] (excerpt kernel 238 241) =
     some [signedShift, Signed.sat, minimum, maximum] := by
   refine install (fun f => iBody f.1 f.2.1 f.2.2.1) ?_ ?_
-  · rw [read, read_range 240 243 (by decide)]
+  · rw [read, read_range 238 241 (by decide)]
     kernel_rfl
   · rintro ⟨v, off, bits, _⟩
     simp only [signedShift, iBody, shiftI, decide_eq_true_eq]

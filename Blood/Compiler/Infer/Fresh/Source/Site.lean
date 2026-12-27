@@ -19,6 +19,8 @@ inductive Tag where
   | field
   /-- Argument position. -/
   | param
+  /-- Source record of an update. -/
+  | updateBase
   /-- Callback argument position. -/
   | callbackParam
   /-- Callback result. -/
@@ -43,6 +45,7 @@ def Tag.syntaxOf : Tag → String × Surface.Fields
   | .slot => ("Slot", .nil)
   | .field => ("Field", .nil)
   | .param => ("Param", .rest)
+  | .updateBase => ("UpdateBase", .nil)
   | .callbackParam => ("CallbackParam", .rest)
   | .callbackResult => ("CallbackResult", .nil)
   | .branch => ("Branch", .nil)
@@ -88,6 +91,7 @@ abbrev language : Language where
   unary := Empty.elim
   binary := Empty.elim
   pattern := fun
+    | .tag .updateBase => .record (.implicitTag "UpdateBase") (.cons "site" (.var "site") .nil)
     | .tag t => .record (.field (.var "ExpectOrigin") t.syntaxOf.1)
         (.cons "site" (.var "site") t.syntaxOf.2)
 
@@ -116,7 +120,7 @@ abbrev meaning : Meaning language where
 
 /-- Written order matters when matching the parsed declaration. -/
 def tags : List Tag :=
-  [.result, .binding, .place, .slot, .field, .param, .callbackParam, .callbackResult,
+  [.result, .binding, .place, .slot, .field, .param, .updateBase, .callbackParam, .callbackResult,
     .branch, .loopBreak, .declaredImpl, .index, .inferVar]
 
 /-- Complete checked method. -/

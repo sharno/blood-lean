@@ -31,9 +31,9 @@ def arithmetic : Procedure :=
       f.2.2.2.2.1).map USpan.pack)⟩
 
 private theorem parsed :
-    read (comparison :: lattice) arithmetic.header (excerpt kernel 138 161) =
+    read (comparison :: lattice) arithmetic.header (excerpt kernel 136 159) =
     some (fun f => arithmeticBody f.1 f.2.1 f.2.2.1 f.2.2.2.1 f.2.2.2.2.1) := by
-  rw [read, read_range 138 161 (by decide)]
+  rw [read, read_range 136 159 (by decide)]
   refine function_eq (by decide +kernel) ?_
   rintro ⟨op, a, b, cap, policy, _⟩
   cases op <;> cases policy <;> kernel_rfl
@@ -55,7 +55,7 @@ private theorem arithmetic_eval (op : Arith) (a b : USpan) (cap : UInt64) (p : P
     | strict => exact strict_eval ha hb cap op
     | saturating => exact saturating_eval ha hb cap op
 
-theorem arithmetic_link : link (comparison :: lattice) (excerpt kernel 138 161) =
+theorem arithmetic_link : link (comparison :: lattice) (excerpt kernel 136 159) =
     some (arithmetic :: comparison :: lattice) := by
   apply link_eq
   erw [parsed]

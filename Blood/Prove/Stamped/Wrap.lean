@@ -15,7 +15,7 @@ def format (w : UInt8) (signed : Bool) : Format :=
   ⟨if signed then .signed else .unsigned, w⟩
 
 /-- The two input tags must agree with the instruction, including widths.
-A mismatched or floating argument never authorizes guard removal. -/
+An argument of the wrong width or signedness never authorizes guard removal. -/
 def inspectPair (w : UInt8) (signed : Bool)
     (u : UInt64 → UInt64 → UInt64 → UInt64 → Verdict)
     (i : Int64 → Int64 → Int64 → Int64 → Verdict) : Span → Span → Verdict

@@ -1,6 +1,4 @@
-/-! Machine values of the Span sum type in compiler/prove/kernel.blood.
-The integer transfers can pass floating spans through unchanged. Their
-endpoints are opaque bit patterns here, with a separate flag for NaN. -/
+/-! Machine values of the Span sum type in compiler/prove/kernel.blood. -/
 namespace Blood.Prove.Stamped
 
 /-- Runtime representation of a span, including every stamp and payload. -/
@@ -9,10 +7,6 @@ inductive Span where
   | unsigned (bits : UInt8) (lo hi : UInt64)
   /-- A closed interval of signed values at a given width. -/
   | signed (bits : UInt8) (lo hi : Int64)
-  /-- Opaque endpoints of a single-precision interval. -/
-  | float32 (lo hi : UInt32) (nan : Bool)
-  /-- Opaque endpoints of a double-precision interval. -/
-  | float64 (lo hi : UInt64) (nan : Bool)
 deriving DecidableEq, Repr
 
 /-- The sign family at an integer type. -/
@@ -41,12 +35,10 @@ structure Range where
   hi : Int
 deriving DecidableEq, Repr
 
-/-- Forget the physical representation. Floating ranges are never
-silently coerced to integers. -/
+/-- Forget the physical representation of the integer endpoints. -/
 def Span.decode : Span → Option Range
   | .unsigned w lo hi => some ⟨⟨.unsigned, w⟩, lo.toNat, hi.toNat⟩
   | .signed w lo hi => some ⟨⟨.signed, w⟩, lo.toInt, hi.toInt⟩
-  | .float32 .. | .float64 .. => none
 
 /-- The conversion must be justified by a bounds proof when used. -/
 def Range.encode (r : Range) : Span :=

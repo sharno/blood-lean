@@ -61,6 +61,9 @@ inductive Fallible (A : Actions L) (err : L.Kind) : L.Scope → Option L.Kind �
       (call : A.Op Γ (some a)) : Fallible A err Γ (some b)
   /-- Keep the type and scope of each effect. -/
   | act {Γ k} (op : A.Op Γ k) : Fallible A err Γ k
+  /-- A scope-local cleanup on failure. It runs in the state left by the
+  failed operation and propagates its original diagnostic unchanged. -/
+  | errdefer {Γ k} (op : A.Op Γ none) (tail : Fallible A err Γ k) : Fallible A err Γ k
   /-- A block in the common control language without typed failures. -/
   | plain {Γ} (body : Stmt A none Γ) : Fallible A err Γ none
   /-- A let binding whose initializer may fail or mutate the caller. -/
@@ -119,6 +122,7 @@ def erase {Γ : L.Scope} {k : Option L.Kind} : Fallible A err Γ k → Surface.E
   | .propagate _ call => .propagate (A.erase call)
   | .tryValue _ _ call => .propagate (A.erase call)
   | .act op => A.erase op
+  | .errdefer op tail => .errdefer (A.erase op) tail.erase
   | .plain body => body.erase
   | @Fallible.bind _ _ _ _ a _ name note x tail =>
     .bind name (note.apply (L.spell a)) x.erase tail.erase
@@ -204,6 +208,13 @@ def run (M : Runtime A) (fuel : Nat) :
     | some e, none => return (.failed e, post)
     | none, some x => return (.value x, post)
     | some _, some _ | none, none => none
+  | _, _, .errdefer op tail, env => do
+    match ← tail.run M fuel env with
+    | (.failed e, post) =>
+      let (_, clean) ← M.act op post
+      return (.failed e, clean)
+    | (.value x, post) => return (.value x, post)
+    | (.leave, post) => return (.leave, post)
   | _, _, .act op, env => do
     let (result, post) ← M.act op env
     return (.value result, post)

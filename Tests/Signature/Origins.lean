@@ -12,10 +12,10 @@ set_option maxHeartbeats 4000000
 
 open Prove.Source.Typed.Control (Routine)
 
-/-- Execute the actual five-arm declaration and return its mutable parameters. -/
+/-- Execute the actual six-arm declaration and return its mutable parameters. -/
 def classify (x : Origin) (g : Groups) : Option Groups := do
   let (_, storage, held, slots, captures, services, ()) ←
-    Program.classify.execute (excerpt source 288 296) (Program.runtime queries {}) 0
+    Program.classify.execute (excerpt source 291 300) (Program.runtime queries {}) 0
       (Program.arguments x g)
   return ⟨⟨storage, held⟩, slots, captures, services⟩
 
@@ -41,7 +41,7 @@ theorem linked_partitions (ok : Vector.Sorts sorter) : Program.Linked (partition
 
 /-- The real batch procedure including its empty-input fast path. -/
 def mergeOrigins (xs ys : List Origin) (sorter := Vector.sortBy) : Option (List Origin) := do
-  let (out, _, ()) ← Program.merge.execute (excerpt source 258 280)
+  let (out, _, ()) ← Program.merge.execute (excerpt source 259 283)
     (Program.runtime queries (partitions sorter)) 0 (xs, ys, ())
   return out
 
@@ -63,7 +63,7 @@ theorem linked_single (ok : Vector.Sorts sorter) : Program.Single (singletonCall
 /-- Return only the updated first argument. -/
 def addOrigin (xs : List Origin) (x : Origin) (sorter := Vector.sortBy) :
     Option (List Origin) := do
-  let (out, _, ()) ← Program.add.execute (excerpt source 282 286)
+  let (out, _, ()) ← Program.add.execute (excerpt source 285 289)
     (Program.runtime queries (singletonCalls sorter)) 0 (xs, x, ())
   return out
 
@@ -76,7 +76,7 @@ theorem add_origin_eq (ok : Vector.Sorts sorter) (xs : List Origin) (x : Origin)
 
 /-- Parameter-path conversion keeps the original order and duplicates. -/
 def paramSources (xs : List ParamPath) :=
-  Program.params.checked (excerpt source 314 318) (Program.runtime queries {}) 0 (xs, ())
+  Program.params.checked (excerpt source 318 322) (Program.runtime queries {}) 0 (xs, ())
 
 theorem param_sources_eq (xs : List ParamPath) (fits : xs.length < 2^64) :
     paramSources xs = some (xs.map Origin.storage) := by

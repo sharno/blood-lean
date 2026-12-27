@@ -12,9 +12,9 @@ def family : Procedure :=
   ⟨⟨"same_int_family", [("a", .tagged), ("b", .tagged)], .bool⟩,
     fun f => some (sameIntFamily f.1 f.2.1)⟩
 
-theorem family_link : link [] (excerpt kernel 226 232) = some [family] := by
+theorem family_link : link [] (excerpt kernel 224 230) = some [family] := by
   apply link_eq
-  rw [read, read_range 226 232 (by decide)]
+  rw [read, read_range 224 230 (by decide)]
   refine function_eq (by decide +kernel) ?_
   rintro ⟨a, b, _⟩
   cases a <;> cases b <;> kernel_rfl
@@ -26,10 +26,10 @@ private def offset (name : String) (result : Kind) : Header :=
 def shift : Procedure :=
   ⟨offset "shift_span" .tagged, fun f => some (shiftSpan f.1 f.2.1)⟩
 
-theorem shift_link : link [Widths.signedShift, Widths.unsignedShift] (excerpt kernel 246 252) =
+theorem shift_link : link [Widths.signedShift, Widths.unsignedShift] (excerpt kernel 244 249) =
     some [shift, Widths.signedShift, Widths.unsignedShift] := by
   apply link_eq
-  rw [read, read_range 246 252 (by decide)]
+  rw [read, read_range 244 249 (by decide)]
   refine function_eq (by decide +kernel) ?_
   rintro ⟨s, off, _⟩
   cases s <;> kernel_rfl
@@ -55,7 +55,6 @@ private def testMove (span : Span) (off : Int64) : Option Bool :=
   match span with
   | .unsigned w lo hi => checkU w lo hi off
   | .signed w lo hi => checkI w lo hi off
-  | .float32 .. | .float64 .. => some false
 
 /-- The wrap check returns a boolean even when the offset does not fit. -/
 def wraps : Procedure :=
@@ -99,9 +98,9 @@ private theorem checkedI (w : UInt8) (lo hi off : Int64) :
       rfl
 
 theorem wraps_link : link [Widths.unsigned, Widths.minimum, Widths.maximum]
-    (excerpt kernel 255 271) = some [wraps, Widths.unsigned, Widths.minimum, Widths.maximum] := by
+    (excerpt kernel 252 267) = some [wraps, Widths.unsigned, Widths.minimum, Widths.maximum] := by
   refine install (fun f => testMove f.1 f.2.1) ?_ ?_
-  · rw [read, read_range 255 271 (by decide)]
+  · rw [read, read_range 252 267 (by decide)]
     refine function_eq (by decide +kernel) ?_
     rintro ⟨s, off, _⟩
     cases s <;> kernel_rfl
@@ -109,7 +108,6 @@ theorem wraps_link : link [Widths.unsigned, Widths.minimum, Widths.maximum]
     cases s with
     | unsigned => exact checkedU ..
     | signed => exact checkedI ..
-    | float32 | float64 => rfl
 
 /-- Try an exact translation, preserving a deliberate rejection. -/
 def translate : Procedure :=
@@ -117,18 +115,17 @@ def translate : Procedure :=
 
 private def guarded (s : Span) (off : Int64) : Option (Option Span) :=
   if decide (off = 0) then some (some s)
-  else (if s.decode.isNone then some true else some (moveWraps s off)).bind fun reject =>
-      if reject then some none else some (some (shiftSpan s off))
+  else if moveWraps s off then some none else some (some (shiftSpan s off))
 
-theorem translate_link : link [wraps, shift] (excerpt kernel 274 277) =
+theorem translate_link : link [wraps, shift] (excerpt kernel 270 273) =
     some [translate, wraps, shift] := by
   refine install (fun f => guarded f.1 f.2.1) ?_ ?_
-  · rw [read, read_range 274 277 (by decide)]
+  · rw [read, read_range 270 273 (by decide)]
     refine function_eq (by decide +kernel) ?_
     rintro ⟨s, off, _⟩
     cases s <;> kernel_rfl
   · rintro ⟨s, off, _⟩
-    simp only [guarded, translate, shiftExact, decide_eq_true_eq, or_else]
+    simp only [guarded, translate, shiftExact, decide_eq_true_eq]
     split <;> first | rfl | split <;> rfl
 
 end Blood.Prove.Numeric.Kernel.Tagged

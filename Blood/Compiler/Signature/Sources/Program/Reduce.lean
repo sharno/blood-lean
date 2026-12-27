@@ -17,12 +17,14 @@ variable {lib : Code.Calls} {imp : Imports} {xs ys : List Origin}
 /-- The storage call may have appended many promoted paths to held.
 The combined bound on kept and promoted paths keeps that append and
 the next compaction in range. -/
-theorem run_reduce (linked : Linked imp) (g : Groups) (cap : g.size < 2^64) :
-    reduce.run (runtime lib imp) 0 (buffers g xs ys) =
-      some (.normal, buffers g.clean g.clean.emit ys) := by
-  have fit := Nat.lt_of_le_of_lt g.size_clean cap
-  have reserve := run_capacity (lib := lib) (xs := xs) (ys := ys) g.clean fit
-  have emitAll := run_emit (lib := lib) (imp := imp) (xs := xs) (ys := ys) g.clean fit
+theorem run_reduce {copied : Bool} (linked : Linked imp) (g : Groups)
+    (cap : g.size + (if copied then 1 else 0) < 2^64) :
+    reduce.run (runtime lib imp) 0 (buffers copied g xs ys) =
+      some (.normal, buffers copied g.clean (finish g.clean copied) ys) := by
+  have total := Nat.lt_of_le_of_lt (Nat.add_le_add g.size_clean (Nat.le_refl _)) cap
+  have fit : g.clean.size < 2^64 := by omega
+  have reserve := run_capacity (copied := copied) (lib := lib) (xs := xs) (ys := ys) g.clean fit
+  have emitAll := run_emit (copied := copied) (lib := lib) (imp := imp) (xs := xs) (ys := ys) g.clean total
   unfold Groups.size at cap
   have own := linked.storage g.args (by omega)
   have held := linked.paths .through
@@ -54,10 +56,22 @@ theorem exec_merge (linked : Linked imp) (cap : xs.length + ys.length < 2^64) :
   cases ys with
   | nil => rfl
   | cons y ys =>
-    have run := run_collect (lib := lib) linked cap
-    rw [run_reduce linked _ (by rw [Groups.size_collect, List.length_append]; exact cap)] at run
+    let row := xs ++ y :: ys
+    let copied := decide (Origin.copiedReadOnly ∈ row)
+    have bound : (Groups.collect row).size + (if copied then 1 else 0) < 2^64 := by
+      simp only [copied, decide_eq_true_eq]
+      exact Nat.lt_of_le_of_lt (Groups.size_with_marker row) (by
+        rw [show row = xs ++ y :: ys from rfl, List.length_append]
+        exact cap)
+    have run := run_collect (lib := lib) (copied := copied) linked cap
+    rw [run_reduce linked _ bound] at run
     simp only [merge, Routine.exec, Stmt.run, Prove.Source.Typed.Term.eval, read,
       resolve, runtime, meaning, items, Option.bind_eq_bind, Option.bind_some]
+    have marker : (if decide (Origin.copiedReadOnly ∈ xs) then some (decide (.copiedReadOnly ∈ xs))
+        else some (decide (Origin.copiedReadOnly ∈ y :: ys))) = some copied := by
+      by_cases h : Origin.copiedReadOnly ∈ xs <;> simp [copied, row, h]
+    erw [marker]
+    simp only [Option.bind_some]
     erw [run]
     rfl
 

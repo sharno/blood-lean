@@ -82,11 +82,20 @@ def expectedView : Guard Source.language rows [("elem", .ty)] :=
 def suppliedView : Guard Source.language rows [("elem", .ty)] :=
   .before (.isTag (read "rel") .readRel) (.matchTag (read "nb") (.element .view "elem"))
 
-/-- A matched view introduces elem only in its recursive call. -/
-def views : Block rows none :=
-  .guarded expectedView
+/-- Matching views retain the read policy. A borrow of a plain actual
+switches to Exact before any variable on that side is bound. -/
+def borrow : Block (("elem", .ty) :: rows) none :=
+  .guarded (.matchTag (read "nb") (.element .view "inner"))
     (.propagate .reason (.compare .child dest (read "types") (read "sigs") seen
-      (read "elem") (read "rb") (read "rel"))) <|
+      (read "elem") (read "inner") (read "rel")))
+    (.propagate .reason (.compare .child dest (read "types") (read "sigs") seen
+      (read "elem") (read "rb") (.lit .exactRel)))
+
+/-- Only a non-borrowing comparison reaches the actual-variable test. -/
+def views : Block rows none :=
+  .guarded expectedView borrow <|
+  .guarded (.matchTag (read "nb") (.variable "vb"))
+    (.propagate .reason (.bind dest (read "types") (read "vb") (read "ra"))) <|
   .guarded suppliedView
     (.propagate .reason (.compare .child dest (read "types") (read "sigs") seen
       (read "ra") (read "elem") (read "rel"))) viewPolicy
@@ -98,13 +107,9 @@ def leftVar : Block (("va", .var) :: rows) none :=
     (.propagate .reason (.bind dest (read "types") (read "va")
       (.call .strip (.cons (read "types") (.cons (read "rb") (.cons (read "rel") .nil))))))
 
-/-- Each one-variable branch strips the opposite side. -/
+/-- The expected-variable branch precedes both view tests. -/
 def variables : Block rows none :=
-  .guarded (.matchTag (read "na") (.variable "va")) leftVar <|
-  .guarded (.matchTag (read "nb") (.variable "vb"))
-    (.propagate .reason (.bind dest (read "types") (read "vb")
-      (.call .strip (.cons (read "types") (.cons (read "ra") (.cons (read "rel") .nil))))))
-    views
+  .guarded (.matchTag (read "na") (.variable "va")) leftVar views
 
 /-- The two directional Never checks precede the expected-side failure. -/
 def classify : Block rows none :=

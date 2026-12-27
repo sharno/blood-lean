@@ -1,39 +1,7 @@
 priv fn sig_type_size_ok_with(table: blood.Types, mut ix: TypeInterner, node: blood.TyNode) fails { blood.Unsupported } {
-    if !(node is blood.TyNode.Array | blood.TyNode.Tuple | blood.TyNode.Simd) { return }
+    if !sig_type_has_compound_size(node) { return }
     sig_min_sync(table, mut ix)
-    let n = table.nodes.len()
-    let stack: Vec<(u64, bool)> = []
-    match node {
-        blood.TyNode.Array { len, elem } => if len != 0u32 {
-            let i = blood.Ordinal.index(elem)
-            if i < n && ix.min_bytes[i] == SIG_MIN_UNKNOWN { stack.push((i, false)) }
-        }
-        blood.TyNode.Simd { lane, width } => if width != 0u32 {
-            let i = blood.Ordinal.index(lane)
-            if i < n && ix.min_bytes[i] == SIG_MIN_UNKNOWN { stack.push((i, false)) }
-        }
-        blood.TyNode.Tuple { items } => {
-            for it in items {
-                let i = blood.Ordinal.index(it)
-                if i < n && ix.min_bytes[i] == SIG_MIN_UNKNOWN { stack.push((i, false)) }
-            }
-        }
-        _ => ()
-    }
-    while stack.len() > 0 {
-        let .Some((i, done)) = stack.try_pop() else { break }
-        if i >= n { continue }
-        if done {
-            ix.min_bytes[i] = sig_eval_cached_ix(table.nodes[i], ix.min_bytes)
-            continue
-        }
-        let cur = ix.min_bytes[i]
-        if cur != SIG_MIN_UNKNOWN { continue }
-        ix.min_bytes[i] = SIG_MIN_VISITING
-        stack.push((i, true))
-        sig_push_children(table.nodes[i], mut stack)
-    }
-    if sig_eval_cached_ix(node, ix.min_bytes) == SIG_MIN_OVERFLOW {
+    if sig_type_min_bytes_memo(table, mut ix.min_bytes, node) == SIG_MIN_OVERFLOW {
         fail sig_gap(blood.Construct.Malformed)
     }
 }

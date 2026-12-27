@@ -258,3 +258,20 @@ test "export a shared pair revisited after the inline allowance" {
     let rhs = tfx_shared_dag(mut f, flag, 7)
     infer_unify_row(mut f, "sharedPairs", lhs, rhs, .Exact)
 }
+
+test "export borrowing under views and exact matching after a borrow" {
+    let f = TyFx {}
+    let (_, a) = tfx_var(mut f, tfx_at(0))
+    let flag = tfx_ty(mut f, blood.TyNode.Bool)
+    let bottom = tfx_ty(mut f, blood.TyNode.Never)
+    let one = tfx_ty(mut f, blood.TyNode.View { elem: flag })
+    let two = tfx_ty(mut f, blood.TyNode.View { elem: one })
+    let hidden = tfx_ty(mut f, blood.TyNode.View { elem: bottom })
+    let x = tfx_ty(mut f, blood.TyNode.Tuple { items: [a] })
+    let lhs = tfx_ty(mut f, blood.TyNode.View { elem: x })
+    let target = tfx_ty(mut f, blood.TyNode.Slice { elem: flag })
+    let rhs = tfx_ty(mut f, blood.TyNode.Tuple { items: [target] })
+    infer_unify_row(mut f, "nestedBottom", one, hidden, .Read)
+    infer_unify_row(mut f, "diagnosticRead", lhs, rhs, .Exact)
+    infer_unify_row(mut f, "borrowInner", two, a, .Read)
+}

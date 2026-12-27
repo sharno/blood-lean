@@ -48,11 +48,20 @@ theorem native_unification {x : Unify.Sample} (member : x ∈ Fixtures.equations
   (replay_unification x (List.all_eq_true.mp equations_checked x member)).1
 
 open Fixtures in
-theorem unification_coverage : equations.length = 20 ∧ (equations.filter (·.failure.isSome)).length = 9 ∧
+theorem unification_coverage : equations.length = 23 ∧ (equations.filter (·.failure.isSome)).length = 11 ∧
     lateCycle.failure = some (.cycle ⟨0⟩ ⟨5⟩) ∧ lateMismatch.failure = some (.mismatch ⟨3⟩ ⟨4⟩) ∧
     lateView.failure = some (.viewMismatch ⟨6⟩ ⟨4⟩) ∧ lateCycle.before.arena = lateCycle.after.arena ∧
     lateCycle.before.scratch ≠ lateCycle.after.scratch ∧ commitMerge.after.arena.table.undo.length = 2 ∧
     commitBind.after.arena.table.undo.length = 3 ∧ afterRollback.before.arena.table.undo = [] := by
   decide +kernel
+
+open Fixtures in
+/-- A single borrow preserves the inner view. Matching two views retains
+the read policy, and probing a mismatch leaves inference state untouched. -/
+theorem borrow_coverage :
+    borrowInner.failure = none ∧ borrowInner.after.arena.table.rows.slots = [.bound ⟨4⟩] ∧
+    peelLeft.failure = some (.viewMismatch ⟨4⟩ ⟨2⟩) ∧ peelRight.failure = none ∧
+    nestedBottom.failure = none ∧ diagnosticRead.failure = some (.viewMismatch ⟨8⟩ ⟨10⟩) ∧
+    diagnosticRead.after = diagnosticRead.before := by decide +kernel
 
 end Blood.Compiler.Infer.Tests

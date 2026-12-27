@@ -30,7 +30,6 @@ private def reflectSigned (w : UInt8) (lo hi c : Int64) :=
 private def reflectBody (c : Int64) : Span → Option (Option Span)
   | .unsigned w lo hi => reflectUnsigned w lo hi c
   | .signed w lo hi => reflectSigned w lo hi c
-  | .float32 .. | .float64 .. => some none
 
 private theorem unsigned_reflect (w : UInt8) (lo hi : UInt64) (c : Int64) :
     reflectUnsigned w lo hi c = reflectU w lo hi c := by
@@ -56,9 +55,9 @@ def reflect : Procedure :=
 
 private def inputs := [Signed.wraps, Widths.unsigned, Widths.minimum, Widths.maximum]
 
-theorem reflect_link : link inputs (excerpt kernel 311 325) = some (reflect :: inputs) := by
+theorem reflect_link : link inputs (excerpt kernel 305 318) = some (reflect :: inputs) := by
   refine install (fun f => reflectBody f.1 f.2.1) ?_ ?_
-  · rw [read, read_range 311 325 (by decide)]
+  · rw [read, read_range 305 318 (by decide)]
     refine function_eq (by decide +kernel) ?_
     rintro ⟨c, s, _⟩
     cases s <;> kernel_rfl
@@ -66,6 +65,5 @@ theorem reflect_link : link inputs (excerpt kernel 311 325) = some (reflect :: i
     cases s with
     | unsigned => exact unsigned_reflect ..
     | signed => exact signed_reflect ..
-    | float32 | float64 => rfl
 
 end Blood.Prove.Numeric.Kernel.Tagged

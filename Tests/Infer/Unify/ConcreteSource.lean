@@ -6,7 +6,7 @@ namespace Blood.Compiler.Infer.Tests
 set_option maxRecDepth 65536
 set_option maxHeartbeats 30000000
 
-/-- The entire concrete comparator in compiler/check/types/infer.blood, lines 487–505. -/
+/-- The entire concrete comparator in compiler/check/types/infer.blood, lines 490–508. -/
 def concreteText := include_str "../../../bridge/upstream/infer_unify_concrete.blood"
 
 theorem concrete_source : Surface.parse concreteText =

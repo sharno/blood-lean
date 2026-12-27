@@ -36,7 +36,7 @@ example : ["", "x 01", "z 0\n", "z 0z\n", "x 01\nx 02\n", "x 00 01\n", " 01\n"].
     (fun s => (artifacts s).isNone) = true := by decide +kernel
 
 private def edits (src : Bytes) : List Bytes :=
-  [src.set 0 0, src.set 4 29, src.set 4 32, src.set 5 255, src.set 30 1,
+  [src.set 0 0, src.set 4 30, src.set 4 32, src.set 5 255, src.set 30 1,
     src.set 32 1, src.set 34 1, src.set 35 1, src.dropLast, src ++ [0]]
 
 /-- All twelve native outputs are sensitive to altered envelope fields.

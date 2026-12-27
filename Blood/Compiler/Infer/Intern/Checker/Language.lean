@@ -20,6 +20,8 @@ inductive Unary : Kind → Kind → Type where
   | count : Unary .types .size
   /-- Three-way tag test. -/
   | aggregate : Unary .node .bool
+  /-- Invoke the checked shape classifier. -/
+  | compound : Unary .node .bool
   /-- Predicate negation. -/
   | neg : Unary .bool .bool
   /-- Imported diagnostic constructor. -/
@@ -41,8 +43,8 @@ private def qualified (ty member : String) : Surface.Expr :=
   .field (.field (.var "blood") ty) member
 
 private def aggregates : Surface.Expr :=
-  .binary .bitOr (.binary .bitOr (qualified "TyNode" "Array") (qualified "TyNode" "Tuple"))
-    (qualified "TyNode" "Simd")
+  .binary .bitOr (.binary .bitOr (.implicitTag "Array") (.implicitTag "Tuple"))
+    (.implicitTag "Simd")
 
 /-- Preserve the qualified names, the widening of the maximum and
 the exact association of the tag alternatives. -/
@@ -67,6 +69,7 @@ abbrev language : Language where
   unary := fun
     | .count, t => .call (.field (.field t "nodes") "len") .nil
     | .aggregate, x => .isTag x aggregates
+    | .compound, x => .call (.var "sig_type_has_compound_size") (.cons x .nil)
     | .neg, x => .unary .not x
     | .gap, x => .call (.var "sig_gap") (.cons x .nil)
   binary := fun | .gt, x, y => .binary .gt x y
@@ -86,6 +89,7 @@ abbrev meaning {σ : Type} (lib : Library σ) : Meaning language where
   unary := fun
     | .count, ns => some ns.length
     | .aggregate, node => some (aggregate node)
+    | .compound, node => lib.compound node
     | .neg, b => some (!b)
     | .gap, what => lib.gap what
   binary := fun | .gt, x, y => some (decide (x > y))

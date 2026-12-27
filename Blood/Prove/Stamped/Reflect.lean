@@ -18,7 +18,6 @@ checked differences, whereas the unsigned one checks an ordered input. -/
 def reflectSpan (c : Int64) : Span → Option (Option Span)
   | .unsigned w lo hi => reflectU w lo hi c
   | .signed w lo hi => some (signedPair w (checkedSub c hi) (checkedSub c lo))
-  | .float32 .. | .float64 .. => some none
 
 /-- Unsigned reflection additionally requires the constant itself to fit.
 The signed branch checks only the two results. -/
@@ -68,7 +67,7 @@ variable {s out : Span} {r : Range} {c : Int64}
 theorem reflect_eval (decoded : s.decode = some r) (good : r.Good) :
     reflectSpan c s = some
       (if r.fmt.admits c.toInt then (r.reflect c.toInt).check else none) := by
-  cases s <;> simp only [Span.decode, Option.some.injEq, reduceCtorEq] at decoded
+  cases s <;> simp only [Span.decode, Option.some.injEq] at decoded
   · subst r
     simp only [Format.admits, true_implies, reflectSpan, Range.reflect]
     exact reflectU_eval _ _ _ _ (Int.ofNat_le.mp good.2.1)

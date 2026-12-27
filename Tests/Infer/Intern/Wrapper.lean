@@ -16,13 +16,19 @@ variable {σ : Type} {ns : List Ty} {ix : Cache σ} {hash : Hash} {row : Ty} {ou
 /-- Import calls fail until a source-checked definition is linked. -/
 def base (σ : Type) : Library σ where
   gap := fun _ => none
+  compound := fun _ => none
   rows := fun _ => none
   size := fun _ _ _ => none
   borrow := fun _ _ _ => none
 
 /-- Neither the diagnostic nor the count check sees the mutable index. -/
 def withGap (σ : Type) : Library σ :=
-  { base σ with gap := fun what => gap.checked gapText (meaning (base σ)) (what, ()) }
+  { base σ with
+    gap := fun what => gap.checked gapText (meaning (base σ)) (what, ())
+    compound := fun node => compound.checked compoundText (meaning (base σ)) (node, ()) }
+
+theorem compound_eq (σ : Type) (row : Ty) : (withGap σ).compound row = some (aggregate row) :=
+  Function.checked_iff.mpr ⟨compound_syntax, rfl⟩
 
 theorem gap_eq (σ : Type) : (withGap σ).gap .malformed = some .malformed :=
   Function.checked_iff.mpr ⟨gap_syntax, Checker.gap_eq (base σ)⟩
@@ -42,7 +48,7 @@ The interpreter can execute the early exit for every non-aggregate row. -/
 def checkSize (ns : List Ty) (ix : Cache σ) (row : Ty) : Option (Verdict × Cache σ) := do
   let tail ← tailOf sizeText
   let (answer, _, after, _, ()) ← (size tail).checked .priv "sig_type_size_ok_with" sizeModes
-    sizeText (runtime (base σ)) 0 (ns, ix, row, ())
+    sizeText (runtime (withGap σ)) 0 (ns, ix, row, ())
   return (answer, after)
 
 theorem size_eq (ns : List Ty) (ix : Cache σ) (row : Ty) :
@@ -52,7 +58,7 @@ theorem size_eq (ns : List Ty) (ix : Cache σ) (row : Ty) :
   rw [found, Option.map_some] at source
   rw [checkSize, found]
   simp only [Option.bind_eq_bind, Option.bind_some, Fallible.checked, ← source, ↓reduceIte]
-  erw [Checker.guard]
+  erw [Checker.guard _ (compound_eq σ)]
   cases aggregate row <;> rfl
 
 /-- Every reachable call during fresh allocation has its parsed definition. -/

@@ -34,9 +34,9 @@ def dispatcher : Procedure :=
       ("c", .sint)], .tightening⟩, fun f =>
     refineScaled f.1 f.2.1 f.2.2.1 f.2.2.2.1 f.2.2.2.2.1⟩
 
-theorem parsed_dispatch : Control.read variants dispatcher.header (excerpt kernel 631 647) =
+theorem parsed_dispatch : Control.read variants dispatcher.header (excerpt kernel 641 657) =
     some (fun f => dispatchCode f.1 f.2.1 f.2.2.1 f.2.2.2.1 f.2.2.2.2.1) := by
-  rw [Control.read, read_range 631 647 (by decide)]
+  rw [Control.read, read_range 641 657 (by decide)]
   refine function_eq (by decide +kernel) ?_
   rintro ⟨s, a, t, b, c, _⟩
   cases s <;> cases t <;> kernel_rfl
@@ -54,7 +54,7 @@ theorem dispatchCode_eq (s : Span) (a : Int64) (t : Span) (b c : Int64) :
   rw [flip]
   cases forward s a t c <;> rfl
 
-theorem dispatch_link : Control.link variants (excerpt kernel 631 647) =
+theorem dispatch_link : Control.link variants (excerpt kernel 641 657) =
     some (dispatcher :: variants) := by
   apply Control.link_eq
   erw [parsed_dispatch]

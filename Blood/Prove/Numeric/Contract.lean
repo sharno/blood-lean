@@ -17,7 +17,8 @@ def Kind.Valid : (k : Kind) → k.Value → Prop
     (∀ x, a = some x → x.Valid) ∧ (∀ y, b = some y → y.Valid)
   | .tightening, .same | .tightening, .conflict => True
   | .bool, _ | .byte, _ | .uint, _ | .sint, _ | .span, _ | .comparison, _ | .policy, _
-  | .arithmetic, _ | .division, _ | .bound, _ | .verdict, _ => True
+  | .arithmetic, _ | .division, _ | .bound, _ | .verdict, _
+  | .delta, _ | .ordered, _ | .wide, _ | .mulSub, _ => True
 
 /-- Lift the invariant to a complete set of arguments. -/
 def ValidFrame : (Γ : Context) → Frame Γ → Prop

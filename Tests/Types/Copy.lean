@@ -16,7 +16,7 @@ theorem library :
        ⟨"ty_leaf", 28, 30⟩, ⟨"ty_step", 41, 67⟩] ∧
     Surface.locations rawchildren = some
       [⟨"lossless_int_cast_tys", 4, 13⟩, ⟨"ty_child_at", 17, 29⟩,
-       ⟨"ty_children", 32, 38⟩, ⟨"ty_with_children", 42, 56⟩, ⟨"ty_stored", 61, 67⟩] := by
+       ⟨"ty_children", 32, 38⟩, ⟨"ty_with_children", 43, 57⟩, ⟨"ty_stored", 62, 68⟩] := by
   decide +kernel
 
 variable {δ : Type} {a : Arena δ} {before : List Ty} {x y : Nat}

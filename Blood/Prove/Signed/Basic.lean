@@ -5,6 +5,15 @@ compiler/prove/kernel.blood. Terms of type Int64 model the wrapping
 operations. The specifications use unbounded Int. -/
 namespace Blood.Prove
 
+/-- An integer interpreted as a two's-complement unsigned word. -/
+theorem repr_sign (x : Int64) :
+    (x.toUInt64.toNat : Int) = if x.toInt < 0 then x.toInt + 2^64 else x.toInt := by
+  have signed : x.toInt = if 2 * x.toUInt64.toNat < 2 ^ 64 then (x.toUInt64.toNat : Int)
+      else (x.toUInt64.toNat : Int) - 2 ^ 64 :=
+    BitVec.toInt_eq_toNat_cond x.toBitVec
+  have lt := x.toUInt64.toNat_lt
+  split at signed <;> split <;> omega
+
 /-- Return the unique representation when a mathematical integer fits. -/
 def represent (x : Int) : Option Int64 :=
   if Fits x then some (Int64.ofInt x) else none

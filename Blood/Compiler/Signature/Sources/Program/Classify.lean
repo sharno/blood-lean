@@ -33,7 +33,7 @@ theorem exec_classify (o : Origin) (g : Groups) (cap : g.size + 1 < 2^64) :
       Prove.Source.Typed.Control.dropBindings, boundPath, fields, Tag.field,
       Prove.Source.Typed.Term.eval, read, ref, Ref.get, Ref.set, resolve, runtime,
       meaning, mutate, append, Vector.appendOne, arguments, Groups.one, Groups.add,
-      Origins.add, bit, held, slot, capture, service]
+      Origins.add, Groups.empty, bit, held, slot, capture, service]
 
 /-- Three contracts, all discharged by interpreted declarations. -/
 structure Linked (imp : Imports) : Prop where

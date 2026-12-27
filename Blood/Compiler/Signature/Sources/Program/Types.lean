@@ -70,6 +70,8 @@ inductive Element : Kind → Kind → Type where
 inductive Literal : Kind → Type where
   /-- Length zero. -/
   | zero : Literal .size
+  /-- A read-only bound with no associated place. -/
+  | copied : Literal .origin
   /-- Ordinary path buffer. -/
   | paths : Literal .paths
   /-- Service buffer. -/
@@ -157,6 +159,8 @@ inductive Pattern : Kind → Scope → Type where
   | service : Pattern .origin [("slot", .service)]
   /-- Check the variant without binding the fields. -/
   | isHeld : Pattern .origin []
+  /-- A copied value contributes no path or service. -/
+  | copied : Pattern .origin []
   /-- The final fallback. -/
   | any : Pattern .origin []
 

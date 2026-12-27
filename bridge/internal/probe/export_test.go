@@ -11,7 +11,7 @@ func TestRender(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, part := range []string{revision, "def exampleA : Body", "⟨[.view 1], [.field 2], 0⟩", "[exampleA, exampleB]"} {
+	for _, part := range []string{Release, Revision, "def exampleA : Body", "⟨[.view 1], [.field 2], 0⟩", "[exampleA, exampleB]"} {
 		if !strings.Contains(string(got), part) {
 			t.Errorf("missing %q in\n%s", part, got)
 		}

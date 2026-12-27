@@ -20,9 +20,13 @@ def child (d : Domains) (i : Id) (x : Key) :=
 def suffix (d : Domains) (i : Id) (xs : List Key) (start : Nat) :=
   Program.extendFrom.checked (excerpt slots 24 30) (runtime empty) 0 (d, i, xs, start, ())
 
-/-- Fallback with the repeated-element rule and early break on a miss. -/
+/-- The inner walk preserves whether all retained steps existed. -/
+def collapsed (d : Domains) (i : Id) (xs : List Key) (start : Nat) :=
+  calls 1 .collapseFrom (d, i, xs, start, ())
+
+/-- Fallback with the repeated-element rule and early return on a miss. -/
 def fallback (d : Domains) (i : Id) (xs : List Key) (start : Nat) :=
-  Program.extendCatch.checked (excerpt slots 37 44) (runtime empty) 0 (d, i, xs, start, ())
+  Program.extendCatch.checked (excerpt slots 37 39) (runtime (calls 1)) 0 (d, i, xs, start, ())
 
 variable {d : Domains} {i j : Id} {a : PathKey}
 
@@ -40,12 +44,23 @@ theorem suffix_exact (ok : Ready d.tree) (hit : atId d.tree.pool.cells i = some 
     Program.run_extendFrom, Option.some.injEq]
   exact ok.follow_exact hit _
 
+theorem collapsed_eq (ok : Ready d.tree) (good : d.tree.Accurate)
+    (hit : atId d.tree.pool.cells i = some a) (xs : List Key) (start : Nat) :
+    let steps := collapse (a.steps.contains Step.element) (xs.drop start)
+    let dest := deepest d.tree i steps
+    collapsed d i xs start =
+      some (if (follow d.tree i steps).isSome then .exact dest else .prefixOnly dest) := by
+  rw [collapsed, calls, Routine.checked_eq (fn := Program.collapseFrom) collapseFrom_source]
+  exact Program.run_collapse _ ok good hit xs start
+
 theorem fallback_eq (ok : Ready d.tree) (good : d.tree.Accurate)
     (hit : atId d.tree.pool.cells i = some a) (xs : List Key) (start : Nat) :
     fallback d i xs start =
       some (deepest d.tree i (collapse (a.steps.contains Step.element) (xs.drop start))) := by
   rw [fallback, Routine.checked_eq (fn := Program.extendCatch) extendCatch_source]
-  exact Program.run_catch _ ok good hit xs start
+  have ran := collapsed_eq ok good hit xs start
+  rw [Program.run_catch (calls 1) d i xs start _ ran]
+  split <;> rfl
 
 /-- Maximality is over all physical table entries, whether or not
 they were individually requested when building the tree. -/

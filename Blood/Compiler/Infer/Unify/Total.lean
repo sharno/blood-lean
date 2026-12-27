@@ -10,17 +10,16 @@ variable {g : Goal} {s : State} {m : Memo} {n : Nat} {go : Go} {v w : Var}
 symmetric. The binding itself always produces identical resolved heads. -/
 theorem bind_total (ok : Active g.nodes s)
     (hit : g.nodes[x.index]? = some (.infer v.index)) (free : Free s.arena v v k) :
-    Completes g s m (fun a => Fits g.nodes g.sigs a g.rel x y ∧ Fits g.nodes g.sigs a g.rel y x)
-      (perform go g s m (.bind v (strip g.nodes y g.rel))) := by
-  obtain ⟨⟨answer, after⟩, ran, spec⟩ := State.bind_correct ok.ready ok.ranked ok.stamps free
-    (strip g.nodes y g.rel)
+    Completes g s m (fun a => norm g.nodes a x = norm g.nodes a y)
+      (perform go g s m (.bind v y)) := by
+  obtain ⟨⟨answer, after⟩, ran, spec⟩ := State.bind_correct ok.ready ok.ranked ok.stamps free y
   have progress := ok.bind free ran spec
   refine ⟨⟨answer, after, m⟩, by rw [perform, ran]; rfl, progress, ?_⟩
   intro success prior
   change answer = .ok () at success
   subst answer
   obtain ⟨t, target, aliases⟩ := spec.binding.solved free
-  refine ⟨strip_fits ?_, prior.later progress.extendsArena ok.ready progress.ready⟩
+  refine ⟨?_, prior.later progress.extendsArena ok.ready progress.ready⟩
   exact (norm_hit progress.ready (aliases free hit)).trans (norm_hit progress.ready target).symm
 
 theorem union_total (ok : Active g.nodes s)
@@ -48,15 +47,25 @@ theorem perform_total (ih : Total go n) (ok : Active g.nodes s)
   | done fits => exact .accept ok (fun _ => fits)
   | mismatch | hint => exact .reject ok _
   | union lhs rhs left right => exact union_total ok lhs rhs left right
-  | bindLeft hit free => exact (bind_total ok hit free).weaken fun h => h.1
-  | bindRight hit free => exact (bind_total ok hit free).weaken fun h => h.2
-  | @peelLeft u read hit room =>
-    have inner := ih (g := g.atPair ⟨u, g.right⟩ .read) (m := m) ok room
-    apply Completes.weaken (claim := (g.atPair ⟨u, g.right⟩ .read).holds) inner
+  | bindLeft hit free =>
+    exact (bind_total (g := g) (y := strip g.nodes g.right g.rel) ok hit free).weaken fun h =>
+      (strip_fits h).1
+  | bindRight hit free =>
+    exact (bind_total (g := g) (y := g.left) ok hit free).weaken fun h => Fits.of_eq h.symm
+  | @borrow u read hit room =>
+    have inner := ih (g := g.atPair ⟨u, g.right⟩ .exact) (m := m) ok room
+    apply Completes.weaken (claim := (g.atPair ⟨u, g.right⟩ .exact).holds) inner
     intro a checked
     unfold Goal.holds
     rw [read]
-    exact .left hit checked
+    exact .left hit (Agrees.read_exact checked rfl)
+  | @peelBoth u v read lhs rhs room =>
+    have inner := ih (g := g.atPair ⟨u, v⟩ .read) (m := m) ok room
+    apply Completes.weaken (claim := (g.atPair ⟨u, v⟩ .read).holds) inner
+    intro a checked
+    unfold Goal.holds
+    rw [read]
+    exact .left lhs (.right rhs checked)
   | @peelRight u read hit room =>
     have inner := ih (g := g.atPair ⟨g.left, u⟩ .read) (m := m) ok room
     apply Completes.weaken (claim := (g.atPair ⟨g.left, u⟩ .read).holds) inner

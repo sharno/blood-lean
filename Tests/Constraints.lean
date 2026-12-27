@@ -28,8 +28,8 @@ example : refineOffsets top 0 top 0 .strict = .conflict := by decide
 example : refineOffsets a 0 top 0 .strict = .same := by decide
 example : refineOffsets zero Int64.maxValue zero 0 .strict = .conflict := by decide
 example : refineOffsets zero Int64.maxValue zero (-1) .inclusive = .conflict := by decide
-example : refineOffsets zero Int64.maxValue zero (-1) .strict = .same := by decide
-example : refineOffsets zero Int64.maxValue zero (-2) .inclusive = .same := by decide
+example : refineOffsets zero Int64.maxValue zero (-1) .strict = .conflict := by decide
+example : refineOffsets zero Int64.maxValue zero (-2) .inclusive = .conflict := by decide
 
 private def positives := Span.signed 64 0 Int64.maxValue
 private def short := Span.signed 8 3 90

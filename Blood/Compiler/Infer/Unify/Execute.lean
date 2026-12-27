@@ -2,7 +2,6 @@ import Blood.Compiler.Infer.Unify.Code
 
 namespace Blood.Compiler.Infer.Unify.Source
 open Prove.Source (Environment Ref)
-open Prove.Source.Typed (prepend)
 open Prove.Source.Typed.Control (Fallible Transfer dropBindings)
 open Occurs (State)
 
@@ -33,18 +32,8 @@ private def flag : Except UnifyErr Unit → Transfer UnifyErr Unit
   | .ok () => .value ()
   | .error e => .failed e
 
-/-- Each catch arm obtains its own payload and then rethrows. In
-particular it cannot reach either another arm or a second close. -/
-theorem caught (lib : Library) (s : State) (g : Goal) (m : Mark) (cache : Memo) (e : UnifyErr) :
-    Fallible.runArms (runtime lib) 0 handlers e (m, cache, env s g) =
-      (lib.rollback s.arena.table m).map fun t =>
-        (.failed e, m, cache, env (replace s t) g) := by
-  cases e <;> cases h : lib.rollback s.arena.table m <;>
-    simp [handlers, restorePair, Fallible.runArms, Fallible.run, select, prepend, env, make,
-      Fallible.pop, Fallible.proceed, dropBindings, runtime, meaning, act, read, dest,
-      Prove.Source.resolve, Ref.get, Ref.set, Prove.Source.Typed.Term.eval,
-      Prove.Source.Typed.Actuals.eval, h]
-
+/-- Both exits of the fallible child preserve its post-call scratch.
+Only the error exit executes the deferred rollback. -/
 theorem guarded_exact (lib : Library) (s : State) (g : Goal) (m : Mark) (out : Result)
     (call : lib.go s .fresh g = some out) :
     guarded.run (runtime lib) 0 (m, Memo.fresh, env s g) =
@@ -59,9 +48,9 @@ theorem guarded_exact (lib : Library) (s : State) (g : Goal) (m : Mark) (out : R
   rw [guarded, Fallible.run, Fallible.run, Fallible.run, invokeGo]
   cases answer with
   | error e =>
-    change Fallible.proceed (Fallible.runArms (runtime lib) 0 handlers e (m, used, env after g)) _ = _
-    rw [caught]
-    cases h : lib.rollback after.arena.table m <;> simp [Fallible.proceed, finish, flag, h]
+    cases h : lib.rollback after.arena.table m <;>
+      simp [Fallible.proceed, finish, flag, runtime, meaning, act, env, dest, read,
+        Prove.Source.resolve, Ref.get, Ref.set, Prove.Source.Typed.Term.eval, h]
   | ok u =>
     cases h : lib.close after.arena.table <;>
       simp [Fallible.proceed, Fallible.run, finish, flag, runtime, meaning, act, env, dest,

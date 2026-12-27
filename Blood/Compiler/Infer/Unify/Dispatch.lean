@@ -22,13 +22,18 @@ inductive Supported (a : Arena) (g : Goal) (n : Nat) : Plan → Prop where
   /-- The assignment consumes the correct target after stripping. -/
   | bindLeft {x : Var} {k : Constraint} (hit : g.nodes[g.left.index]? = some (.infer x.index))
       (free : Free a x x k) : Supported a g n (.bind x (strip g.nodes g.right g.rel))
-  /-- Symmetric variable case. -/
+  /-- The actual variable receives the expected type exactly. -/
   | bindRight {x : Var} {k : Constraint} (hit : g.nodes[g.right.index]? = some (.infer x.index))
-      (free : Free a x x k) : Supported a g n (.bind x (strip g.nodes g.left g.rel))
-  /-- Read recursion past the expected view. -/
-  | peelLeft {u : TypeId} (read : g.rel = .read)
+      (free : Free a x x k) : Supported a g n (.bind x g.left)
+  /-- Matched views consume a child from each side in one call. -/
+  | peelBoth {u v : TypeId} (read : g.rel = .read)
+      (left : g.nodes[g.left.index]? = some (.view u.index))
+      (right : g.nodes[g.right.index]? = some (.view v.index))
+      (room : Enough g.nodes a ⟨u, v⟩ n) : Supported a g n (.peel ⟨u, v⟩)
+  /-- Borrow a plain value under the exact policy, even for an unknown actual. -/
+  | borrow {u : TypeId} (read : g.rel = .read)
       (hit : g.nodes[g.left.index]? = some (.view u.index))
-      (room : Enough g.nodes a ⟨u, g.right⟩ n) : Supported a g n (.peel ⟨u, g.right⟩)
+      (room : Enough g.nodes a ⟨u, g.right⟩ n) : Supported a g n (.borrow u)
   /-- Read recursion past the supplied view. -/
   | peelRight {u : TypeId} (read : g.rel = .read)
       (hit : g.nodes[g.right.index]? = some (.view u.index))
@@ -44,26 +49,31 @@ variable {x y : TypeId} {s : State} {g : Goal} {a : Arena} {l r : Ty} {n : Nat} 
 theorem view_iff : view l = some u ↔ l = .view u.index := by
   cases l <;> cases u <;> simp [view]
 
-private theorem concrete_cases (wf : Acyclic g.nodes a)
+private theorem concrete_cases (ok : Ready g.nodes a) (wf : Acyclic g.nodes a)
     (room : Enough g.nodes a g.pair (n+1))
     (lhs : g.nodes[g.left.index]? = some l) (rhs : g.nodes[g.right.index]? = some r)
     (lc : variableOf l = none) (rc : variableOf r = none) :
     Supported a g n (match g.rel, view l, view r with
-      | .read, some child, _ => .peel ⟨child, g.right⟩
+      | .read, some x, some y => .peel ⟨x, y⟩
+      | .read, some x, none => .borrow x
       | .read, none, some child => .peel ⟨g.left, child⟩
       | .exact, some _, none | .exact, none, some _ | .write, some _, none
       | .write, none, some _ => .hint
       | _, none, none | .exact, some _, some _ | .write, some _, some _ => .concrete l r) := by
   have both := Supported.concrete (a := a) (g := g) (n := n) lhs rhs lc rc
-    (fun _ mem => room.both wf lhs rhs mem)
+    (fun _ mem => room.both ok wf lhs rhs mem)
   cases rel : g.rel <;> cases lv : view l <;> cases rv : view r <;>
     first
     | exact both
     | exact .hint
-    | exact .peelLeft rel (lhs.trans (congrArg some (view_iff.mp lv))) (room.peelLeft wf lhs lv)
-    | exact .peelRight rel (rhs.trans (congrArg some (view_iff.mp rv))) (room.peelRight wf rhs rv)
+    | exact .borrow rel (lhs.trans (congrArg some (view_iff.mp lv))) (room.peelLeft ok wf lhs lv)
+    | (apply Supported.peelBoth rel (lhs.trans (congrArg some (view_iff.mp lv)))
+        (rhs.trans (congrArg some (view_iff.mp rv)))
+       apply room.both ok wf lhs rhs
+       simp [view_iff.mp lv, view_iff.mp rv, children, Ty.children, Ty.layer, Types.Layer.children])
+    | exact .peelRight rel (rhs.trans (congrArg some (view_iff.mp rv))) (room.peelRight ok wf rhs rv)
 
-private theorem classify_supported (wf : Acyclic g.nodes a)
+private theorem classify_supported (ok : Ready g.nodes a) (wf : Acyclic g.nodes a)
     (lh : Resolves g.nodes a x g.left) (rh : Resolves g.nodes a y g.right)
     (room : Enough g.nodes a ⟨x,y⟩ (n+1))
     (lhs : g.nodes[g.left.index]? = some l) (rhs : g.nodes[g.right.index]? = some r) :
@@ -93,10 +103,12 @@ private theorem classify_supported (wf : Acyclic g.nodes a)
     | some w =>
       rw [variableOf_iff.mp vr] at rhs
       obtain ⟨_, free⟩ := rh.infer rhs
-      exact .bindRight rhs free
-    | none =>
-      have heads := room.heads lh rh ⟨l, lhs, vl⟩ ⟨r, rhs, vr⟩
-      exact concrete_cases wf heads lhs rhs vl vr
+      have heads : Enough g.nodes a g.pair (n+1) := room.heads ok lh rh
+      cases rel : g.rel <;> cases lv : view l <;>
+        first | exact .bindRight rhs free
+              | exact .borrow rel (lhs.trans (congrArg some (view_iff.mp lv)))
+                  (heads.peelLeft ok wf lhs lv)
+    | none => exact concrete_cases ok wf (room.heads ok lh rh) lhs rhs vl vr
 
 /-- No assumptions on the two input IDs. A missing row is handled by
 a deterministic mismatch unless the identical-ID shortcut applied. -/
@@ -107,7 +119,7 @@ theorem supported (ok : Active g.nodes s) (room : Enough g.nodes s.arena g.pair 
   · next h => exact .done (.of_eq (congrArg (norm g.nodes s.arena) h))
   split
   · next l r lhs rhs =>
-      exact classify_supported ok.acyclic (norm_resolves ok.ready lhs)
+      exact classify_supported ok.ready ok.acyclic (norm_resolves ok.ready lhs)
         (norm_resolves ok.ready rhs) room lhs rhs
   · exact .mismatch
   · exact .mismatch

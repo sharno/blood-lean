@@ -4,13 +4,13 @@ import Blood.Prove.Stamped.Order
 namespace Blood.Prove.Numeric.Kernel.Verdicts
 open Blood.Surface.Tests Stamped
 
-/-- All 33 selected declarations in topological order. -/
+/-- All 36 selected declarations in topological order. -/
 def declarations := Transfers.declarations ++ spanSources.drop 8
 
 theorem all_sources : declarations = Tests.sources ++ spanSources := by
   rw [declarations, Transfers.declarations, List.append_assoc, List.take_append_drop]
 
-/-- The implementations of all 33 entry points. -/
+/-- The implementations of all 36 entry points. -/
 def library := Tagged.subtraction :: Tagged.addition :: Tagged.ne :: Transfers.library
 
 theorem exact_library : build declarations = some library := by

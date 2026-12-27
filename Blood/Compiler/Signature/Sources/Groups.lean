@@ -3,7 +3,7 @@ import Blood.Compiler.Signature.Sources.Services
 namespace Blood.Compiler.Signature.Sources
 open Overlap (Key)
 
-/-- All five variants of blood.OriginSource. The order of these
+/-- All six variants of blood.OriginSource. The order of these
 constructors is independent of the normalization order. -/
 inductive Origin where
   /-- Storage at a formal argument path. -/
@@ -16,6 +16,8 @@ inductive Origin where
   | scopedService (slot : Service)
   /-- A reference already carried by an argument. -/
   | held (path : ParamPath)
+  /-- A read-only bound on a copied value. -/
+  | copiedReadOnly
 deriving DecidableEq
 
 /-- The exported monomorphic arguments are the storage and held cases. -/
@@ -43,15 +45,16 @@ def empty : Groups := ⟨⟨[], []⟩, [], [], []⟩
 def add (a b : Groups) : Groups :=
   ⟨a.args.add b.args, a.slots ++ b.slots, a.captures ++ b.captures, a.services ++ b.services⟩
 
-/-- Place a single origin in its designated accumulator. -/
+/-- The marker is tested once on the input rows, outside the five buffers. -/
 def one : Origin → Groups
   | .storage p => ⟨⟨[p], []⟩, [], [], []⟩
   | .held p => ⟨⟨[], [p]⟩, [], [], []⟩
   | .typeSlot p => ⟨⟨[], []⟩, [p], [], []⟩
   | .callableEnv p => ⟨⟨[], []⟩, [], [p], []⟩
   | .scopedService s => ⟨⟨[], []⟩, [], [], [s]⟩
+  | .copiedReadOnly => empty
 
-/-- The classification step keeps each occurrence. -/
+/-- The classification step keeps each non-marker occurrence. -/
 def collect : List Origin → Groups
   | [] => empty
   | x :: xs => (one x).add (collect xs)
@@ -80,12 +83,29 @@ theorem add_assoc (a b c : Groups) : (a.add b).add c = a.add (b.add c) := by
   simp [add, size, Origins.add]
   omega
 
-@[simp] theorem size_one (o : Origin) : (one o).size = 1 := by cases o <;> rfl
+theorem size_one (o : Origin) : (one o).size ≤ 1 := by cases o <;> simp [one, empty, size]
 
-@[simp] theorem size_collect (xs : List Origin) : (collect xs).size = xs.length := by
+/-- The capacity excludes the marker. Even its final push fits in the original bound. -/
+theorem size_with_marker (xs : List Origin) :
+    (collect xs).size + (if .copiedReadOnly ∈ xs then 1 else 0) ≤ xs.length := by
   induction xs with
-  | nil => rfl
-  | cons x xs ih => simp [collect, ih, Nat.add_comm]
+  | nil => decide
+  | cons x xs ih =>
+    have slot := size_one x
+    rw [collect, size_add, List.length_cons]
+    by_cases h : x = .copiedReadOnly
+    · subst x
+      simp only [one, size, empty, List.length_nil, Nat.zero_add,
+        List.mem_cons, true_or, ite_true] at *
+      omega
+    · simp only [List.mem_cons, Ne.symm h, false_or]
+      omega
+
+theorem size_collect (xs : List Origin) : (collect xs).size ≤ xs.length :=
+  Nat.le_trans (Nat.le_add_right _ _) (size_with_marker xs)
+
+@[simp] theorem marker_free (g : Groups) : Origin.copiedReadOnly ∉ g.emit := by
+  simp [emit]
 
 @[simp] theorem emit_length (a : Groups) : a.emit.length = a.size := by
   simp [emit, size, Nat.add_assoc]

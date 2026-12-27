@@ -57,8 +57,8 @@ def ne : Procedure :=
     fun f => tightenNe f.1 f.2.1⟩
 
 private theorem parsed :
-    read [] ne.header (excerpt kernel 653 669) = some (fun f => neBody f.1 f.2.1) := by
-  rw [read, read_range 653 669 (by decide)]
+    read [] ne.header (excerpt kernel 663 679) = some (fun f => neBody f.1 f.2.1) := by
+  rw [read, read_range 663 679 (by decide)]
   refine function_eq (by decide +kernel) ?_
   rintro ⟨s, t, _⟩
   cases s <;> cases t <;> kernel_rfl
@@ -87,7 +87,7 @@ private theorem neSigned_eq (w : UInt8) (l h v : Int64) :
   · cases represent (h.toInt - 1) <;> rfl
   · rfl
 
-theorem ne_link : link [] (excerpt kernel 653 669) = some [ne] := by
+theorem ne_link : link [] (excerpt kernel 663 679) = some [ne] := by
   apply link_eq
   erw [parsed]
   apply congrArg some
@@ -114,10 +114,10 @@ theorem ne_preserves : ne.Preserves := by
   rintro ⟨s, t, _⟩ ok
   change ∃ x, tightenNe s t = some x ∧ Kind.neResult.Valid x
   cases a : s.decode with
-  | none => cases s <;> cases t <;> first | contradiction | exact ⟨_, rfl, True.intro⟩
+  | none => cases s <;> contradiction
   | some r =>
     cases b : t.decode with
-    | none => cases s <;> cases t <;> first | contradiction | exact ⟨_, rfl, True.intro⟩
+    | none => cases t <;> contradiction
     | some q =>
       have valid : s.Valid := ok.1
       rw [tightenNe_exact a b (valid r a)]

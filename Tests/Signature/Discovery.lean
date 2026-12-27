@@ -35,7 +35,7 @@ private theorem empty_row : normalize [] = [] := by
   simpa using normalize_length []
 
 /-- Starting from an empty row, the parsed procedures compute the
-same five partitions regardless of input multiplicity and order. -/
+same partitions and marker regardless of input multiplicity and order. -/
 theorem batches_agree (ok : Vector.Sorts sorter)
     (first : xs.length < 2^64) (second : ys.length < 2^64) (same : Equivalent xs ys) :
     discover [] xs sorter = some (normalize xs) ∧ mergeOrigins [] ys sorter = some (normalize xs) := by
@@ -47,7 +47,7 @@ theorem merge_preserves (ok : Vector.Sorts sorter) (fits : xs.length + ys.length
     (fixed : normalize xs = xs) :
     ∃ out, mergeOrigins xs ys sorter = some out ∧ (Groups.collect out).Normal ∧
       out.length ≤ xs.length + ys.length ∧
-      (∀ o ∈ xs ++ ys, Preserved (Groups.collect out) o) ∧
+      (∀ o ∈ xs ++ ys, Preserved out o) ∧
       (∀ pub, Program.Within out (normalize pub) ↔ Program.Within (xs ++ ys) pub) := by
   refine ⟨normalize (xs ++ ys), ?_, ?_, ?_, fun _ mem => preserved mem,
     Program.within_normalize _⟩
@@ -55,7 +55,7 @@ theorem merge_preserves (ok : Vector.Sorts sorter) (fits : xs.length + ys.length
     split
     next h => simp [h, fixed]
     next => rfl
-  · rw [normalize, Groups.roundtrip]
+  · rw [collect_normalize]
     exact Groups.normal _
   · simpa using normalize_length (xs ++ ys)
 
@@ -76,6 +76,21 @@ theorem discovery_ceiling (ok : Vector.Sorts sorter)
   refine ⟨_, _, (batches_agree ok first first (fun _ => Iff.rfl)).1,
     (batches_agree ok second second (fun _ => Iff.rfl)).1, ?_⟩
   rw [accepted_iff, accepted_iff, Program.within_normalize]
+
+/-- The marker is emitted once after all ordinary origins. An empty batch
+must preserve the original row even when that row is not normalized. -/
+theorem copied_read_only :
+    mergeOrigins [.copiedReadOnly] [.storage ⟨1, []⟩, .copiedReadOnly] =
+        some [.storage ⟨1, []⟩, .copiedReadOnly] ∧
+    mergeOrigins [] [.copiedReadOnly, .copiedReadOnly] = some [.copiedReadOnly] ∧
+    mergeOrigins [.copiedReadOnly, .copiedReadOnly] [] =
+        some [.copiedReadOnly, .copiedReadOnly] ∧
+    discover [] [.copiedReadOnly, .copiedReadOnly] = some [.copiedReadOnly] := by
+  rw [merge_origins_eq Vector.replay_sorts _ _ (by decide),
+    merge_origins_eq Vector.replay_sorts _ _ (by decide),
+    merge_origins_eq Vector.replay_sorts _ _ (by decide),
+    discover_eq Vector.replay_sorts (by decide) empty_row]
+  decide +kernel
 
 private theorem origin_widths : graphs.all (fun b => b.origins.flatten.all fun row =>
     decide (row.sources.length < 2^64)) = true := by decide +kernel

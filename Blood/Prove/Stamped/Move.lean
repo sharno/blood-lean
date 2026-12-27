@@ -3,17 +3,16 @@ import Blood.Prove.Stamped.Domain
 namespace Blood.Prove.Stamped
 open Numeric
 
-/-- Same family and same width, with no equivalence between floats. -/
+/-- Same signedness and width. -/
 def sameIntFamily : Span → Span → Bool
   | .unsigned w .., .unsigned v .. | .signed w .., .signed v .. => w == v
-  | _, _ => false
+  | .signed .., .unsigned .. | .unsigned .., .signed .. => false
 
 /-- Translate each endpoint with saturation. -/
 def shiftSpan (s : Span) (off : Int64) : Span :=
   match s with
   | .unsigned w lo hi => .unsigned w (shiftU lo off w) (shiftU hi off w)
   | .signed w lo hi => .signed w (shiftI lo off w) (shiftI hi off w)
-  | .float32 .. | .float64 .. => s
 
 /-- An offset outside the unsigned range is rejected before subtracting it. -/
 def wrapU (w : UInt8) (lo hi : UInt64) (off : Int64) : Bool :=
@@ -35,18 +34,17 @@ def moveWraps (s : Span) (off : Int64) : Bool :=
   match s with
   | .unsigned w lo hi => wrapU w lo hi off
   | .signed w lo hi => wrapI w lo hi off
-  | .float32 .. | .float64 .. => false
 
-/-- The float identity case is accepted only for offset zero. -/
+/-- The zero offset returns the original span immediately. -/
 def shiftExact (s : Span) (off : Int64) : Option Span :=
   if off = 0 then some s
-  else if s.decode.isNone || moveWraps s off then none else some (shiftSpan s off)
+  else if moveWraps s off then none else some (shiftSpan s off)
 
 variable {s t : Span} {r q : Range} {w : UInt8} {off : Int64}
 
 theorem family_exact (left : s.decode = some r) (right : t.decode = some q) :
     sameIntFamily s t = true ↔ r.fmt = q.fmt := by
-  cases s <;> cases t <;> simp only [Span.decode, Option.some.injEq, reduceCtorEq] at left right <;>
+  cases s <;> cases t <;> simp only [Span.decode, Option.some.injEq] at left right <;>
     first | contradiction | subst r; subst q; simp [sameIntFamily]
 
 theorem wrapU_exact {lo hi : UInt64} (good : Range.Good ⟨⟨.unsigned, w⟩, lo.toNat, hi.toNat⟩) :
@@ -135,7 +133,7 @@ theorem move_exact (decoded : s.decode = some r) (good : r.Good) :
   have ordered := good.2.1
   have ok := Int.add_le_add_right ordered off.toInt
   simp only [Range.Good, Range.translate, ok, true_and]
-  cases s <;> simp only [Span.decode, Option.some.injEq, reduceCtorEq] at decoded
+  cases s <;> simp only [Span.decode, Option.some.injEq] at decoded
   · subst r
     exact wrapU_exact good
   · subst r

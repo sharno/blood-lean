@@ -31,15 +31,6 @@ theorem widths (bits : UInt8) :
   rw [eq]
   split <;> omega
 
-/-- An integer interpreted as a two's-complement unsigned word. -/
-theorem repr_sign (x : Int64) :
-    (x.toUInt64.toNat : Int) = if x.toInt < 0 then x.toInt + 2^64 else x.toInt := by
-  have signed : x.toInt = if 2 * x.toUInt64.toNat < 2 ^ 64 then (x.toUInt64.toNat : Int)
-      else (x.toUInt64.toNat : Int) - 2 ^ 64 :=
-    BitVec.toInt_eq_toNat_cond x.toBitVec
-  have lt := x.toUInt64.toNat_lt
-  split at signed <;> split <;> omega
-
 theorem positive_repr {x : Int64} (pos : 0 ≤ x.toInt) : x.toUInt64.toNat = x.toInt.toNat := by
   have eq := repr_sign x
   rw [ite_eq_right (Int.not_lt.mpr pos)] at eq

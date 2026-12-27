@@ -13,14 +13,13 @@ def scaleU (w : UInt8) (lo hi : UInt64) (factor : Nat) : Option (Option Span) :=
     return some (.unsigned w a b)
   else return none
 
-/-- Positive scaling, with identity on a unit factor even for floats. -/
+/-- Positive scaling preserves the input at a unit factor. -/
 def scaleExact (s : Span) (factor : Int64) : Option (Option Span) :=
   if factor < 1 then some none
   else if factor = 1 then some (some s)
   else match s with
     | .unsigned w lo hi => scaleU w lo hi factor.toInt.toNat
     | .signed w lo hi => some (signedPair w (checkedMul lo factor) (checkedMul hi factor))
-    | .float32 .. | .float64 .. => some none
 
 private theorem scaleU_exact {w : UInt8} {lo hi : UInt64} (factor : Nat)
     (order : lo.toNat ≤ hi.toNat) :
@@ -54,7 +53,7 @@ theorem scale_eval (decoded : s.decode = some r) (good : r.Good) :
       have one : r.scale factor.toInt = r := by simp [unit, Range.scale]
       rw [one, (check_exact.mpr ⟨good, decoded⟩)]
     · have nonneg : 0 ≤ factor.toInt := by omega
-      cases s <;> simp only [Span.decode, Option.some.injEq, reduceCtorEq] at decoded
+      cases s <;> simp only [Span.decode, Option.some.injEq] at decoded
       · subst r
         have order := Int.ofNat_le.mp good.2.1
         simp only [scaleU_exact _ order]
@@ -74,10 +73,5 @@ theorem scale_exact (decoded : s.decode = some r) (good : r.Good) :
     simp [Int.not_le.mpr bad]
   · rename_i positive
     rw [check_exact, scale_iff good (by omega), and_iff_right (Int.le_of_not_gt positive)]
-
-theorem scale_float (float : s.decode = none) (factor : Int64) :
-    scaleExact s factor = some (if factor = 1 then some s else none) := by
-  cases s <;> simp only [Span.decode, reduceCtorEq] at float <;>
-    simp only [scaleExact] <;> split <;> split <;> first | rfl | subst factor; contradiction
 
 end Blood.Prove.Stamped

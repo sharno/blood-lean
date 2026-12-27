@@ -10,7 +10,7 @@ set_option maxHeartbeats 9000000
 /-- Lines 113–166 of compiler/own/flow/solve.blood. -/
 def solve := include_str "../../bridge/upstream/flow_join.blood"
 
-/-- Lines 155–179 of compiler/own/flow/step.blood. -/
+/-- Lines 156–180 of compiler/own/flow/step.blood. -/
 def transfer := include_str "../../bridge/upstream/flow_refill.blood"
 
 theorem same_source :

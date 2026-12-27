@@ -106,6 +106,10 @@ inductive Stmt (A : Actions L) (r : Option L.Kind) : L.Scope → Type where
   | bindOrReturn {Γ a b k} (name : String) (note : Annotation) (typed : r = some k)
       (wrap : A.Optional a b) (value : Term L Γ a) (fallback : Term L Γ k)
       (tail : Stmt A r ((name, b) :: Γ)) : Stmt A r Γ
+  /-- Pattern binding spells out the failure arm before entering the new scope. -/
+  | unpack {Γ a b k} (name : String) (typed : r = some k)
+      (wrap : A.Optional a b) (value : Term L Γ a) (fallback : Term L Γ k)
+      (tail : Stmt A r ((name, b) :: Γ)) : Stmt A r Γ
   /-- Bind a mutating operation's result. -/
   | effect {Γ k} (name : String) (note : Annotation) (op : A.Op Γ (some k))
       (tail : Stmt A r ((name, k) :: Γ)) : Stmt A r Γ
@@ -205,6 +209,7 @@ def Stmt.erase {Γ : L.Scope} : Stmt A r Γ → Surface.Expr
   | .bindPair left right value _ _ tail => .bindPair left right value.erase tail.erase
   | @Stmt.bindOrReturn _ _ _ _ _ b _ name note _ _ value fallback tail =>
     .bind name (note.apply (L.spell b)) (.orReturn value.erase fallback.erase) tail.erase
+  | .unpack name _ _ value fallback tail => .unpack name value.erase fallback.erase tail.erase
   | @Stmt.effect _ _ _ _ k name note op tail =>
     .bind name (note.apply (L.spell k)) (A.erase op) tail.erase
   | .act op => A.erase op

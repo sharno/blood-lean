@@ -7,17 +7,12 @@ open Blood.Surface.Tests Stamped Witness Clamps
 set_option maxRecDepth 65536
 set_option maxHeartbeats 5400000
 
-/-- Check the product against the machine width, independently of the
-narrower stamped width. -/
-def mulGuard (x d : UInt64) : Option Bool :=
-  (divide (UInt64.ofNat Interval.ceiling) d).bind (fun cap => some (decide (x ≤ cap)))
-
 /-- In the negative-offset arm the subtraction precedes division.
 The other arm uses the carries of two separately divided words. -/
 def reachUCode (w : UInt8) (l h q d : UInt64) (c : Int64) (next : Resume) : Answer :=
   if decide (c < 0) then
-    (magnitude c).bind fun mag =>
-      if decide (q < mag) then some .conflict else
+    let mag := unsignedAbs c
+    if decide (q < mag) then some .conflict else
         ((subtract q mag).bind (divide · d)).bind fun z => highWord w l h z next
   else
     let y := c.toUInt64
@@ -26,26 +21,9 @@ def reachUCode (w : UInt8) (l h q d : UInt64) (c : Int64) (next : Resume) : Answ
     let reach := quot.bind (fun a => carry.bind (fun b => narrow (a.toNat + b.toNat)))
     reach.bind fun z => highWord w l h z next
 
-/-- Start the floor calculation with an already checked product. -/
-def floorFrom (v : UInt8) (p q prod : UInt64) (c : Int64) (next : Resume) : Answer :=
-  let cap := UInt64.ofNat (upperU v)
-  if decide (c ≤ 0) then
-    let finish := fun mag =>
-      (sumTooBig prod mag cap).bind fun bad =>
-        if bad then some .conflict else
-          (narrow (prod.toNat + mag.toNat)).bind fun z => lowWord v p q z next
-    if decide (c = 0) then finish 0 else (magnitude c).bind finish
-  else
-    let y := c.toUInt64
-    if decide (prod > y) then (subtract prod y).bind fun z => lowWord v p q z next
-    else lowWord v p q 0 next
-
-/-- The overflow arm reports a contradiction only for nonpositive c. -/
+/-- First clamp the product to the right operand's width. -/
 def floorUCode (v : UInt8) (p q l d : UInt64) (c : Int64) (next : Resume) : Answer :=
-  (mulGuard l d).bind fun safe =>
-    if safe then
-      (narrow (l.toNat * d.toNat)).bind fun prod => floorFrom v p q prod c next
-    else if decide (c ≤ 0) then some .conflict else next none
+  matchFloor (scaledFloor l d c (UInt64.ofNat (upperU v))) (fun z => lowWord v p q z next)
 
 /-- Preserve both writes, unless an earlier local update leaves the function. -/
 def frontU (s : Span) (k : Int64) (t : Span) (c : Int64) : Answer :=
@@ -60,32 +38,17 @@ def frontU (s : Span) (k : Int64) (t : Span) (c : Int64) : Answer :=
 def unsignedForward :=
   scaleProc "tighten_scaled_unsigned" (fun s k t c => some (forwardU s k t c))
 
-theorem parsed_unsigned : Control.read signedLib unsignedForward.header (excerpt kernel 479 518) =
+theorem parsed_unsigned : Control.read signedLib unsignedForward.header (excerpt kernel 509 534) =
     some (fun f => frontU f.1 f.2.1 f.2.2.1 f.2.2.2.1) := by
-  rw [Control.read, read_update 479 518 (by decide)]
+  rw [Control.read, read_update 509 534 (by decide)]
   refine function_eq (by decide +kernel) ?_
   rintro ⟨s, k, t, c, _⟩
   cases s <;> cases t <;> kernel_rfl
 
-/-- Evaluate the right upper bound only after the product guard. -/
-def capFrom (w v : UInt8) (p q prod : UInt64) (c : Int64) (next : Resume) : Answer :=
-  if decide (c < 0) then
-    (magnitude c).bind fun mag =>
-      if decide (prod < mag) then some .conflict else
-        (subtract prod mag).bind fun z => highWord v p q z next
-  else
-    let k := c.toUInt64
-    (sumFits prod k (UInt64.ofNat (upperU w))).bind fun fits =>
-      if fits then
-        (narrow (prod.toNat + k.toNat)).bind fun z => highWord v p q z next
-      else next none
-
-/-- A product beyond the word width skips the upper update. -/
+/-- The common width check precedes the upper bound calculation. -/
 def capUCode (w v : UInt8) (p q h d : UInt64) (c : Int64) (next : Resume) : Answer :=
-  (mulGuard h d).bind fun safe =>
-    if safe then
-      (narrow (h.toNat * d.toNat)).bind fun prod => capFrom w v p q prod c next
-    else next none
+  matchTop (scaledTop h d c (UInt64.ofNat (upperU w))) (fun z => highWord v p q z next)
+    (next none)
 
 /-- The ceiling correction is itself an expression inside the final sum. -/
 def roundExtra (rem d : UInt64) : Option UInt64 :=
@@ -96,8 +59,8 @@ def roundExtra (rem d : UInt64) : Option UInt64 :=
 /-- Form a ceiling on a sum or a positive difference. -/
 def needUCode (u : UInt8) (l h p d : UInt64) (c : Int64) (next : Resume) : Answer :=
   if decide (c < 0) then
-    (magnitude c).bind fun mag =>
-      (residualSum p mag d).bind fun rem =>
+    let mag := unsignedAbs c
+    (residualSum p mag d).bind fun rem =>
         let need := (quotientSum p mag d).bind fun a =>
           (roundExtra rem d).bind fun b => narrow (a.toNat + b.toNat)
         need.bind fun z => lowWord u l h z next
@@ -125,9 +88,9 @@ def unsignedReverse :=
   scaleProc "tighten_le_scaled_unsigned" (fun s k t c => some (backwardU s k t c))
 
 theorem parsed_unsigned_reverse : Control.read (unsignedForward :: signedLib)
-    unsignedReverse.header (excerpt kernel 558 599) =
+    unsignedReverse.header (excerpt kernel 572 604) =
     some (fun f => backU f.1 f.2.1 f.2.2.1 f.2.2.2.1) := by
-  rw [Control.read, read_update 558 599 (by decide)]
+  rw [Control.read, read_update 572 604 (by decide)]
   refine function_eq (by decide +kernel) ?_
   rintro ⟨s, k, t, c, _⟩
   cases s <;> cases t <;> kernel_rfl

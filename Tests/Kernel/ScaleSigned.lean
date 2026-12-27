@@ -1,4 +1,4 @@
-import Tests.Kernel.OffsetFacts
+import Tests.Kernel.Affine
 import Blood.Prove.Stamped.ReverseSigned
 
 namespace Blood.Prove.Numeric.Kernel.Scales
@@ -12,25 +12,11 @@ def scaleProc (name : String) (op : Span → Int64 → Span → Int64 → Answer
   ⟨⟨name, [("ra", .tagged), ("scale", .sint), ("rb", .tagged), ("c", .sint)], .tightening⟩,
     fun f => op f.1 f.2.1 f.2.2.1 f.2.2.2.1⟩
 
-/-- An `if` with two optional payloads, where the second uses the first. -/
-def bothSome (first : Option Int64) (second : Int64 → Option Int64)
-    (yes : Int64 → Answer) (no : Answer) : Answer :=
-  let test : Option (Option (Int64 × Int64 × Unit)) := do
-    let some left ← some (first.map (fun x => (x, ()))) | return none
-    return (← some ((second left.1).map (fun y => (y, ())))).map (fun right => (right.1, left))
-  test.bind fun accepted =>
-    match accepted with
-    | none => no
-    | some localWords => yes localWords.1
-
-theorem bothSome_eq (first : Option Int64) (second : Int64 → Option Int64)
-    (yes : Int64 → Answer) (no : Answer) :
-    bothSome first second yes no = (first.bind second).elim no yes := by
-  cases first with
-  | none => rfl
-  | some x =>
-    simp only [bothSome, Option.bind_eq_bind, Option.map_some, Option.bind_some]
-    cases second x <;> rfl
+/-- Destructuring an absent lower endpoint leaves the solver immediately. -/
+def matchFloor (v : Option UInt64) (yes : UInt64 → Answer) : Answer :=
+  match v.map (fun x => (x, ())) with
+  | none => some .conflict
+  | some f => yes f.1
 
 /-- Check a signed upper endpoint before recording a local write. -/
 def highSigned (w : UInt8) (l h z : Int64) (next : Resume) : Answer :=
@@ -69,13 +55,10 @@ def reachCode (w : UInt8) (l h q k c : Int64) (next : Resume) : Answer :=
          (signed.bind fun z => some (some z)).bind resume
        else resume none)
 
-/-- Conditional right floor update, with the two signed clamps. -/
+/-- The upper signed limit is passed as an unsigned word. -/
 def floorCode (w : UInt8) (p q l k c : Int64) (next : Resume) : Answer :=
-  let cap := Int64.ofInt (upperI w)
-  bothSome (checkedMul l k) (fun x => checkedSub x c) (fun raw =>
-    if decide (raw > cap) then lowSigned w p q cap next
-    else if decide (raw < 0) then lowSigned w p q 0 next
-    else lowSigned w p q raw next) (next none)
+  matchFloor (scaledFloor l.toUInt64 k.toUInt64 c (signedCap w))
+    (fun z => lowSigned w p q z.toInt64 next)
 
 /-- Short circuiting OR evaluates each predicate at most once. -/
 def more (x : Option Bool) (y : Bool) : Option Bool :=
@@ -95,22 +78,19 @@ def frontI (s : Span) (k : Int64) (t : Span) (c : Int64) : Answer :=
 /-- The forward signed solver. -/
 def signedForward := scaleProc "tighten_scaled_signed" forwardI
 
-theorem parsed_forward : Control.read Clamps.library signedForward.header (excerpt kernel 526 555) =
+theorem parsed_forward : Control.read Affine.library signedForward.header (excerpt kernel 542 569) =
     some (fun f => frontI f.1 f.2.1 f.2.2.1 f.2.2.2.1) := by
-  rw [Control.read, read_update 526 555 (by decide)]
+  rw [Control.read, read_update 542 569 (by decide)]
   refine function_eq (by decide +kernel) ?_
   rintro ⟨s, k, t, c, _⟩
   cases s <;> cases t <;> kernel_rfl
 
 theorem floorCode_eq (w : UInt8) (p q l k c : Int64) (next : Resume) :
-    floorCode w p q l k c next = (clipFloor w p q (rawFloor l k c)).next next := by
-  rw [floorCode, bothSome_eq, rawFloor]
-  cases (checkedMul l k).bind (fun x => checkedSub x c) with
+    floorCode w p q l k c next = (floorI w p q l k c).next next := by
+  rw [floorCode, floorI]
+  cases scaledFloor l.toUInt64 k.toUInt64 c (signedCap w) with
+  | some z => exact lowSigned_eq ..
   | none => rfl
-  | some z =>
-    simp only [Option.elim_some, clipFloor, lowSigned_eq, decide_eq_true_eq, gt_iff_lt,
-      Int64.lt_iff_toInt_lt, upperI_exact]
-    grind
 
 private theorem reachOpt_eq (w : UInt8) (l h : Int64) (v : Option Int64) (next : Resume) :
     whenSome v (fun raw =>
@@ -154,8 +134,8 @@ theorem frontI_eq (s : Span) (k : Int64) (t : Span) (c : Int64) :
   · rfl
   · cases rawReach q c k <;> rfl
 
-theorem signedForward_link : Control.link Clamps.library (excerpt kernel 526 555) =
-    some (signedForward :: Clamps.library) := by
+theorem signedForward_link : Control.link Affine.library (excerpt kernel 542 569) =
+    some (signedForward :: Affine.library) := by
   apply Control.link_eq
   erw [parsed_forward]
   exact congrArg some (funext fun _ => frontI_eq ..)

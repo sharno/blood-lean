@@ -59,7 +59,7 @@ def recordGraphs : Rows :=
           .read 7 ⟨⟨.local 0, [.field 0]⟩, .value, .read⟩,
           .intrinsic 8 .slice [.temp 7, .temp 4, .temp 6]], .ret 8⟩],
        [[⟨0, [.field 0]⟩, ⟨0, [.field 1]⟩]],
-       [[⟨0, [.field 1]⟩]], [[⟨[], .mut, [.storage 0 [], .held 0 [.field 0]]⟩]], []⟩),
+       [[⟨0, [.field 1]⟩]], [[⟨[], .view, [.storage 0 [], .held 0 [.field 0]]⟩]], []⟩),
    ("scoreWhile", ⟨[.unit, .named [0] false [], .text, .view 2, .bool, .int false 64, .never], [⟨1, .field 1, 5⟩, ⟨1, .field 0, 2⟩], [.mut], [1], [5, 5, 4, 5, 5, 5, 0, 0, 0, 5, 2, 5, 2, 3, 0], 3, 0,
        [⟨[], .jump 1⟩,
         ⟨[.pure 0 (.bits 0) [] .checked,
@@ -80,7 +80,7 @@ def recordGraphs : Rows :=
           .read 12 ⟨⟨.local 0, [.field 0]⟩, .value, .read⟩,
           .intrinsic 13 .slice [.temp 12, .temp 9, .temp 11]], .ret 13⟩],
        [[⟨0, [.field 0]⟩, ⟨0, [.field 1]⟩]],
-       [[⟨0, [.field 1]⟩]], [[⟨[], .mut, [.storage 0 [], .held 0 [.field 0]]⟩]], []⟩),
+       [[⟨0, [.field 1]⟩]], [[⟨[], .view, [.storage 0 [], .held 0 [.field 0]]⟩]], []⟩),
    ("swapPair", ⟨[.unit, .named [0] false [], .text, .view 2, .int false 64], [⟨1, .field 0, 2⟩, ⟨1, .field 1, 2⟩], [.mut], [1, 2], [2, 2, 0, 2, 0, 4, 2, 4, 2, 3], 3, 0,
        [⟨[.read 0 ⟨⟨.local 0, [.field 0]⟩, .move, .take⟩,
           .fill ⟨.local 1, []⟩ 0,
@@ -97,7 +97,7 @@ def recordGraphs : Rows :=
           .intrinsic 9 .slice [.temp 8, .temp 5, .temp 7],
           .scopeEnd [1]], .ret 9⟩],
        [[⟨0, [.field 0]⟩, ⟨0, [.field 1]⟩]],
-       [[⟨0, [.field 0]⟩, ⟨0, [.field 1]⟩]], [[⟨[], .mut, [.storage 0 [], .held 0 [.field 0]]⟩]], []⟩),
+       [[⟨0, [.field 0]⟩, ⟨0, [.field 1]⟩]], [[⟨[], .view, [.storage 0 [], .held 0 [.field 0]]⟩]], []⟩),
    ("writePair", ⟨[.unit, .named [0] false [], .text, .view 2, .int false 64], [⟨1, .field 0, 2⟩, ⟨1, .field 1, 2⟩], [.mut, .move], [1, 2, 3], [4, 2, 4, 2, 3, 2, 0, 3], 3, 0,
        [⟨[.pure 0 (.bits 0) [] .checked,
           .read 1 ⟨⟨.local 0, [.field 0]⟩, .value, .read⟩,
@@ -111,6 +111,6 @@ def recordGraphs : Rows :=
           .read 7 ⟨⟨.local 2, []⟩, .value, .copy⟩,
           .scopeEnd [2]], .ret 7⟩],
        [[⟨0, [.field 0]⟩, ⟨0, [.field 1]⟩], [⟨1, []⟩]],
-       [[⟨0, [.field 1]⟩], []], [[⟨[], .mut, [.storage 0 [], .held 0 [.field 0]]⟩]], []⟩)]
+       [[⟨0, [.field 1]⟩], []], [[⟨[], .view, [.storage 0 [], .held 0 [.field 0]]⟩]], []⟩)]
 
 end Blood.Compiler.BIR.Ownership.Tests

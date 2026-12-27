@@ -19,13 +19,16 @@ private def endpoints (word : Kind) : Context :=
 
 /-- Constructors in the verifier's span vocabulary. -/
 def layout : Expr → Option Layout
-  | .field (.var "Span") "Unsigned" =>
+  | .implicitTag "Bounds" =>
+    some ⟨[("new_ha", .maybe .uint), ("new_lb", .maybe .uint)], .ordered,
+      fun f => .bounds f.1 f.2.1⟩
+  | .implicitTag "Unsigned" | .field (.var "Span") "Unsigned" =>
     some ⟨endpoints .uint, .tagged, fun f => .unsigned f.1 f.2.1 f.2.2.1⟩
-  | .field (.var "Span") "Signed" =>
+  | .implicitTag "Signed" | .field (.var "Span") "Signed" =>
     some ⟨endpoints .sint, .tagged, fun f => .signed f.1 f.2.1 f.2.2.1⟩
   | .field (.var "NeResult") "Narrowed" =>
     some ⟨[("span", .tagged)], .neResult, fun f => .narrowed f.1⟩
-  | .field (.var "TightenResult") "Narrowed" =>
+  | .implicitTag "Narrowed" | .field (.var "TightenResult") "Narrowed" =>
     some ⟨[("a", .maybe .tagged), ("b", .maybe .tagged)], .tightening,
       fun f => .narrowed f.1 f.2.1⟩
   | _ => none
@@ -65,6 +68,17 @@ def variant {Γ : Context} : String → String → Option (Term Γ)
   | "WrapVerdict", "Holds" => some (literal .verdict .holds)
   | "WrapVerdict", "Breaks" => some (literal .verdict .breaks)
   | "WrapVerdict", "Unshown" => some (literal .verdict .unshown)
+  | _, _ => none
+
+/-- A short constructor must belong to the type expected at this site. -/
+def implicitValue {Γ : Context} : Option Kind → String → Option (Term Γ)
+  | some (.maybe k), "None" => some (literal (.maybe k) none)
+  | some .delta, "BelowMin" => some (literal .delta .belowMin)
+  | some .mulSub, "BelowZero" => some (literal .mulSub .belowZero)
+  | some .mulSub, "AboveMax" => some (literal .mulSub .aboveMax)
+  | some .ordered, "Conflict" => some (literal .ordered .conflict)
+  | some .tightening, "Conflict" => some (literal .tightening .conflict)
+  | some .tightening, "Same" => some (literal .tightening .same)
   | _, _ => none
 
 end Blood.Prove.Numeric

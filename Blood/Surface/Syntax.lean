@@ -121,6 +121,8 @@ inductive Expr where
   | raise (error : Expr)
   /-- Propagate a callee's failure at this exact expression. -/
   | propagate (value : Expr)
+  /-- Run an action if the remaining statements leave through a failure. -/
+  | errdefer (action tail : Expr)
   /-- Tuple of two values. -/
   | pair (left right : Expr)
   /-- A vector display with its elements in evaluation order. -/

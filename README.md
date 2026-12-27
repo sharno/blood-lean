@@ -1,6 +1,6 @@
 # Blood in Lean
 
-This project formalizes parts of [Blood's ownership rules 2–5, 8–9, 11 and 16](https://github.com/anomalyco/blood/blob/9e9d4492b38314a0e63a6871cb946dc82d0cc267/docs/features/ownership-spec.md).
+This project formalizes parts of [Blood's ownership rules 2–5, 8–9, 11 and 16](https://github.com/anomalyco/blood/blob/v0.0.24/docs/features/ownership-spec.md).
 The view checker protects the original borrowed value through its last use.
 The move checker requires a whole mutable input and no abandoned linear
 temporaries on every structured exit.
@@ -9,9 +9,18 @@ linear ownership, effects and cleanup along the same execution.
 The [binary reader](#reading-linked-bir) also checks a fragment of
 serialized BIR directly in Lean. For ten scalar exports it connects
 the [actual linked bytes](#checking-optimized-bir) to the source,
-ownership graph and emitted LLVM. For 24 [ownership examples](#ownership-from-linked-bir)
+ownership graph and emitted LLVM. For 34 [ownership examples](#ownership-from-linked-bir)
 it reconstructs the operations from those bytes and checks ownership,
 lender lifetimes, replacement and destruction on every path.
+
+## Compiler target
+
+This checkout tracks one published Blood release at a time. The active
+target is [v0.0.24](https://github.com/anomalyco/blood/releases/tag/v0.0.24)
+at `41b020de0f8213cccfbd1d538d937ca0eb4b9c1a`, with **BIR 31**.
+The pin stays fixed between release upgrades. The previous
+[BIR 30 snapshot](https://github.com/sharno/blood-lean/tree/compiler-05c5a1ce-bir30)
+keeps its compiler excerpts, decoder and fixtures together in Git history.
 
 ## Try it
 
@@ -40,15 +49,13 @@ and checks the exported proofs with the bundled `nanoda` kernel.
 go run ./bridge/certify proofs
 ```
 
-To [certify a specific Blood revision](bridge/README.md#certifying-a-blood-build),
-use `go run ./bridge/certify revision` with a local Blood repository,
-commit, bootstrap compiler and new evidence directory. It builds that
-commit, checks native answers, proves properties of the observed ownership
-graphs, BIR and LLVM, and submits the new proofs to the independent kernel.
-To check every first-parent commit between two builds, use
-[`go run ./bridge/certify series`](bridge/README.md#certifying-a-series-of-builds).
-The [source comparison](bridge/README.md#comparing-blood-revisions)
-reports which pinned source proofs need to be revisited.
+To [certify the pinned release](bridge/README.md#certifying-a-blood-build),
+run `go run ./bridge/certify release` with a local Blood repository,
+the release's bootstrap compiler and a new evidence directory. The command
+checks the tag, commit and [selected source text](bridge/certify/sources.tsv)
+before rebuilding the Lean package and Blood. It compares native answers,
+proves properties of the observed ownership graphs, BIR and LLVM, then
+submits the new proofs to the independent kernel.
 
 Open [Tests.lean](Tests.lean) to change the examples. With a live view of
 `game.name`, a call to `advance(mut game)` can write `game.score`. If the
@@ -160,10 +167,10 @@ case and a write on a disjoint branch.
 
 ## Blood's arithmetic proof checker
 
-The [BIR verifier](https://github.com/anomalyco/blood/blob/05c5a1ce22e43727360824d182130f9f1e2b1394/compiler/prove/README.md)
+The [BIR verifier](https://github.com/anomalyco/blood/blob/v0.0.24/compiler/prove/README.md)
 can replay a witness for a difference bound without repeating the search.
-[Replay](Blood/Prove/Witness/Replay.lean) models the four checking
-functions in [witness.blood](https://github.com/anomalyco/blood/blob/05c5a1ce22e43727360824d182130f9f1e2b1394/compiler/prove/witness.blood).
+[Replay](Blood/Prove/Witness/Replay.lean) models the four functions in
+[Blood's replay test oracle](https://github.com/anomalyco/blood/blob/v0.0.24/compiler/prove/witness_tests.blood#L1-L149).
 For example, `a - b ≤ 2`, `b - c ≤ 3`, `c - d ≤ -1` imply `a - d ≤ 4`.
 Each witness entry picks one active constraint by index.
 
@@ -190,13 +197,15 @@ computes floor and ceiling for all positive divisors. Neither final
 correction can overflow.
 
 [Offsets](Blood/Prove/Witness/Offsets.lean) connects a comparison such
-as `x + 1 < y + 3` to its inclusive edge `x - y ≤ 1`. It checks the
-intermediate subtraction before subtracting one. A successful witness
+as `x + 1 < y + 3` to its inclusive edge `x - y ≤ 1`. It computes the
+[exact difference](Blood/Prove/Witness/Delta.lean), including the strict
+adjustment, before checking whether the final edge fits in an `i64`. A successful witness
 between representable goals and premises implies the original comparison.
 A negative cycle proves inconsistency even if some unrepresentable guards
 were dropped.
 [Lean](Tests/Signed.lean) and [Blood](bridge/signed_tests.blood) tests cover
-boundary values and the order of rejection.
+boundary values, including a strict adjustment that brings an oversized
+difference back into range.
 
 ### Reading the verifier source
 
@@ -204,11 +213,11 @@ The [surface parser](Blood/Surface/Parse.lean) recognizes first-order
 function bodies with local bindings, conditionals, simple early returns,
 method calls, records, indexing, option unpacking and match arms.
 The [numeric](Tests/Control.lean) and [graph](Tests/SurfaceGraph.lean)
-tests cover all 42 top-level functions and both comparison methods in the
+tests cover all 48 top-level functions and both comparison methods in the
 pinned [`kernel.blood`](bridge/upstream/kernel.blood). The graph routines
 use mutable parameters, vector comprehensions, ranges and while loops.
 [`all_located`](Tests/Kernel/Inventory.lean) lexes every line of that
-file and checks all 44 names and matching opening and closing lines.
+file and checks all 50 names and matching opening and closing lines.
 [`complete`](Tests/Kernel/Coverage.lean) connects the inventory to the
 texts supplied to the numeric library and to both graph programs.
 This counts executable definitions. The type declarations, constants
@@ -234,7 +243,7 @@ of a conditional must type-check. Only the selected arm executes.
 dispatch tables, including pairs of enums, have a branch for every key.
 
 [`Kernel.exact_library`](Tests/Kernel/All.lean) proves that linking
-the 22 selected declarations in file order, starting with an empty
+the 25 selected declarations in file order, starting with an empty
 environment, yields their mathematical implementations. `Kernel.returns`
 proves every call to any of those signatures returns a typed value on
 all input frames. The [loader](Blood/Prove/Numeric/Execute.lean) proves
@@ -244,12 +253,14 @@ proofs by checking the direct callees of each definition. These results
 cover the selected source semantics. Other functions in the file,
 compiler optimizations and the emitted machine code require separate proofs.
 
-For eight signed declarations, [`exact_library`](Tests/Kernel/Edge.lean)
+For nine signed declarations, [`exact_library`](Tests/Kernel/Edge.lean)
 proves equality between the linked code read from the file and the
 mathematical model implementations. All callees are earlier entries
 from the same source selection. The proof covers `sat_add_i`, `sub_wraps`,
-`add_i64`, `sub_i64`, `mul_i64`, `floor_div_pos`, `ceil_div_pos` and
-`edge_weight`. The [execution theorems](Tests/Kernel/Checked.lean) state
+`add_i64`, `sub_i64`, `mul_i64`, `floor_div_pos`, `ceil_div_pos`,
+`exact_delta` and `edge_weight`. The separate `bias_link` and `unbias_link`
+proofs connect the ordered-word conversions used by interval tightening.
+The [execution theorems](Tests/Kernel/Checked.lean) state
 the arithmetic results directly for [source execution](Blood/Prove/Numeric/Execute.lean).
 They use the selected source semantics, including the specified integer
 primitives. They do not assume a successful compiler run.
@@ -282,8 +293,10 @@ an arm even if every guard is false. An error evaluating a guard stops
 execution. It cannot cause a fallthrough into a later arm.
 
 [`Control.Tests.linked`](Tests/Control.lean) checks the complete numeric
-manifest of 40 functions and [one helper](bridge/upstream/signed_mul_span.blood)
-from `kernel/propagate.blood`. [`Scales.exact_library`](Tests/Kernel/ScaleFacts.lean)
+manifest of 46 functions and three imports from `kernel/propagate.blood`,
+[one signed product](bridge/upstream/signed_mul_span.blood) and
+[two unsigned arithmetic helpers](bridge/upstream/affine.blood).
+[`Scales.exact_library`](Tests/Kernel/ScaleFacts.lean)
 proves that loading these definitions from source produces the stated
 implementations. [`Scales.sound`](Tests/Kernel/ScaleFacts.lean) proves
 that every entry point finishes without a primitive trap and returns
@@ -312,9 +325,9 @@ answer from an unavailable call.
 
 ### Checking the verifier's source
 
-[`exact_file`](Tests/WitnessSource.lean) checks all 5,921 bytes of the
-[pinned file](bridge/upstream/witness.blood). The function signatures and
-statements come from the [typed trees](Blood/Prove/Source/Program.lean)
+[`exact_oracle`](Tests/WitnessSource.lean) checks all 5,120 bytes of the
+[pinned excerpt](bridge/upstream/witness.blood) from `witness_tests.blood`.
+The function signatures and statements come from the [typed trees](Blood/Prove/Source/Program.lean)
 used for execution. Comments and the surrounding declarations are fixed.
 
 [Simulation](Blood/Prove/Source/Simulation.lean) proves that interpreting
@@ -336,14 +349,14 @@ local assignments, early returns and short-circuit conditions. It assumes
 the specified primitive and vector operations, name resolution and parse
 of these four functions. The byte equality checks the printer on these
 trees. It does not prove Blood's parser or compiled executable correct.
-Blood uses this checker for optional shadow verification. Search, caching,
-the choice of active facts and whether a caller requests a check remain
-separate obligations.
+The release defines these functions in its tests. This result covers the
+test oracle. Search, caching and the choice of active facts in the compiler
+remain separate obligations.
 
 ### Unsigned interval analysis and guard removal
 
 [The interval model](Blood/Prove/Interval/Lattice.lean) follows the
-unsigned transfers in [Blood's numeric kernel](https://github.com/anomalyco/blood/blob/05c5a1ce22e43727360824d182130f9f1e2b1394/compiler/prove/kernel.blood#L83-L190).
+unsigned transfers in [Blood's numeric kernel](https://github.com/anomalyco/blood/blob/v0.0.24/compiler/prove/kernel.blood#L82-L183).
 Intersection is exact and join gives the least enclosing interval for
 nonempty inputs. `compare_exact` characterizes every supported comparison
 by existence of a matching right operand. Disequality needs separate
@@ -382,13 +395,13 @@ preserves either kind of floating span. [Boundary tests](Tests/Stamped.lean)
 cover the exceptional cases at the minimum signed offset and width zero.
 [The implementation proof](Tests/Kernel/Tagged.lean) connects this
 [model](Blood/Prove/Stamped/Move.lean) to four parsed functions.
-[The linked library](Tests/Kernel/Translation.lean) now contains 26
+[The linked library](Tests/Kernel/Translation.lean) contains 29
 procedures proved total for all typed inputs. The endpoint claims
 specifically require a valid integer span. No ordering assumption is
 needed to execute the guard arithmetic without a primitive failure.
 
 [`Transfers.sound`](Tests/Kernel/Transfers.lean) adds four more definitions.
-It covers all 30 entry points under the [span invariant](Blood/Prove/Numeric/Contract.lean).
+It covers all 33 entry points under the [span invariant](Blood/Prove/Numeric/Contract.lean).
 If the inputs contain valid integer spans, execution produces a result
 and every integer span in the result is valid. The endpoint order matters
 for the high-product check in [positive scaling](Blood/Prove/Stamped/Scale.lean).
@@ -400,7 +413,7 @@ the wider width within a sign family and gives the least enclosing range.
 singletons representable as signed 64-bit constants.
 
 [`Verdicts.sound`](Tests/Kernel/Verdicts.lean) extends this result to
-33 functions, including the parsed [disequality](Tests/Kernel/Disequality.lean)
+36 functions, including the parsed [disequality](Tests/Kernel/Disequality.lean)
 and [overflow tests](Tests/Kernel/Wrap.lean). For a constant of the same
 format, [exclusion](Blood/Prove/Stamped/Exclude.lean) returns a conflict
 exactly when no value survives. Otherwise its result is the smallest
@@ -414,10 +427,10 @@ use a separate proof that the subtrahend is no larger than the minuend.
 [`subtraction_checked`](Tests/Kernel/Verdicts.lean) supplies this fact by
 [replaying a chain of guards](Blood/Prove/Stamped/Order.lean) on variables
 with signed offsets. It assumes the guards hold at the program point.
-Blood's complete [order search](https://github.com/anomalyco/blood/blob/05c5a1ce22e43727360824d182130f9f1e2b1394/compiler/prove/domain/queries.blood#L956-L964)
+Blood's complete [order search](https://github.com/anomalyco/blood/blob/v0.0.24/compiler/prove/domain/queries.blood#L954-L964)
 also uses other facts. Its implementation remains outside this theorem.
 
-[`Products.sound`](Tests/Kernel/Multiply.lean) covers 35 functions. It
+[`Products.sound`](Tests/Kernel/Multiply.lean) covers 38 functions. It
 includes the signed helper and the parsed multiplication guard. For an
 ordered pair of intervals and a width in 1 through 64, [the helper](Tests/Kernel/SignedSpan.lean)
 accepts exactly when every product fits. [The four corners](Blood/Prove/Stamped/Corners.lean)
@@ -427,19 +440,19 @@ verdict, including the short-circuit division paths for unsigned and
 nonnegative signed values.
 
 [`Clamps.solves`](Tests/Kernel/OffsetFacts.lean) checks `tighten_spans`
-and extends the library to 36 functions. For a valid comparison of
+and extends the library to 40 functions. For a valid comparison of
 integer ranges with signed offsets, the solver preserves every feasible
 pair. [Every changed interval](Blood/Prove/Stamped/Cut.lean) is nonempty,
 strictly smaller and has the original width and sign. A reported conflict
 rules out all pairs. The [exact conflict theorem](Tests/Kernel/OffsetFacts.lean)
-also characterizes a loss of precision. If both checked weight computations
-fail, the solver skips both sides. For singleton zero inputs and offsets
-`i64.MAX` and `-1`, the inclusive test detects a conflict while the strict
-test returns `Same`. [Lean](Tests/Constraints.lean) and [Blood](bridge/constraints_tests.blood)
-check this case. Reported in [Blood #1751](https://github.com/anomalyco/blood/issues/1751).
+uses [ordered endpoints](Blood/Prove/Stamped/Ordered.lean) even when the
+difference is too wide for a signed edge. With singleton zero inputs and
+offsets `i64.MAX` and `-1`, both strict and inclusive comparisons report
+a conflict. [Lean](Tests/Constraints.lean) and [Blood](bridge/constraints_tests.blood)
+cover this regression from [Blood #1751](https://github.com/anomalyco/blood/issues/1751).
 
 [`Scales.signed_forward` and `signed_backward`](Tests/Kernel/ScaleReverse.lean)
-extend the closed proof to 38 functions. They prove that both signed
+extend the closed proof to 46 functions. They prove that both signed
 forms of a scaled inequality preserve every feasible pair and only
 return strictly smaller valid replacements. The [forward calculation](Blood/Prove/Stamped/ForwardSigned.lean)
 divides a widened sum before converting back to a signed word.
@@ -455,19 +468,18 @@ handle unsigned sums needing a 65th bit. Lean checks that each
 intermediate fits and both rounding directions agree with division
 over unbounded integers.
 
-Preserving solutions allows missed refinements. At `a = 2^63`, the
-constraint `2*a - b ≤ 1` forces an unsigned 64-bit `b` to equal
-`u64.MAX`. The product exceeds `u64` before subtracting the offset,
-so the solver leaves `b` unchanged. [`lost_lower` and `lost_upper`](Tests/Kernel/ScaleFacts.lean)
-compare the forward and reverse cases to equivalent in-range inputs.
-The [Blood tests](bridge/constraints_tests.blood) check the observed results
-reported in [Blood #1784](https://github.com/anomalyco/blood/issues/1784).
+At `a = 2^63`, the constraint `2*a - b ≤ 1` forces an unsigned 64-bit
+`b` to equal `u64.MAX`. The [wide product](Blood/Prove/Stamped/Affine.lean)
+keeps the high word until the offset has been applied.
+[`recovered_lower` and `recovered_upper`](Tests/Kernel/ScaleFacts.lean)
+verify the resulting bounds in both directions. [Native tests](bridge/constraints_tests.blood)
+cover the cases reported in [Blood #1784](https://github.com/anomalyco/blood/issues/1784).
 
 ### Ordering control-flow blocks
 
 [`sorted`](Tests/BlockOrder.lean) matches the two methods in the
 `RankedBlock` implementation of `Ord` and the complete body of
-[`sort_rpo`](https://github.com/anomalyco/blood/blob/05c5a1ce22e43727360824d182130f9f1e2b1394/compiler/prove/kernel.blood#L34-L53).
+[`sort_rpo`](https://github.com/anomalyco/blood/blob/v0.0.24/compiler/prove/kernel.blood#L37-L54).
 The [typed program](Blood/Prove/Blocks/Order.lean) returns a sorted
 permutation and leaves both parameters unchanged whenever the rank
 table covers every input id. Filtering by any one rank gives exactly
@@ -475,7 +487,7 @@ the original subsequence, including duplicate ids. The proof covers
 the empty, single-item and two-item shortcuts separately.
 
 For larger inputs the proof relies on the documented stable behavior
-of [`std.Vec.sort`](https://github.com/anomalyco/blood/blob/05c5a1ce22e43727360824d182130f9f1e2b1394/std/vec.blood#L534-L541).
+of [`std.Vec.sort`](https://github.com/anomalyco/blood/blob/v0.0.24/std/vec.blood#L536-L543).
 [`byRank_library`](Blood/Prove/Blocks/Contract.lean) instantiates the
 contract with Lean's merge sort. [`independent`](Blood/Prove/Blocks/Unique.lean)
 proves every implementation satisfying that contract gives the same
@@ -486,7 +498,7 @@ vector with ties across three ranks.
 ### Backward traversal
 
 [`reachability`](Tests/BlockSource.lean) checks
-[`dom_between_with`](https://github.com/anomalyco/blood/blob/05c5a1ce22e43727360824d182130f9f1e2b1394/compiler/prove/kernel.blood#L5-L32)
+[`dom_between_with`](https://github.com/anomalyco/blood/blob/v0.0.24/compiler/prove/kernel.blood#L7-L32)
 against its complete typed body. For any well-formed predecessor table
 and ready stamp buffer it returns exactly the vertices with nonempty
 paths to the target. Each backward step excludes the stop vertex. A cycle
@@ -499,7 +511,7 @@ to the work list, including failures. [`cost`](Blood/Prove/Blocks/Finish.lean)
 proves the number of successful pops is exactly the output length, at most
 the vertex count. This measures iterations of the outer loop only.
 [`reserve_fresh`](Blood/Prove/Blocks/Reserve.lean) proves a model of
-[`StampBuf.alloc`](https://github.com/anomalyco/blood/blob/05c5a1ce22e43727360824d182130f9f1e2b1394/compiler/bir/scratch.blood#L45-L88)
+[`StampBuf.alloc`](https://github.com/anomalyco/blood/blob/v0.0.24/compiler/bir/scratch.blood#L58-L86)
 for a one-mark request, including capacity growth, reuse and epoch reset.
 Its implementation and the vector and buffer primitives are modeled
 separately from the checked traversal body. The postcondition permits
@@ -534,7 +546,7 @@ overlapping mutable slots and missing index operands.
 ### Comparing types
 
 The [type schema](Blood/Compiler/Schema.lean) includes all 19
-[`TyNode` constructors](https://github.com/anomalyco/blood/blob/05c5a1ce22e43727360824d182130f9f1e2b1394/compiler/ir/ty.blood#L55-L80).
+[`TyNode` constructors](https://github.com/anomalyco/blood/blob/v0.0.24/compiler/ir/ty.blood#L65-L90).
 The execution verifier still rejects types outside its supported fragment.
 [`typed_closed`](Blood/Compiler/Types/Closed.lean) proves every type table
 accepted by the graph verifier contains no inference variables and every
@@ -754,7 +766,7 @@ Given a sound acyclic arena, a clean journal and the arithmetic bounds
 below, it returns an answer within `2 * nodes.length + 1` unifier
 levels. Success establishes the equation in the final state. Failure
 restores the arena and leaves the scratch changes visible. Either
-outcome preserves prior solutions. `Checked.native` links all 20
+outcome preserves prior solutions. `Checked.native` links all 23
 captured native answers to this same program.
 
 This is a source-level result for the [pinned revision](bridge/README.md).
@@ -764,9 +776,10 @@ that every caller establishes the input conditions.
 
 The [public wrapper](Tests/Infer/Unify/Linked.lean) checks the complete
 `InferTable.unify` declaration. The [interpreter](Blood/Prove/Source/Typed/Control/Fallible.lean)
-passes the state at failure to the first matching catch arm. A rethrown
-error leaves that arm immediately. An unsupported execution bypasses all
-handlers. Identical input IDs return without calling the solver.
+executes the registered `errdefer` rollback on a typed failure and
+propagates the diagnostic. Success closes the mark. An unsupported
+execution provides no result. Identical input IDs return without calling
+the solver.
 
 [`unify_run`](Tests/Infer/Unify/Linked.lean) gives the exact call order
 for any recursive solver. Given a clean initial journal, space for one
@@ -778,9 +791,12 @@ undo the result even when both marks have the same undo offset.
 change under nested marks and reject a missing rollback in the source.
 
 The [recursive model](Blood/Compiler/Infer/Unify/Solve.lean) compares
-resolved heads, descends through leading read views, checks nominal
-identity and parameter conventions, and passes one cache and one
-inference state through each ordered list of children. The cache skips
+resolved heads, checks nominal identity and parameter conventions,
+and passes one cache and one inference state through each ordered list
+of children. In a read comparison, two views expose their elements under
+the same policy. Borrowing an unwrapped actual switches to exact matching
+against the expected element. This [preserves inner views](Tests/Infer/Unify/Cross.lean)
+when the actual is an inference variable. The cache skips
 the first 16 eligible pairs. Insertion waits for the last child to
 succeed. A separate [read probe](Blood/Compiler/Infer/Unify/Diagnostic.lean)
 selects between the two mismatch diagnostics.
@@ -801,9 +817,9 @@ journaling premise for every completed execution of the model at any
 depth bound, even on malformed inputs. This uses the
 [two-entry bound](Blood/Compiler/Infer/Bind/Effects.lean) for binding
 without assuming a valid forest. A depth limit reached during execution
-produces no certificate. [Twenty native calls](Tests/Infer/Unify/Cross.lean)
+produces no certificate. [The 23 native calls](Tests/Infer/Unify/Cross.lean)
 agree with the parsed wrapper and modeled recursive body on every
-projected column, including the nine failures.
+projected column, including the 11 failures.
 
 The [private recursion step](Tests/Infer/Unify/Step.lean) checks the
 entire `infer_unify_go` declaration. [Its interpreter](Blood/Compiler/Infer/Unify/Step/Execute.lean)
@@ -832,7 +848,7 @@ and forwarding flags agree. This models the table supplied to the
 checker. Construction of the table from modules is a separate question.
 
 [Two parsed helpers](Tests/Infer/Unify/Helpers.lean) justify the
-allowance and the view-stripping call in each binding argument.
+allowance and the view-stripping call when binding a left variable.
 `infer_strip_view` takes at most one hop per body row and one last
 guard visit. The proof includes cyclic chains and missing elements.
 `infer_memoize_pair` stops decrementing at zero and leaves all solved
@@ -868,7 +884,7 @@ It only requires the diagnostic probe's answer and preservation of
 the active table. [The link proof](Blood/Compiler/Infer/Unify/Step/Link.lean)
 also handles an exhausted child. A completed sibling provides the
 next sibling's preconditions, including after a merge or assignment.
-The 20 native transactions meet these preconditions.
+The 23 native transactions meet these preconditions.
 
 [The journal bound](Blood/Compiler/Infer/Unify/Capacity.lean) reserves
 two undo entries per free root at entry. A union saves at most two
@@ -1295,7 +1311,7 @@ rebuild rows in reverse order and specialize the proofs to every new
 query path on each exported row.
 
 [The source inventory](Tests/Signature/Source.lean) includes 27 routines
-in the first 318 lines of `compiler/own/sig/paths.blood` and two
+in the first 322 lines of `compiler/own/sig/paths.blood` and two
 helpers in `compiler/own/sig/ceiling.blood`. The kernel checks the
 [parsed declarations](Tests/Signature/Trees.lean) against the pinned
 text. [The comparison library](Tests/Signature/Library.lean) executes
@@ -1362,8 +1378,10 @@ covered by the inserted summary.
 
 [Source discovery](Tests/Signature/Discovery.lean) runs the parsed
 `sg_sort_source`, `sg_note_sources` and `sg_note_source` routines on
-all five origin kinds. It checks both input loops, the promotion
-and compaction calls, the capacity sums and all five emission loops.
+all six origin kinds. It checks both input loops, the promotion and
+compaction calls, the capacity sums and all five emission loops.
+The `CopiedReadOnly` marker is counted separately and emitted once
+when present.
 The proof models service sort and deduplication over u16 values and
 assumes ordinary value semantics for clone and equality. The combined
 input lengths must fit in u64. An empty incoming batch preserves its
@@ -1392,13 +1410,14 @@ that inserting this result preserves the existing origin obligations.
 The handle column is an input to this theorem.
 
 The [exact suffix and fallback walks](Tests/Flow/Fallback.lean)
-distinguish an absent edge from a failed read. The fallback keeps
-the first element projection on a path, skips subsequent element
+distinguish an absent edge from a failed read. The collapse result distinguishes an
+exact path from a stored prefix. The fallback keeps the
+first element projection on a path, skips subsequent element
 projections and preserves the remaining fields. It returns the
 longest stored prefix of that sequence, including the starting path
 when no edge can be followed. This uses the proved element flag of
-each constructed row. The [fourteen declaration checks](Tests/Flow/Source.lean)
-include the two remaining formal helpers in the first 318 lines of
+each constructed row. The [15 declaration checks](Tests/Flow/Source.lean)
+include the two remaining formal helpers in the first 322 lines of
 `sig/paths.blood`. All 29 declarations in the signature inventory
 now have typed source interpretations and proofs.
 
@@ -1466,12 +1485,13 @@ declaration's Discard constraint, destruction or allocating fresh owners.
 [`Wire.check`](Blood/Compiler/BIR/Wire/Layout.lean) takes bytes and
 an expected entry ABI. The [native harness](bridge/bir_tests.blood)
 compiles and links twelve separate libraries. The only data it sends
-to Lean are their names and complete byte strings for
-[version 30](Tests/BIR/Wire/Modules.hex) and [version 31](Tests/BIR/Wire/Modules31.hex).
+to Lean are their names and [complete BIR 31 byte strings](Tests/BIR/Wire/Modules.hex).
 Lean reads the envelope, type and symbol tables, solved functions,
-compressed initialization rows and ownership frames. The version byte
-selects the slot format. Version 31 includes an optional presentation-local
-ordinal. The decoder retains both the ordinal and the version.
+compressed initialization rows and ownership frames, including the
+optional presentation-local ordinal of each slot. The
+[version check](Tests/BIR/Wire/Validation.lean) binds the decoder to
+the compiler's `WIRE_VERSION`. [`wrong_version`](Blood/Compiler/BIR/Wire/Module.lean)
+proves rejection of every other version byte.
 
 There are two checks.
 
@@ -1499,8 +1519,7 @@ overlong integers and frame boundaries. [Another 22 edits](Tests/BIR/Wire/Mutati
 still decode but fail table validation. They include a copy of the wrong
 parameter, a missing edge, and a run claiming 2^62 slots.
 
-This is a strict subset of [version 30](https://github.com/anomalyco/blood/blob/05c5a1ce22e43727360824d182130f9f1e2b1394/compiler/bir/bir.blood)
-and [version 31](https://github.com/anomalyco/blood/blob/de1daa0132a7cba12e96d7d92bc313f8981c2433/compiler/bir/bir.blood).
+This is a strict subset of [BIR 31](https://github.com/anomalyco/blood/blob/v0.0.24/compiler/bir/bir.blood).
 It requires solved frames, empty enum, baked, constant, service and
 runtime tables, and the supported [instruction tags](Blood/Compiler/BIR/Wire/Instructions.lean).
 [Record layouts](Blood/Compiler/BIR/Wire/Records.lean) use default
@@ -1516,7 +1535,7 @@ that the Blood writer implements the Lean format for arbitrary programs.
 ### Ownership from linked BIR
 
 Consider `editAndLend(mut x: str, move y: str)`. The checked graph
-contains a store to `x`. The [linked BIR](Tests/BIR/Ownership/Views31.hex)
+contains a store to `x`. The [linked BIR](Tests/BIR/Ownership/Views.hex)
 also says what happens to the previous value. [`Linked.replacement`](Blood/Compiler/BIR/Ownership/Replace.lean)
 proves that every reachable replacing store consumes the old identity
 once, invalidates loans of its storage and installs the distinct owner
@@ -1566,7 +1585,7 @@ destructions even though the graph projection omits them.
   operations execute successfully. A subscript still needs a dynamic check.
 
 The [fixtures](Tests/BIR/Ownership/Fixtures.lean) pair 34 graphs
-with complete modules from each compiler version. They include both
+with complete modules from the pinned release. They include both
 arms of a conditional move, a view kept across an unrelated write and
 two shared handles indexed by potentially equal arguments. [Flow controls](Tests/BIR/Ownership/Controls.lean)
 change the graph and bytecode together to exercise stale handles and
@@ -1586,7 +1605,7 @@ the stated store with exactly its recorded actions. Every finite run
 has such a replay, including the intermediate instruction positions.
 [`finished`](Blood/Compiler/BIR/Ownership/Finish.lean) specializes both
 directions to returns. The [batch contract](Tests/BIR/Ownership/Routes.lean)
-requires 42 concrete returning paths per revision. Each one
+requires 42 concrete returning paths. Each one
 supplies the expected payload, owners of the asserted slots and full
 exit obligations. An unreachable return cannot satisfy the contract.
 
@@ -1786,19 +1805,16 @@ second read in `twiceRead` is safe only after the first one succeeds.
 In `distance`, successful checked subtraction leaves room to add the
 subtrahend back. A wrapping subtraction would require a different proof.
 
-[The second compiler revision](Tests/BIR/Scalar/Current.lean) removes
-the second zero check in `(x / y) / y` in both BIR and LLVM. A previous
+In [`twiceDiv`](Tests/BIR/Scalar/Exports.lean), the compiler removes the
+second zero check in `(x / y) / y` in both BIR and LLVM. A previous
 successful division or remainder implies that the same divisor expression
 is nonzero on this path. The dividend may differ. The first division
-still traps on zero. [Comparing decoded modules](Tests/BIR/Wire/Versions.lean)
-checks that this is the only change beyond the new slot metadata and
-version in all twelve BIR payloads.
+still traps on zero.
 
-[The original ten exports](Tests/BIR/Scalar/Exports.lean) check eight specialized
-instructions across six definitions. The [controls](Tests/BIR/Scalar/Optimizations.lean)
-invert five branches, remove the first bounds check on a repeated read,
-or suppress a necessary overflow check. All fail the guard proof,
-including the two cases where the reference graph is unchanged.
+The [controls](Tests/BIR/Scalar/Optimizations.lean) invert five branches,
+remove the first bounds or divisor check, or suppress a necessary overflow
+check. All fail the guard proof, including cases where the reference
+graph is unchanged.
 [Two additional libraries](Tests/BIR/Scalar/Basic.lean) establish a
 constant result and checked addition without an LLVM premise.
 
@@ -1990,7 +2006,7 @@ runtime interrupts and the source and machine-code translations.
 
 ## Scoped workers
 
-In [Blood's ownership probe](https://github.com/anomalyco/blood/blob/05c5a1ce22e43727360824d182130f9f1e2b1394/compiler/own/probes_tests.blood#L363-L369),
+In [Blood's ownership probe](https://github.com/anomalyco/blood/blob/v0.0.24/compiler/own/probes_tests.blood#L430-L437),
 cancelling a task consumes its handle. The worker can still read the
 parent's locals until the matching scope exits.
 [The decoder](Blood/Compiler/Scope/Decode.lean) resolves the frame and task

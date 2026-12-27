@@ -74,7 +74,7 @@ variable {r q : Range} {s t : Span}
 theorem tightenNe_exact (a : s.decode = some r) (b : t.decode = some q) (good : r.Good) :
     tightenNe s t = some (if r.fmt = q.fmt ∧ q.lo = q.hi then
       (exclude r q.lo).answer r else .same) := by
-  cases s <;> cases t <;> simp only [Span.decode, Option.some.injEq, reduceCtorEq] at a b <;>
+  cases s <;> cases t <;> simp only [Span.decode, Option.some.injEq] at a b <;>
     subst r <;> subst q
   · simp only [tightenNe, Format.mk.injEq, true_and, Int.ofNat_inj, UInt64.toNat_inj]
     split

@@ -56,7 +56,7 @@ def tags : (k : Kind) → Option (Tags k)
       rintro ⟨a, b⟩
       exact List.mem_flatMap.mpr ⟨a, left.complete a, List.mem_map_of_mem (right.complete b)⟩⟩
   | .bool | .sint | .byte | .uint | .span | .tagged | .neResult
-  | .tightening | .verdict | .maybe _ => none
+  | .tightening | .verdict | .delta | .ordered | .wide | .mulSub | .maybe _ => none
 
 /-- The only variant constants returned directly by the selected bodies. -/
 def cmpLiteral {Γ : Context} (name : String) : Option (Term Γ) := do

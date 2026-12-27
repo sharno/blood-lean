@@ -69,46 +69,55 @@ def kernel := include_str "../bridge/upstream/kernel.blood"
 
 /-- Selected numeric kernel declarations in source order. -/
 def sites : List Site :=
-  [⟨"cmp_flip", 72, 78⟩, ⟨"signed_max", 84, 84⟩,
-   ⟨"signed_min", 85, 85⟩, ⟨"unsigned_max", 86, 86⟩,
-   ⟨"sat_add_u", 87, 87⟩, ⟨"sat_sub_u", 88, 88⟩,
-   ⟨"uspan_meet", 107, 111⟩, ⟨"uspan_join", 114, 116⟩,
-   ⟨"uspan_cmp_bound", 120, 133⟩, ⟨"uspan_arith", 138, 161⟩,
-   ⟨"uspan_div_rem", 166, 186⟩, ⟨"sat_add_i", 187, 187⟩,
-   ⟨"sub_wraps", 188, 188⟩, ⟨"add_i64", 189, 189⟩,
-   ⟨"sub_i64", 190, 190⟩, ⟨"mul_i64", 193, 201⟩,
-   ⟨"floor_div_pos", 204, 209⟩, ⟨"ceil_div_pos", 212, 217⟩,
-   ⟨"is_pow2_i64", 220, 224⟩, ⟨"shift_u", 234, 238⟩,
-   ⟨"shift_i", 240, 243⟩, ⟨"edge_weight", 377, 383⟩]
+  [⟨"cmp_flip", 70, 76⟩, ⟨"signed_max", 82, 82⟩,
+   ⟨"signed_min", 83, 83⟩, ⟨"unsigned_max", 84, 84⟩,
+   ⟨"sat_add_u", 85, 85⟩, ⟨"sat_sub_u", 86, 86⟩,
+   ⟨"uspan_meet", 105, 109⟩, ⟨"uspan_join", 112, 114⟩,
+   ⟨"uspan_cmp_bound", 118, 131⟩, ⟨"uspan_arith", 136, 159⟩,
+   ⟨"uspan_div_rem", 164, 184⟩, ⟨"sat_add_i", 185, 185⟩,
+   ⟨"sub_wraps", 186, 186⟩, ⟨"add_i64", 187, 187⟩,
+   ⟨"sub_i64", 188, 188⟩, ⟨"mul_i64", 191, 199⟩,
+   ⟨"floor_div_pos", 202, 207⟩, ⟨"ceil_div_pos", 210, 215⟩,
+   ⟨"is_pow2_i64", 218, 222⟩, ⟨"shift_u", 232, 236⟩,
+   ⟨"shift_i", 238, 241⟩, ⟨"bias_i64", 371, 371⟩, ⟨"unbias_i64", 374, 374⟩,
+   ⟨"exact_delta", 385, 398⟩, ⟨"edge_weight", 402, 408⟩]
 
 /-- Declarations with field bindings, guards, payloads or tag tests. -/
 def directSites : List Site :=
-  [⟨"same_int_family", 226, 232⟩,
-   ⟨"shift_span", 246, 252⟩,
-   ⟨"move_wraps", 255, 271⟩,
-   ⟨"shift_span_exact", 274, 277⟩,
-   ⟨"scale_span_exact", 280, 299⟩,
-   ⟨"span_point", 302, 308⟩,
-   ⟨"reflect_span", 311, 325⟩,
-   ⟨"join_span", 335, 345⟩,
-   ⟨"tighten_ne_const", 653, 669⟩,
-   ⟨"check_add_nowrap", 675, 699⟩,
-   ⟨"check_sub_nowrap", 701, 724⟩]
+  [⟨"same_int_family", 224, 230⟩,
+   ⟨"shift_span", 244, 249⟩,
+   ⟨"move_wraps", 252, 267⟩,
+   ⟨"shift_span_exact", 270, 273⟩,
+   ⟨"scale_span_exact", 276, 294⟩,
+   ⟨"span_point", 297, 302⟩,
+   ⟨"reflect_span", 305, 318⟩,
+   ⟨"join_span", 327, 337⟩,
+   ⟨"tighten_ne_const", 663, 679⟩,
+   ⟨"check_add_nowrap", 685, 709⟩,
+   ⟨"check_sub_nowrap", 711, 734⟩]
 
 /-- Two additional parsed declarations call helpers beyond the direct group. -/
 def payloadSites : List Site :=
-  directSites ++ [⟨"tighten_scaled", 631, 647⟩, ⟨"check_mul_nowrap", 726, 748⟩]
+  directSites ++ [⟨"tighten_scaled", 641, 657⟩, ⟨"check_mul_nowrap", 736, 758⟩]
 
 /-- Routines operating on local state. -/
 def imperativeSites : List Site :=
-  [⟨"tighten_spans", 395, 475⟩,
-   ⟨"tighten_scaled_unsigned", 479, 518⟩,
-   ⟨"tighten_scaled_signed", 526, 555⟩,
-   ⟨"tighten_le_scaled_unsigned", 558, 599⟩,
-   ⟨"tighten_le_scaled_signed", 602, 628⟩]
+  [⟨"tighten_ordered_delta", 427, 455⟩, ⟨"tighten_spans", 459, 480⟩,
+   ⟨"scaled_floor_u", 483, 493⟩, ⟨"scaled_top_u", 496, 505⟩,
+   ⟨"tighten_scaled_unsigned", 509, 534⟩,
+   ⟨"tighten_scaled_signed", 542, 569⟩,
+   ⟨"tighten_le_scaled_unsigned", 572, 604⟩,
+   ⟨"tighten_le_scaled_signed", 607, 638⟩]
 
-/-- The helper in compiler/prove/kernel/propagate.blood, lines 382–400. -/
+/-- The helper in compiler/prove/kernel/propagate.blood, lines 387–405. -/
 def productSource := include_str "../bridge/upstream/signed_mul_span.blood"
+
+/-- Widened products in compiler/prove/kernel/propagate.blood. -/
+def affine := include_str "../bridge/upstream/affine.blood"
+
+/-- The primitive sign mask agrees with the checked declaration. -/
+theorem sign_mask_source : excerpt kernel 368 368 = "priv const I64_BIAS: u64 = 1u64 << 63\n" :=
+  by decide +kernel
 
 /-- Parse the actual source for each declaration. -/
 def readSite (s : Site) := parse (excerpt kernel s.first s.last)

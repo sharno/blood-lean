@@ -69,16 +69,16 @@ def subtraction : Procedure :=
 
 private def required := [Widths.unsigned, Widths.minimum, Widths.maximum, Signed.add, Signed.sub]
 
-private theorem parsed_add : read required addition.header (excerpt kernel 675 699) =
+private theorem parsed_add : read required addition.header (excerpt kernel 685 709) =
     some (fun f => addBody f.1 f.2.1 f.2.2.1 f.2.2.2.1) := by
-  rw [read, read_range 675 699 (by decide)]
+  rw [read, read_range 685 709 (by decide)]
   refine function_eq (by decide +kernel) ?_
   rintro ⟨w, sign, s, t, _⟩
   cases sign <;> cases s <;> cases t <;> kernel_rfl
 
-private theorem parsed_sub : read required subtraction.header (excerpt kernel 701 724) =
+private theorem parsed_sub : read required subtraction.header (excerpt kernel 711 734) =
     some (fun f => subBody f.1 f.2.1 f.2.2.2.2.1 f.2.2.1 f.2.2.2.1) := by
-  rw [read, read_range 701 724 (by decide)]
+  rw [read, read_range 711 734 (by decide)]
   refine function_eq (by decide +kernel) ?_
   rintro ⟨w, sign, s, t, _, _⟩
   cases sign <;> cases s <;> cases t <;> kernel_rfl
@@ -146,7 +146,7 @@ private theorem both_eq (w : UInt8) (x y : Int) :
         Bool.and_eq_true, decide_eq_true_eq]
       split <;> rfl
 
-theorem addition_link : link required (excerpt kernel 675 699) =
+theorem addition_link : link required (excerpt kernel 685 709) =
     some (addition :: required) := by
   apply link_eq
   erw [parsed_add]
@@ -156,7 +156,7 @@ theorem addition_link : link required (excerpt kernel 675 699) =
   intro l h p q
   rw [checkedAdd_exact, checkedAdd_exact, both_eq]
 
-theorem subtraction_link : link required (excerpt kernel 701 724) =
+theorem subtraction_link : link required (excerpt kernel 711 734) =
     some (subtraction :: required) := by
   apply link_eq
   erw [parsed_sub]

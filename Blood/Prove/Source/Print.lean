@@ -1,6 +1,6 @@
 import Blood.Prove.Source.Program
 
-/-! Pretty-printer for the forms appearing in witness.blood.
+/-! Pretty-printer for the forms appearing in witness_tests.blood.
 Grouping is explicit in the tree. The proof checks one fixed set of
 well-grouped bodies. This is not a general parser round-trip theorem. -/
 namespace Blood.Prove.Source
@@ -42,17 +42,17 @@ private def field (key value : String) :=
   if key = value then key else key ++ ": " ++ value
 
 private def reject (err : Error) (offset : String) : String :=
-  "WitnessVerdict.Reject { err: WitnessErr." ++ errorName err ++ ", " ++ field "at" offset ++ " }"
+  ".Reject { err: ." ++ errorName err ++ ", " ++ field "at" offset ++ " }"
 
 private def valid (total steps : String) : String :=
-  "WitnessVerdict.Valid { " ++ field "sum" total ++ ", " ++ field "steps" steps ++ " }"
+  ".Valid { " ++ field "sum" total ++ ", " ++ field "steps" steps ++ " }"
 
 /-- Emit an expression with its grouping, variable names and field puns. -/
 def Expr.render {Γ : Context} {t : Ty} : Expr Γ t → String
   | .read (n := n) _ => n
-  | .zero => "0u64"
-  | .nilCost => "0i64"
-  | .minusOne => "-1i64"
+  | .zero => "0"
+  | .nilCost => "0"
+  | .minusOne => "-1"
   | .max => "std.u64.MAX"
   | .widen x => x.render ++ ".to_u64()"
   | .count xs | .length xs => xs.render ++ ".len()"
@@ -61,15 +61,15 @@ def Expr.render {Γ : Context} {t : Ty} : Expr Γ t → String
   | .right e => e.render ++ ".b"
   | .cost e => e.render ++ ".c"
   | .wrap x y => x.render ++ ".wrapping_add(" ++ y.render ++ ")"
-  | .absent => "Option<i64>.None"
-  | .present s => "Option<i64>.Some(" ++ s.render ++ ")"
+  | .absent => ".None"
+  | .present s => ".Some(" ++ s.render ++ ")"
   | .test op x y => x.render ++ op.render ++ y.render
   | .both x y => x.render ++ " && " ++ y.render
   | .either x y => x.render ++ " || " ++ y.render
   | .group e => "(" ++ e.render ++ ")"
   | .valid s k => Source.valid s.render k.render
   | .reject err i => Source.reject err i.render
-  | .success v => v.render ++ " is WitnessVerdict.Valid { .. }"
+  | .success v => v.render ++ " is .Valid { .. }"
   | .add x y => "witness_add_i64(" ++ x.render ++ ", " ++ y.render ++ ")"
   | .scoped es a n x y w ids =>
     "replay_diff_witness_scoped(" ++ String.intercalate ", "
@@ -100,7 +100,7 @@ def Block.render {Γ : Context} {r : Ty} (d : Nat) : Block r Γ → String
     line d ("if " ++ cond.render ++ " {") ++ yes.render (d+1) ++
     line d "} else {" ++ no.render (d+1) ++ line d "}"
   | .range n bound body rest =>
-    line d ("for " ++ n ++ " in 0u64.." ++ bound.render ++ " {") ++
+    line d ("for " ++ n ++ " in 0.." ++ bound.render ++ " {") ++
     body.render (d+1) ++ line d "}" ++ rest.render d
   | .inspect v ok err₁ first err₂ second other =>
     line d ("match " ++ v.render ++ " {") ++
@@ -109,7 +109,7 @@ def Block.render {Γ : Context} {r : Ty} (d : Nat) : Block r Γ → String
     line (d+1) (reject err₂ "at" ++ " => " ++ second.render) ++
     line (d+1) ("other => " ++ other.render) ++ line d "}"
 
-/-- The four declarations in source order. -/
+/-- The four test-oracle declarations. -/
 inductive Function where
   /-- Local signed arithmetic helper. -/
   | add
@@ -122,9 +122,9 @@ inductive Function where
 
 private def Function.header : Function → String
   | .add => "@inline\npriv fn witness_add_i64"
-  | .path => "@inline\npub fn replay_diff_witness_scoped"
+  | .path => "@inline\npriv fn replay_diff_witness_scoped"
   | .check => "priv fn replay_diff_witness"
-  | .cycle => "pub fn replay_neg_cycle_i64"
+  | .cycle => "priv fn replay_neg_cycle_i64"
 
 private def parameters (f : Function) (ctx : Context) : String :=
   let args := ctx.map fun (n, t) => n ++ ": " ++ t.render

@@ -62,6 +62,22 @@ theorem Fits.expected (hit : nodes[x.index]? = some .never) : Fits nodes sigs a 
   rw [norm_fixed ⟨_, hit, rfl⟩]
   exact .expected hit
 
+/-- An exact comparison of the borrowed element is sufficient for
+read compatibility. A matched view may itself contain more views. -/
+theorem Agrees.read_exact (ok : Agrees nodes sigs a rel x y) (eq : rel = .exact) :
+    Agrees nodes sigs a .read x y := by
+  induction ok with
+  | same => exact .same
+  | supplied directed => exact False.elim (directed eq)
+  | expected | left | right => contradiction
+  | @shape r u v l t lhs rhs lc rc label size all ih =>
+    subst r
+    refine .shape lhs rhs lc rc label size ?_
+    intro p mem
+    cases hv : (view l).isSome with
+    | false => simpa [childRel, hv] using all p mem
+    | true => simpa [childRel, hv] using ih p mem (by simp [childRel])
+
 theorem Fits.left (hit : nodes[x.index]? = some (.view u.index))
     (inner : Fits nodes sigs a .read u y) : Fits nodes sigs a .read x y := by
   unfold Fits

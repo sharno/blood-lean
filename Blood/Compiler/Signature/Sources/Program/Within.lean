@@ -32,7 +32,7 @@ theorem Within.trans (ab : Within xs pub) (bc : Within pub other) : Within xs ot
   | held p =>
     obtain ⟨top, inTop, le⟩ := bc (.held p.input p.steps) present
     exact ⟨_, inTop, allows_trans le covered⟩
-  | typeSlot | callableEnv | scopedService => cases x <;> exact False.elim covered
+  | typeSlot | callableEnv | scopedService | copiedReadOnly => cases x <;> exact False.elim covered
 
 /-- Every parameter origin in the input has a representative in
 the output, even when the exact storage path was discarded. -/
@@ -42,28 +42,32 @@ theorem represented (xs : List Origin) : Within xs (normalize xs) := by
   cases x with
   | storage i ps =>
     obtain ⟨p, memberOf, pre⟩ := kept.1
-    exact ⟨.storage p, (member _ _).mp memberOf, pre.toCovers⟩
+    exact ⟨.storage p, ((member (normalize xs) (.storage p)).mp memberOf).1, pre.toCovers⟩
   | held i ps =>
     obtain ⟨p, memberOf, pre⟩ := kept
-    exact ⟨.held p, (member _ _).mp memberOf, pre.toCovers⟩
+    exact ⟨.held p, ((member (normalize xs) (.held p)).mp memberOf).1, pre.toCovers⟩
 
 /-- Conversely, a new held path is authorized by the original
 storage path whose projection was promoted. -/
 theorem authorized (xs : List Origin) : Within (normalize xs) xs := by
   intro x inRow
-  rw [normalize, emit_member] at inRow
+  have h : embed x ≠ .copiedReadOnly := by cases x <;> simp [embed]
+  rw [normalize, finish] at inRow
+  have present : embed x ∈ (Groups.collect xs).clean.emit := by
+    split at inRow <;> simpa [h] using inRow
+  have entry := (emit_member _ _).mp present
   let a := (Groups.collect xs).args
   cases x with
   | storage i ps =>
-    have old := (Origins.storage_ok a).origin ⟨i, ps⟩ inRow
-    exact ⟨.storage ⟨i, ps⟩, (member _ _).mp old, Covers.refl _⟩
+    have old := (Origins.storage_ok a).origin ⟨i, ps⟩ entry
+    exact ⟨.storage ⟨i, ps⟩, ((member xs (.storage ⟨i, ps⟩)).mp old).1, Covers.refl _⟩
   | held i ps =>
     have included : Includes .through a.clean.held ⟨i, ps⟩ :=
-      ⟨_, inRow, .refl _ _⟩
+      ⟨_, entry, .refl _ _⟩
     rcases (Origins.held_iff a _).mp included with
       ⟨q, inHeld, covers⟩ | ⟨q, inStorage, _, covers⟩
-    · exact ⟨.held q, (member _ _).mp inHeld, covers.toCovers⟩
-    · exact ⟨.storage q, (member _ _).mp inStorage, covers.toCovers⟩
+    · exact ⟨.held q, ((member xs (.held q)).mp inHeld).1, covers.toCovers⟩
+    · exact ⟨.storage q, ((member xs (.storage q)).mp inStorage).1, covers.toCovers⟩
 
 /-- Normalization on either side leaves the parameter escape decision
 unchanged for every published row. -/

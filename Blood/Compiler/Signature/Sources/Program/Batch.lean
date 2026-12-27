@@ -14,7 +14,7 @@ abbrev batch : Scope := [("srcs", .origins), ("more", .origins)]
 
 /-- Buffer locals in declaration stack order. -/
 abbrev groups : Scope :=
-  ("services", .services) :: ("call_envs", .paths) :: ("type_slots", .paths) ::
+  ("read_only", .bool) :: ("services", .services) :: ("call_envs", .paths) :: ("type_slots", .paths) ::
   ("held", .paths) :: ("storage", .paths) :: batch
 
 /-- Output vector after capacity calculation. -/
@@ -36,6 +36,7 @@ def emit : Body output :=
   .seq (.each "p" .path (read "type_slots") (emitPath .slot)) <|
   .seq (.each "p" .path (read "call_envs") (emitPath .capture)) <|
   .seq (.each "sl" .service (read "services") emitService) <|
+  .seq (.whenTrue (read "read_only") (.act (.push .origin (ref "out") (.lit .copied)))) <|
   .assign (ref "srcs") (read (k := .origins) "out")
 
 /-- Left-associated sums with an overflow check at each addition. -/
@@ -74,7 +75,9 @@ def merge : Proc batch where
     .bind "held" .explicit (.lit .paths) <|
     .bind "type_slots" .explicit (.lit .paths) <|
     .bind "call_envs" .explicit (.lit .paths) <|
-    .bind "services" .explicit (.lit .services) collect
+    .bind "services" .explicit (.lit .services) <|
+    .bind "read_only" .infer (.either (.two .contains (read "srcs") (.lit .copied))
+      (.two .contains (read "more") (.lit .copied))) collect
 
 /-- The singleton path has two independent early returns. -/
 def add : Proc [("srcs", .origins), ("s", .origin)] where

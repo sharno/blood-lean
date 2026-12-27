@@ -10,6 +10,18 @@ open Prove.Source.Typed (Language Meaning Annotation)
 open Prove.Source.Typed.Control (Stmt Exit Actions Runtime Routine Output Outcome)
 open Surface (Expr)
 
+/-- The slot walk preserves the reason for stopping until the catch lookup. -/
+inductive CollapsedPath where
+  /-- All retained projections were present. -/
+  | exact (atId : Id)
+  /-- The next retained projection had no child. -/
+  | prefixOnly (atId : Id)
+  deriving DecidableEq
+
+/-- Both alternatives carry the deepest reachable path. -/
+def CollapsedPath.path : CollapsedPath → Id
+  | .exact i | .prefixOnly i => i
+
 /-- Keep the existing physical tree types and add the fields
 accessed by loan classification. -/
 inductive Kind where
@@ -25,6 +37,8 @@ inductive Kind where
   | loan
   /-- Parameter origin for a signature. -/
   | origin
+  /-- A completed or truncated walk. -/
+  | collapsed
 deriving DecidableEq
 
 /-- Preserve local and parameter types in erasure. -/
@@ -35,6 +49,7 @@ def spell : Kind → Surface.Ty
   | .domains => .named "BodyDomains"
   | .loan => .named "blood.LoanKind"
   | .origin => .named "blood.OriginSource"
+  | .collapsed => .named "CollapsedPath"
 
 /-- In particular the formal input number is a u32, while path
 indices resolve to the existing Id type. -/
@@ -45,6 +60,7 @@ abbrev Value : Kind → Type
   | .domains => Domains
   | .loan => LoanKind
   | .origin => Signature.Sources.Origin
+  | .collapsed => CollapsedPath
 
 /-- Variable bindings. -/
 abbrev Scope := List (String × Kind)
@@ -66,6 +82,10 @@ inductive Const : Kind → Type where
 inductive Unary : Kind → Kind → Type where
   /-- Import a pure access or widening conversion. -/
   | raw {a b} (op : Raw.Source.Unary a b) : Unary (.raw a) (.raw b)
+  /-- The loop ran to completion. -/
+  | exact : Unary (.raw .pathId) .collapsed
+  /-- The loop exited on a missing step. -/
+  | prefixOnly : Unary (.raw .pathId) .collapsed
   /-- Path tree. -/
   | tree : Unary .domains (.raw .tree)
   /-- Per-path classifications. -/
@@ -102,6 +122,8 @@ inductive Binary : Kind → Kind → Kind → Type where
 
 /-- Loop guard and tag tests. -/
 inductive Pattern : Kind → Scope → Type where
+  /-- Both outcomes expose the same id binding. -/
+  | path : Pattern .collapsed [("p", .raw .pathId)]
   /-- The three reference tags. -/
   | reference : Pattern .handle []
   /-- The read-only loan variant. -/
@@ -113,6 +135,9 @@ inductive Pattern : Kind → Scope → Type where
 
 /-- Parameter order of the plain projection walk. -/
 abbrev extendArgs : Scope := [("d", .domains), ("base", .raw .pathId), ("steps", .raw .steps)]
+
+/-- A projection walk with a caller-supplied starting offset. -/
+abbrev suffixArgs : Scope := extendArgs ++ [("start", .raw .size)]
 
 /-- Parameter order of both ancestor queries and the handle lookup. -/
 abbrev pathArgs : Scope := [("d", .domains), ("path", .raw .pathId)]
@@ -136,6 +161,8 @@ inductive Call : Scope → Kind → Type where
   | behind : Call pathArgs (.raw .bool)
   /-- Flow wrapper around rootOpt. -/
   | root : Call [("d", .domains), ("root", .raw .root)] (.raw .optional)
+  /-- Collapse repeated elements, retaining the completion tag. -/
+  | collapseFrom : Call suffixArgs .collapsed
   /-- Apply successive projections. -/
   | extend : Call extendArgs (.raw .optional)
   /-- Look up one argument. -/

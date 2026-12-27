@@ -38,7 +38,7 @@ inductive Projection where
   | unionField (offset : Word) (ty : Id .type)
 deriving Repr, DecidableEq
 
-/-- All five v30 projection tags. -/
+/-- All five projection tags. -/
 def projection : Codec Projection :=
   let field := word ⊗ idOf .type
   let index := idOf .reg ⊗ idOf .type ⊗ bounds

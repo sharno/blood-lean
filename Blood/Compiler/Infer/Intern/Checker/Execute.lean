@@ -27,10 +27,12 @@ theorem count (available : lib.gap .malformed = some .malformed) (ns : List Ty) 
 
 /-- A non-aggregate returns before the unknown continuation is reached.
 Entering that continuation deliberately has no successful evaluation. -/
-theorem guard (lib : Library σ) (tail : Surface.Expr) (ns : List Ty) (ix : Cache σ) (row : Ty) :
+theorem guard (lib : Library σ) (linked : ∀ row, lib.compound row = some (aggregate row))
+    (tail : Surface.Expr) (ns : List Ty) (ix : Cache σ) (row : Ty) :
     (size tail).exec (runtime lib) 0 (ns, ix, row, ()) =
       if aggregate row then none else some (.ok (), ns, ix, row, ()) := by
-  cases row <;> rfl
+  simp [size, exec, run, runtime, meaning, Term.eval, Ref.get, linked, act]
+  cases aggregate row <;> rfl
 
 /-- Failure of the first guard precedes any access to the inner index. -/
 theorem rejected (row : Ty) (ix : Cache σ) (failed : lib.rows ns = some (.error e)) :

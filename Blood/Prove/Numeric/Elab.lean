@@ -49,6 +49,10 @@ private def call (infer : Infer) (lib : Library) (scope : Context) :
     let k ← kind type
     let result ← check infer scope .value k value
     return unary result (.maybe k) fun v => some (some v)
+  | .field (.field (.var "std") "u64") "mul_wide", .cons x (.cons y .nil) => do
+    let a ← check infer scope .value .uint x
+    let b ← check infer scope .value .uint y
+    return binary a b .wide fun l r => some (mulWide l r)
   | .field recv method, .nil => do
     conversion method (← infer scope .value none recv)
   | .field (.field (.var "std") "u64") "to_i64", .cons value .nil => do
@@ -58,6 +62,23 @@ private def call (infer : Infer) (lib : Library) (scope : Context) :
     let lhs ← infer scope .value none recv
     let rhs ← infer scope .value (some lhs.type) value
     wrapping method lhs rhs
+  | _, _ => none
+
+private def payload (infer : Infer) (scope : Context) (expected : Option Kind)
+    (name : String) (x : Expr) : Option (Term scope) := do
+  match expected, name with
+  | some (.maybe k), "Some" =>
+    let v ← check infer scope .value k x
+    return unary v (.maybe k) fun a => some (some a)
+  | some .delta, "NonNeg" =>
+    let v ← check infer scope .value .uint x
+    return unary v .delta fun a => some (.nonNeg a)
+  | some .delta, "Neg" =>
+    let v ← check infer scope .value .uint x
+    return unary v .delta fun a => some (.neg a)
+  | some .mulSub, "InRange" =>
+    let v ← check infer scope .value .uint x
+    return unary v .mulSub fun a => some (.inRange a)
   | _, _ => none
 
 private def record (infer : Infer) (scope : Context) : Expr → Fields → Option (Term scope)
@@ -128,6 +149,7 @@ private def step (infer : Infer) (lib : Library) (scope : Context) (pos : Positi
     (expected : Option Kind) : Expr → Option (Term scope)
   | .var "true" => some (literal .bool true)
   | .var "false" => some (literal .bool false)
+  | .var "I64_BIAS" => some (literal .uint signMask)
   | .var name => resolve name scope
   | .number text => number text expected
   | .field (.specialize "Option" type) "None" => do
@@ -159,6 +181,8 @@ private def step (infer : Infer) (lib : Library) (scope : Context) (pos : Positi
     let .tail := pos | none
     letSome infer scope (← expected) name value fallback tail
   | .bind name type value tail => letValue infer scope pos expected name type value tail
+  | .implicitTag name => implicitValue expected name
+  | .call (.implicitTag name) (.cons x .nil) => payload infer scope expected name x
   | .call f args => call infer lib scope f args
   | .casesOf subject choices => do
     let scrutinee ← infer scope .value none subject
@@ -169,8 +193,9 @@ private def step (infer : Infer) (lib : Library) (scope : Context) (pos : Positi
       let rows ← alternatives infer scope pos scrutinee.type result choices
       Alternative.compile scrutinee.run rows
   | .isTag value pattern => do checkTag (← infer scope .value none value) pattern
-  | .specialize .. | .index .. | .implicitTag .. => none
+  | .specialize .. | .index .. => none
   | .skip | .assign .. | .leave .. | .sequence .. | .destructure ..
+  | .errdefer ..
   | .unpackBlock .. | .bindPair .. | .unpackPair .. | .update .. | .iterate .. | .recur .. | .handle ..
   | .vector .. | .comprehension .. | .rangeLoop .. | .rangeMap .. | .whileLoop .. | .next
   | .unitValue | .byMove .. | .forever .. | .loopElse .. | .breakWith .. | .lambda ..
@@ -311,60 +336,66 @@ private theorem call_eq (rec : Respects l r f g) (env : Context) (head : Expr) (
   | case2 type value =>
     simp only [Expr.calls, Args.calls, agree_append] at h
     simp only [call, check, rec value h.2.1]
-  | case3 recv method =>
+  | case3 x y =>
+    simp only [Expr.calls, Args.calls, agree_append] at h
+    simp only [call, check, rec x h.2.1, rec y h.2.2.1]
+  | case4 recv method =>
     simp only [Expr.calls, agree_append] at h
     simp only [call, rec recv h.1]
-  | case4 value =>
+  | case5 value =>
     simp only [Expr.calls, Args.calls, agree_append] at h
     simp only [call, check, rec value h.2.1]
-  | case5 recv method value _ _ =>
+  | case6 recv method value _ _ =>
     simp only [Expr.calls, Args.calls, agree_append] at h
     simp only [call, rec recv h.1, rec value h.2.1]
-  | case6 => simp_all only [call]
+  | case7 => simp_all only [call]
 
 private theorem step_eq (rec : Respects l r f g) : Respects l r (step f l) (step g r) := by
   intro e h env pos k
   fun_cases step f l env pos k e with
-  | case1 | case2 | case3 | case4 | case5 | case6 | case7 | case16 | case18
-  | case23 | case24 | case25 | case26 | case27 | case28 | case29 | case30
-  | case31 | case32 | case33 | case34 | case35 | case36 | case37 | case38 | case39 | case40
-  | case41 | case42 | case43 | case44 | case45 | case46 | case47 | case48 | case49 | case50
-  | case51 | case52 | case53 | case54 | case55 | case56 | case57 | case58 | case59
-  | case60 | case61 =>
+  | case1 | case2 | case3 | case4 | case5 | case6 | case7 | case8 | case17 | case19 | case21
+  | case26 | case27 | case28 | case29 | case30 | case31 | case32 | case33 | case34 | case35
+  | case36 | case37 | case38 | case39 | case40 | case41 | case42 | case43 | case44 | case45
+  | case46 | case47 | case48 | case49 | case50 | case51 | case52 | case53 | case54 | case55
+  | case56 | case57 | case58 | case59 | case60 | case61 | case62 | case63 | case64 =>
     simp_all only [step]
-  | case8 pos owner name =>
+  | case9 pos owner name =>
     rw [Expr.calls] at h
     simp only [step, rec (.var owner) h]
-  | case9 pos recv name =>
+  | case10 pos recv name =>
     rw [Expr.calls] at h
     simp only [step, rec recv h]
-  | case10 pos op x =>
+  | case11 pos op x =>
     rw [Expr.calls] at h
     simp only [step, rec x h]
-  | case11 pos op a b | case12 pos a b =>
+  | case12 pos op a b | case13 pos a b =>
     rw [Expr.calls, agree_append] at h
     simp only [step, rec a h.1, rec b h.2]
-  | case13 pos head fields =>
+  | case14 pos head fields =>
     rw [Expr.calls] at h
     exact record_eq rec env head fields h
-  | case14 pos x y z =>
+  | case15 pos x y z =>
     simp only [Expr.calls, agree_append] at h
     simp only [step, conditional, check, rec x h.1.1, rec y h.1.2, rec z h.2]
-  | case15 x y z =>
+  | case16 x y z =>
     simp only [Expr.calls, agree_append] at h
     simp only [step, check, rec x h.1.1, rec y h.1.2, rec z h.2]
-  | case17 name x y z =>
+  | case18 name x y z =>
     simp only [Expr.calls, agree_append] at h
     simp only [step, letSome, check, rec x h.1.1, rec y h.1.2, rec z h.2]
-  | case19 pos name type x y =>
+  | case20 pos name type x y =>
     rw [Expr.calls, agree_append] at h
     simp only [step, letValue, check, rec x h.1, rec y h.2]
-  | case20 pos fn args => exact call_eq rec env fn args h
-  | case21 pos subject choices =>
+  | case22 pos name x =>
+    simp only [Expr.calls, Args.calls, agree_append] at h
+    simp only [step, payload, check, rec x h.2.1]
+  | case23 pos fn args _ =>
+    simp only [step, call_eq rec env fn args h]
+  | case24 pos subject choices =>
     rw [Expr.calls, agree_append] at h
     simp only [step, rec subject h.1, cases_eq rec env pos _ choices h.2,
       alternatives_eq rec env pos _ _ choices h.2]
-  | case22 pos value pattern =>
+  | case25 pos value pattern =>
     rw [Expr.calls] at h
     simp only [step, rec value h]
 

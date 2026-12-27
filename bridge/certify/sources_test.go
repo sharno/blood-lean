@@ -145,6 +145,33 @@ func TestRevisionScan(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Run("stable release", func(t *testing.T) {
+		// Pin an annotated tag behind the default branch. A branch of the
+		// same name must never count as a release.
+		git("branch", "v1.0.0", end)
+		if _, err := refs.release(repo, "v1.0.0", revision(end)); err == nil {
+			t.Fatal("accepted an untagged branch")
+		}
+		git("tag", "-a", "v1.0.0", "-m", "release", start)
+		batch, err := refs.release(repo, "v1.0.0", revision(start))
+		if err != nil || !slices.Equal(batch.commits, []revision{revision(start)}) {
+			t.Fatalf("pinned tag resolved to %v, %v", batch.commits, err)
+		}
+		git("tag", "-f", "v1.0.0", end)
+		report, err := batch.report()
+		if err != nil || report.From != revision(start) || report.Exact != 1 {
+			t.Fatalf("moving the tag changed the prepared batch: %v, %v", report, err)
+		}
+		if _, err := refs.release(repo, "v1.0.0", revision(start)); err == nil {
+			t.Fatal("accepted a moved tag with identical sources")
+		}
+		for _, rev := range ids[2:5] {
+			git("tag", "-f", "v1.0.0", string(rev))
+			if _, err := refs.release(repo, "v1.0.0", rev); !errors.Is(err, errSourceMismatch) {
+				t.Errorf("expected source drift at %s, got %v", rev, err)
+			}
+		}
+	})
 	rows, err := refs.inspect(repo, ids)
 	if err != nil {
 		t.Fatal(err)

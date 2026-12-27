@@ -32,14 +32,14 @@ theorem collect_exact (n : Ty) : collect.children n = some n.children := by
 
 /-- The source uses the same enumeration for every stored child. -/
 theorem stored_exact (n : Ty) :
-    Program.stored.checked (excerpt rawchildren 61 67) (meaning collect) (n, ()) =
+    Program.stored.checked (excerpt rawchildren 62 68) (meaning collect) (n, ()) =
       some n.stored := by
   rw [Function.checked_eq (fn := Program.stored) stored_source]
   exact Program.stored_exact collect_exact n
 
 /-- Run `ty_with_children` directly. Its caller owes the arity condition. -/
 def rebuild (n : Ty) (xs : List Nat) : Option Ty :=
-  Program.replace.checked (excerpt rawchildren 42 56) (meaning empty) (n, xs, ())
+  Program.replace.checked (excerpt rawchildren 43 57) (meaning empty) (n, xs, ())
 
 theorem rebuild_exact (n : Ty) {xs : List Nat} (len : xs.length = n.children.length) :
     rebuild n xs = n.withChildren xs := by

@@ -1,5 +1,5 @@
 import Blood.Scalar.BIR.Validate
-import Tests.BIR.Wire.Versions
+import Tests.BIR.Wire.Fixtures
 
 namespace Blood.Scalar.BIR.Tests
 set_option maxRecDepth 65536
@@ -54,11 +54,11 @@ theorem premature :
       exposed rows "sum" .binary omitOverflow (pair (2^64 - 1) 1) .overflow &&
       exposed rows "twiceRead" .slice omitBounds (array empty 0 127) .bounds) = true := by decide +kernel
 
-/-- The v31 writer leaves only the first check. Without that check
+/-- The writer leaves only the first check. Without that check
 there is no proof for the first quotient on zero. A different divisor
 cannot reuse a fact about the previous one either. -/
 theorem divisor :
-    (Wire.artifacts Wire.Tests.input31).any (fun rows =>
+    (Wire.artifacts Wire.Tests.input).any (fun rows =>
       exposed rows "twiceDiv" .binary omitDivision (pair 7 0) .division) = true ∧
     let x : Expr .binary := .var .left
     let y : Expr .binary := .var .right

@@ -38,9 +38,9 @@ private theorem meetBody_eq (a b : USpan) :
   by_cases lo : b.lo.toNat < a.lo.toNat <;> by_cases hi : a.hi.toNat < b.hi.toNat <;>
     simp [lo, hi] <;> split <;> simp [USpan.pack]
 
-theorem intersection_link : link scalar (excerpt kernel 107 111) =
+theorem intersection_link : link scalar (excerpt kernel 105 109) =
     some (intersection :: scalar) := by
-  refine install (fun f => meetBody f.1 f.2.1) (by rw [read, read_range 107 111 (by decide)]; rfl) ?_
+  refine install (fun f => meetBody f.1 f.2.1) (by rw [read, read_range 105 109 (by decide)]; rfl) ?_
   exact fun _ => meetBody_eq ..
 
 private def joinBody (a b : USpan) : Option USpan :=
@@ -48,9 +48,9 @@ private def joinBody (a b : USpan) : Option USpan :=
   (if decide (a.hi > b.hi) then some a.hi else some b.hi).bind fun hi =>
     some ⟨lo, hi⟩
 
-theorem hull_link : link (intersection :: scalar) (excerpt kernel 114 116) =
+theorem hull_link : link (intersection :: scalar) (excerpt kernel 112 114) =
     some (hull :: intersection :: scalar) := by
-  refine install (fun f => joinBody f.1 f.2.1) (by rw [read, read_range 114 116 (by decide)]; rfl) ?_
+  refine install (fun f => joinBody f.1 f.2.1) (by rw [read, read_range 112 114 (by decide)]; rfl) ?_
   rintro ⟨a, b, _⟩
   simp only [hull, joinBody, select, Option.bind_some]
   simp only [join, USpan.math, gt_iff_lt, UInt64.lt_iff_toNat_lt]

@@ -86,7 +86,7 @@ def packageGraphs : Rows :=
           .read 9 ⟨⟨.local 1, []⟩, .value, .copy⟩,
           .make 10 (.record 4 [3, 3]) [9, 8]], .ret 10⟩],
        [[⟨0, [.field 0]⟩, ⟨0, [.field 1]⟩], [⟨1, []⟩]], [[⟨0, [.field 1]⟩], []],
-       [[⟨[.field 0], .view, [.held 1 []]⟩, ⟨[.field 1], .mut, [.storage 0 [], .held 0 [.field 0]]⟩]], []⟩),
+       [[⟨[.field 0], .view, [.held 1 []]⟩, ⟨[.field 1], .view, [.storage 0 [], .held 0 [.field 0]]⟩]], []⟩),
    ("packIndex", ⟨[.unit, .text, .view 1, .slice 2, .int false 64, .named [0] false []], [⟨3, .index 0, 2⟩, ⟨3, .index 2, 2⟩], [.view, .view, .view], [3, 4, 4], [4, 2, 4, 2, 5], 5, 0,
        [⟨[.read 0 ⟨⟨.local 2, []⟩, .value, .copy⟩,
           .read 1 ⟨⟨.local 0, [.index 0]⟩, .value, .copy⟩,

@@ -7,13 +7,13 @@ open Unify
 set_option maxRecDepth 65536
 set_option maxHeartbeats 30000000
 
-/-- Complete diagnostic wrapper on lines 440–443 of check/types/infer.blood. -/
+/-- Complete diagnostic wrapper on lines 443–446 of check/types/infer.blood. -/
 def readText := include_str "../../../bridge/upstream/infer_same_read.blood"
 
-/-- The scalar procedure on lines 445–473. -/
+/-- The scalar procedure on lines 448–476. -/
 def readAtText := include_str "../../../bridge/upstream/infer_same_read_at.blood"
 
-/-- The vector traversal on lines 475–477. -/
+/-- The vector traversal on lines 478–480. -/
 def readAllText := include_str "../../../bridge/upstream/infer_same_read_all_at.blood"
 
 theorem read_source : Surface.parse readText = some Probe.outer.erase := by decide +kernel

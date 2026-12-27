@@ -38,7 +38,7 @@ def Range.scale (r : Range) (k : Int) : Range :=
 /-- Reversing the representation is lossless on integer inputs. -/
 theorem encode_of_decode {s : Span} {r : Range} (decoded : s.decode = some r) :
     r.encode = s := by
-  cases s <;> simp only [Span.decode, Option.some.injEq, reduceCtorEq] at decoded <;>
+  cases s <;> simp only [Span.decode, Option.some.injEq] at decoded <;>
     first | contradiction | subst r; simp [Range.encode]
 
 variable {r : Range} {x y : Int}

@@ -24,7 +24,7 @@ set_option maxHeartbeats 2500000
 
 /-- The mathematical procedures in the order returned by the linker. -/
 def verified : Library :=
-  [edge, signedShift, unsignedShift, power, ceil, floor,
+  [edge, delta, unbias, bias, signedShift, unsignedShift, power, ceil, floor,
    mul, sub, add, wraps, sat, division,
    arithmetic, comparison, hull, intersection, satSub, satAdd,
    unsigned, minimum, maximum, Unsigned.flip]
@@ -54,6 +54,9 @@ theorem exact_library : build Tests.sources = some verified := by
   reuse power_link
   reuse unsignedShift_link
   reuse signedShift_link
+  reuse bias_link
+  reuse unbias_link
+  reuse delta_link
   reuse edge_link
   rfl
 
@@ -71,3 +74,14 @@ theorem returns {h : Header} (known : h ∈ verified.map Procedure.header)
   execute_total exact_library total known args
 
 end Blood.Prove.Numeric.Kernel
+
+namespace Blood.Prove.Numeric.Tests
+open Blood.Surface.Tests
+
+/-- Every selected declaration links from the empty library in source order. -/
+theorem linked : (build sources).map (fun fs => fs.reverse.map (·.header.name)) =
+    some (sites.map (·.name)) := by
+  rw [Kernel.exact_library]
+  rfl
+
+end Blood.Prove.Numeric.Tests

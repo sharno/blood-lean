@@ -31,9 +31,9 @@ test "observe strict and inclusive checks" {
     let zero = Span.Signed { bits: 64u8, lo: 0, hi: 0 }
     let hi = std.i64.MAX
     assert tighten_spans(zero, hi, zero, -1, .Inclusive) is .Conflict
-    assert tighten_spans(zero, hi, zero, -1, .Strict) is .Same
+    assert tighten_spans(zero, hi, zero, -1, .Strict) is .Conflict
     assert tighten_spans(zero, hi, zero, 0, .Strict) is .Conflict
-    assert tighten_spans(zero, hi, zero, -2, .Inclusive) is .Same
+    assert tighten_spans(zero, hi, zero, -2, .Inclusive) is .Conflict
 }
 
 test "scaled signed comparison recovers wide numerators before narrowing" {
@@ -105,7 +105,7 @@ test "positive offset cancels an extra product bit" {
     let control = tighten_scaled(below, 2, all, 1, -1)
     assert control is .Narrowed { a: .None, b: .Some(y) } && y == only
     let result = tighten_scaled(at, 2, all, 1, 1)
-    assert result is .Same
+    assert result is .Narrowed { a: .None, b: .Some(y) } && y == only
 }
 
 test "negative offset cancels an extra product bit" {
@@ -118,5 +118,5 @@ test "negative offset cancels an extra product bit" {
     let control = tighten_scaled(all, 1, below, 2, 0)
     assert control is .Narrowed { a: .Some(x), b: .None } && x == target
     let result = tighten_scaled(all, 1, at, 2, -2)
-    assert result is .Same
+    assert result is .Narrowed { a: .Some(x), b: .None } && x == target
 }

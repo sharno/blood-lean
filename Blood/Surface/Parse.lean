@@ -315,6 +315,10 @@ private def statements (sub : Rules) : Parser Expr
   | .word "loop" :: .punct '{' :: inside => do
     let (body, after) ← sub.block inside
     continueBlock sub (.forever body) after
+  | .word "errdefer" :: rest => do
+    let (action, after) ← sub.expr .value 0 rest
+    let (tail, more) ← sub.block (afterStatement after)
+    return (.errdefer action tail, more)
   | .word "break" :: result => do
     let (value, rest) ← controlValue sub result
     continueBlock sub (.breakWith value) rest
@@ -365,6 +369,14 @@ private def statements (sub : Rules) : Parser Expr
     match fallback with
     | .leave answer => return (.unpack key value answer tail, more)
     | _ => return (.unpackBlock key value fallback tail, more)
+  | .word "let" :: .punct '.' :: .word ctor :: .punct '{' :: rest => do
+    let (pattern, .punct '=' :: rhs) ←
+      sub.expr .value 0 (.punct '.' :: .word ctor :: .punct '{' :: rest) | none
+    let (value, .word "else" :: .punct '{' :: .word "return" :: alt) ← sub.expr .value 0 rhs
+      | none
+    let (fallback, after) ← finalExpr sub alt
+    let (tail, more) ← sub.block (afterStatement after)
+    return (.destructure pattern value fallback tail, more)
   | .word "let" :: .word name :: rest => do
     let (type, .punct '=' :: rhs) ← annotation rest | none
     let (value, after) ← rightHand sub rhs

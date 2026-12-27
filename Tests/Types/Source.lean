@@ -8,16 +8,16 @@ open Prove.Source.Typed (Function)
 set_option maxRecDepth 65536
 set_option maxHeartbeats 9000000
 
-/-- Lines 128–194 of compiler/ir/ty.blood. -/
+/-- Lines 150–216 of compiler/ir/ty.blood. -/
 def rawstep := include_str "../../bridge/upstream/type_step.blood"
 
-/-- Lines 565–631 of compiler/ir/ty.blood. -/
+/-- Lines 587–654 of compiler/ir/ty.blood. -/
 def rawchildren := include_str "../../bridge/upstream/type_children.blood"
 
 /-- Lines 19–34 of compiler/check/types/infer.blood. -/
 def rawrel := include_str "../../bridge/upstream/type_rel.blood"
 
-/-- Lines 18–27 of compiler/ir/ty.blood. -/
+/-- Lines 14–23 of compiler/ir/ty.blood. -/
 def rawbuiltin := include_str "../../bridge/upstream/type_builtin.blood"
 
 theorem absent_source :

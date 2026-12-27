@@ -17,8 +17,7 @@ def boundPath (tag : Tag) : Term (fields tag ++ classifier) .path :=
   .two .path (read tag.field (by cases tag <;> rfl))
     (.one .cloneSteps (read "steps" (by cases tag <;> rfl)))
 
-/-- All five branches write through the resolved argument name.
-The first four clone their step vector. -/
+/-- Five branches append to a buffer. The remaining arm leaves them alone. -/
 def classify : Proc classifier where
   visibility := .priv
   name := "sg_sort_source"
@@ -31,7 +30,8 @@ def classify : Proc classifier where
     .cons (.path .held) (.act (.push .path (ref "held") (boundPath .held))) <|
     .cons (.path .slot) (.act (.push .path (ref "type_slots") (boundPath .slot))) <|
     .cons (.path .capture) (.act (.push .path (ref "call_envs") (boundPath .capture))) <|
-    .cons .service (.act (.push .service (ref "services") (read "slot"))) .nil
+    .cons .service (.act (.push .service (ref "services") (read "slot"))) <|
+    .cons .copied (.act .unitValue) .nil
 
 /-- Immutable compiler declarations use the same mutable vocabulary
 with an explicit return type. -/

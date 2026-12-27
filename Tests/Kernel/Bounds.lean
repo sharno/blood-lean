@@ -30,20 +30,20 @@ private theorem on_widths {α : Type} {f : Option (UInt8 × Unit → α)} {g : U
   rintro ⟨bits, _⟩
   simpa only [UInt8.ofFin_toFin] using eq bits.toFin
 
-theorem maximum_link : link [] (excerpt kernel 84 84) = some [maximum] := by
+theorem maximum_link : link [] (excerpt kernel 82 82) = some [maximum] := by
   apply link_eq
-  rw [read, read_range 84 84 (by decide)]
+  rw [read, read_range 82 82 (by decide)]
   exact on_widths (by decide +kernel) (by decide +kernel)
 
-theorem minimum_link : link [maximum] (excerpt kernel 85 85) = some [minimum, maximum] := by
+theorem minimum_link : link [maximum] (excerpt kernel 83 83) = some [minimum, maximum] := by
   apply link_eq
-  rw [read, read_range 85 85 (by decide)]
+  rw [read, read_range 83 83 (by decide)]
   exact on_widths (by decide +kernel) (by decide +kernel)
 
-theorem unsigned_link : link [minimum, maximum] (excerpt kernel 86 86) =
+theorem unsigned_link : link [minimum, maximum] (excerpt kernel 84 84) =
     some [unsigned, minimum, maximum] := by
   apply link_eq
-  rw [read, read_range 86 86 (by decide)]
+  rw [read, read_range 84 84 (by decide)]
   exact on_widths (by decide +kernel) (by decide +kernel)
 
 end Blood.Prove.Numeric.Kernel.Widths

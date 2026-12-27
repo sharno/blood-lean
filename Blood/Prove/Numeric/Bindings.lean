@@ -22,13 +22,13 @@ private def unsigned (w x y : String) : Pattern .tagged :=
   let b := triple .uint w x y
   ⟨b.names, (· == .unsigned), fun s => match s with
      | .unsigned width lo hi => some (b.take (width, lo, hi))
-     | .signed .. | .float32 .. | .float64 .. => none, by intro s; cases s <;> rfl⟩
+     | .signed .. => none, by intro s; cases s <;> rfl⟩
 
 private def signed (w x y : String) : Pattern .tagged :=
   let b := triple .sint w x y
   ⟨b.names, (· == .signed), fun s => match s with
      | .signed width lo hi => some (b.take (width, lo, hi))
-     | .unsigned .. | .float32 .. | .float64 .. => none, by intro s; cases s <;> rfl⟩
+     | .unsigned .. => none, by intro s; cases s <;> rfl⟩
 
 private def present (k : Kind) (name : String) : Pattern (.maybe k) :=
   let b := slot k name
@@ -39,6 +39,30 @@ private def narrowed (a b : String) : Pattern .tightening :=
   ⟨slots.names, (· == .narrowed), fun result => match result with
      | .narrowed x y => some (slots.take (x, y))
      | .same | .conflict => none, by intro r; cases r <;> rfl⟩
+
+private def bounds (high low : String) : Pattern .ordered :=
+  let slots := combine (slot (.maybe .uint) high) (slot (.maybe .uint) low)
+  ⟨slots.names, (· == .bounds), fun result => match result with
+     | .bounds h l => some (slots.take (h, l))
+     | .conflict => none, by intro r; cases r <;> rfl⟩
+
+private def nonNeg (name : String) : Pattern .delta :=
+  let b := slot .uint name
+  ⟨b.names, (· == .nonNeg), fun d => match d with
+    | .nonNeg k => some (b.take k)
+    | .neg _ | .belowMin => none, by intro d; cases d <;> rfl⟩
+
+private def neg (name : String) : Pattern .delta :=
+  let b := slot .uint name
+  ⟨b.names, (· == .neg), fun d => match d with
+    | .neg mag => some (b.take mag)
+    | .nonNeg _ | .belowMin => none, by intro d; cases d <;> rfl⟩
+
+private def inRange (name : String) : Pattern .mulSub :=
+  let b := slot .uint name
+  ⟨b.names, (· == .inRange), fun p => match p with
+    | .inRange v => some (b.take v)
+    | .belowZero | .aboveMax => none, by intro p; cases p <;> rfl⟩
 
 private def components : Fields → Option (String × String × String)
   | .cons "bits" (.var w) (.cons "lo" (.var x) (.cons "hi" (.var y) .nil)) => some (w, x, y)
@@ -59,10 +83,20 @@ def selector (k : Kind) : Expr → Option (Form → Bool)
     let shape ← match name with
       | "Unsigned" => some Form.unsigned
       | "Signed" => some Form.signed
-      | "Float32" => some Form.float32
-      | "Float64" => some Form.float64
       | _ => none
     return (· == shape)
+  | .implicitTag "Strict" => do
+    let .bound := k | none
+    return (· == .strict)
+  | .implicitTag "BelowMin" => do
+    let .delta := k | none
+    return (· == .belowMin)
+  | .implicitTag "BelowZero" => do
+    let .mulSub := k | none
+    return (· == .belowZero)
+  | .implicitTag "AboveMax" => do
+    let .mulSub := k | none
+    return (· == .aboveMax)
   | .implicitTag name | .field (.var "Option") name => do
     let .maybe _ := k | none
     match name with
@@ -75,6 +109,12 @@ def selector (k : Kind) : Expr → Option (Form → Bool)
 different local bindings cannot share a body. -/
 private def decode : (k : Kind) → Expr → Option (Pattern k)
   | .pair a b, .pair x y => do return pair (← decode a x) (← decode b y)
+  | .delta, .call (.implicitTag "NonNeg") (.cons (.var name) .nil) => some (nonNeg name)
+  | .delta, .call (.implicitTag "Neg") (.cons (.var name) .nil) => some (neg name)
+  | .mulSub, .call (.implicitTag "InRange") (.cons (.var name) .nil) => some (inRange name)
+  | .ordered, .record (.implicitTag "Bounds")
+      (.cons "new_ha" (.var h) (.cons "new_lb" (.var l) .nil)) => some (bounds h l)
+  | .tagged, .record (.implicitTag name) fields
   | .tagged, .record (.field (.var "Span") name) fields => do
     let (w, x, y) ← components fields
     match name with

@@ -19,8 +19,11 @@ example : checkedMul 4294967296 2147483648 = none := by decide
 example : satAddI Int64.maxValue 1 = Int64.maxValue := by decide
 example : satAddI Int64.minValue (-1) = Int64.minValue := by decide
 
--- In the first case the final weight would fit, but the base does not.
-example : edgeWeight Int64.maxValue (-1) .strict = none := by decide
+-- Applying strictness before narrowing recovers a representable edge.
+example : edgeWeight Int64.maxValue (-1) .strict = some Int64.maxValue := by decide
+example : edgeWeight Int64.maxValue (-1) .inclusive = none := by decide
+example : exactDelta Int64.minValue Int64.maxValue .strict = .belowMin := by decide
+example : exactDelta Int64.maxValue Int64.minValue .inclusive = .nonNeg (UInt64.ofNat (2^64 - 1)) := by decide
 example : edgeWeight Int64.minValue 0 .strict = none := by decide
 example : edgeWeight Int64.minValue 0 .inclusive = some Int64.minValue := by decide
 

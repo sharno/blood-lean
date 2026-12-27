@@ -6,7 +6,7 @@ open Surface.Tests
 set_option maxRecDepth 65536
 set_option maxHeartbeats 6000000
 
-/-- First 318 lines of compiler/own/sig/paths.blood. -/
+/-- First 322 lines of compiler/own/sig/paths.blood. -/
 def source := include_str "../../bridge/upstream/sig_paths.blood"
 
 /-- Lines 111–125 of compiler/own/sig/ceiling.blood. -/
@@ -25,8 +25,8 @@ def pathSites : List Surface.Site :=
     ⟨"sg_path_subsumed", 127, 130⟩, ⟨"sg_path_contains", 132, 135⟩, ⟨"sg_path_insert_at", 139, 142⟩,
     ⟨"sg_canonicalize_paths", 145, 164⟩, ⟨"sg_canonicalize_storage", 170, 195⟩, ⟨"sg_note", 198, 198⟩,
     ⟨"sg_note_change", 202, 202⟩, ⟨"sg_note_in", 203, 239⟩, ⟨"sg_subsumes", 241, 246⟩,
-    ⟨"sg_note_sources", 258, 280⟩, ⟨"sg_note_source", 282, 286⟩, ⟨"sg_sort_source", 288, 296⟩,
-    ⟨"sg_param_held", 300, 302⟩, ⟨"sg_param_source", 309, 312⟩, ⟨"sg_param_sources", 314, 318⟩]
+    ⟨"sg_note_sources", 259, 283⟩, ⟨"sg_note_source", 285, 289⟩, ⟨"sg_sort_source", 291, 300⟩,
+    ⟨"sg_param_held", 304, 306⟩, ⟨"sg_param_source", 313, 316⟩, ⟨"sg_param_sources", 318, 322⟩]
 
 theorem inventory : Surface.locations source = some pathSites := by decide +kernel
 

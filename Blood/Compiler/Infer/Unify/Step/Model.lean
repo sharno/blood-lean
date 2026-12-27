@@ -61,8 +61,12 @@ theorem plan_concrete (eq : plan g = .concrete a b) :
     split at eq <;> try contradiction
     split at eq <;> try contradiction
     unfold onVariables at eq
-    split at eq <;> try contradiction
+    split at eq
+    · split at eq <;> contradiction
     unfold onViews at eq
+    split at eq
+    · split at eq <;> contradiction
+    split at eq <;> try contradiction
     split at eq <;> try contradiction
     unfold policy at eq
     split at eq <;> try contradiction
@@ -72,7 +76,7 @@ theorem plan_concrete (eq : plan g = .concrete a b) :
 theorem operation_eq (go : Go) (g : Goal) (s : State) (m : Memo) :
     operation (imports go) g s m (plan g) = perform go g s m (plan g) := by
   cases chosen : plan g with
-  | done | mismatch | union | bind | peel => rfl
+  | done | mismatch | union | bind | peel | borrow => rfl
   | hint => exact message_eq
   | concrete a b =>
     obtain ⟨lhs, rhs⟩ := plan_concrete chosen

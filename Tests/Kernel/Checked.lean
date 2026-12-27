@@ -41,7 +41,6 @@ theorem ceiling_result (n d q : Int64) :
 
 theorem weight (b a w : Int64) (k : Bound) :
     execute declarations edge.header (b, a, k, ()) = some (some w) ↔
-      Fits (b.toInt - a.toInt) ∧
       w.toInt = b.toInt - a.toInt - (if k = .strict then 1 else 0) := by
   erw [execute_eq (proc := edge) exact_library rfl, ← edgeWeight_exact]
   exact ⟨Option.some.inj, congrArg some⟩

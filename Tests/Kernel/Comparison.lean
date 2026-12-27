@@ -41,9 +41,9 @@ def comparison : Procedure :=
     fun f => some ((compareBound f.1 f.2.1.math f.2.2.1.toNat).map USpan.pack)⟩
 
 private theorem parsed :
-    read lattice comparison.header (excerpt kernel 120 133) =
+    read lattice comparison.header (excerpt kernel 118 131) =
       some (fun f => comparisonBody f.1 f.2.1 f.2.2.1) := by
-  rw [read, read_range 120 133 (by decide)]
+  rw [read, read_range 118 131 (by decide)]
   change some _ = _
   apply congrArg some
   funext ⟨op, s, cap, _⟩
@@ -81,7 +81,7 @@ private theorem comparison_eval (op : Comparison) (s : USpan) (cap : UInt64) :
       simp [someSpan, USpan.pack]
   | eq | ne => rfl
 
-theorem comparison_link : link lattice (excerpt kernel 120 133) =
+theorem comparison_link : link lattice (excerpt kernel 118 131) =
     some (comparison :: lattice) := by
   apply link_eq
   erw [parsed]

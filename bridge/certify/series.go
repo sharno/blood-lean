@@ -45,7 +45,7 @@ func (refs inventory) checkSeries(commits []revision, rows []results, output fun
 	return seriesReport{reports, len(seen)}, nil
 }
 
-func (repo repository) runBatch(commits []revision, bootstrap string, output func(revision) string) (seriesReport, error) {
+func (b sourceBatch) runBatch(bootstrap string, output func(revision) string) (seriesReport, error) {
 	tool, err := exec.LookPath(bootstrap)
 	if err != nil {
 		return seriesReport{}, err
@@ -54,34 +54,25 @@ func (repo repository) runBatch(commits []revision, bootstrap string, output fun
 	if err != nil {
 		return seriesReport{}, err
 	}
-	refs, err := references()
-	if err != nil {
-		return seriesReport{}, err
-	}
-	rows, err := refs.inspect(repo, commits)
-	if err != nil {
-		return seriesReport{}, err
-	}
 	if err := subprocess(os.Stderr, nil, "lake", "build", "Tests"); err != nil {
 		return seriesReport{}, err
 	}
 	build := func(rev revision, dir string) (nativeEvidence, error) {
-		return repo.buildAndCheck(rev, seed, dir)
+		return b.repo.buildAndCheck(rev, seed, dir)
 	}
-	return refs.checkSeries(commits, rows, output, build, verifyEvidence)
+	return b.refs.checkSeries(b.commits, b.rows, output, build, verifyEvidence)
 }
 
-func (repo repository) certify(ref, bootstrap, destination string) (revisionReport, error) {
-	rev, err := repo.resolve(ref)
-	if err != nil {
-		return revisionReport{}, err
+func (b sourceBatch) certify(bootstrap, destination string) (revisionReport, error) {
+	if len(b.commits) != 1 {
+		return revisionReport{}, fmt.Errorf("expected one revision, got %d", len(b.commits))
 	}
-	result, err := repo.runBatch([]revision{rev}, bootstrap, func(revision) string { return destination })
+	result, err := b.runBatch(bootstrap, func(revision) string { return destination })
 	if err != nil {
 		return revisionReport{}, err
 	}
 	if len(result.Revisions) != 1 {
-		return revisionReport{}, fmt.Errorf("expected one certificate for %s", rev)
+		return revisionReport{}, fmt.Errorf("expected one certificate, got %d", len(result.Revisions))
 	}
 	return result.Revisions[0], nil
 }
@@ -91,10 +82,14 @@ func (repo repository) series(from, to, bootstrap, destination string) (seriesRe
 	if err != nil {
 		return seriesReport{}, err
 	}
+	batch, err := repo.scan(commits)
+	if err != nil {
+		return seriesReport{}, err
+	}
 	if err := os.Mkdir(destination, 0700); err != nil {
 		return seriesReport{}, err
 	}
-	return repo.runBatch(commits, bootstrap, func(rev revision) string {
+	return batch.runBatch(bootstrap, func(rev revision) string {
 		return filepath.Join(destination, string(rev))
 	})
 }

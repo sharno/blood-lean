@@ -20,9 +20,6 @@ example : shiftExact (.unsigned 8 0 255) 1 = none := by decide
 example : shiftExact (.unsigned 0 0 0) 1 = none := by decide
 example : shiftExact (.signed 0 0 0) 0 = some (.signed 0 0 0) := by decide
 
-example : shiftExact (.float32 0 0 true) 0 = some (.float32 0 0 true) := by decide
-example : shiftExact (.float64 0 0 false) 1 = none := by decide
-
 private def byte := Span.unsigned 8 1 85
 
 example : scaleExact byte 3 = some (some (.unsigned 8 3 255)) := by decide

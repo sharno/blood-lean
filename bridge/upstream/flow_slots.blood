@@ -35,10 +35,30 @@ priv fn flow_extend_from(d: BodyDomains, base: OwnPathId, steps: Vec<blood.PathS
 /// are never so few (collapsed, or cut at `MAX_TYPE_DEPTH` or `MAX_VIEW_PATHS`) that a loan
 /// stored into it has nowhere to go.
 priv fn flow_extend_catch(d: BodyDomains, base: OwnPathId, steps: Vec<blood.PathStep>, start: u64) -> OwnPathId {
+    match flow_collapse_from(d, base, steps, start) { .Exact(p) | .Prefix(p) => p }
+}
+/// Result of collapsing duplicate `Element` steps without jumping to an enclosing catch-all slot.
+@derive(Copy)
+priv enum CollapsedPath {
+    /// Every step (after dropping `Element` steps past the first) exists in `d.tree`.
+    Exact(OwnPathId)
+    /// A non-duplicate step was absent from `d.tree`; holds the deepest matching prefix.
+    Prefix(OwnPathId)
+}
+
+/// Walks `steps[start..]` from `base`, skipping any `Element` step once `at` already contains one,
+/// and reports whether every remaining step existed in `d.tree`.
+priv fn flow_collapse_from(
+    d: BodyDomains, base: OwnPathId, steps: Vec<blood.PathStep>, start: u64,
+) -> CollapsedPath {
     let at = base
     for i in start..steps.len() {
-        if steps[i] is blood.PathStep.Element && d.tree.paths[blood.Ordinal.index(at)].has_element { continue }
-        at = d.tree.children.lookup(OwnStepKey { up: at, step: steps[i] }) ?? break
+        let step = steps[i]
+        if step is .Element && d.tree.paths[blood.Ordinal.index(at)].has_element { continue }
+        let .Some(next) = d.tree.children.lookup(OwnStepKey { up: at, step }) else {
+            return .Prefix(at)
+        }
+        at = next
     }
-    at
+    .Exact(at)
 }

@@ -23,11 +23,10 @@ private def pointBody : Span → Option (Option Int64)
       fun ok => if ok then some (some lo.toInt64) else some none
   | .signed _ lo hi =>
     if decide (lo = hi) then some (some lo) else some none
-  | .float32 .. | .float64 .. => some none
 
-theorem constant_link : link [] (excerpt kernel 302 308) = some [constant] := by
+theorem constant_link : link [] (excerpt kernel 297 302) = some [constant] := by
   refine install (fun f => pointBody f.1) ?_ ?_
-  · rw [read, read_range 302 308 (by decide)]
+  · rw [read, read_range 297 302 (by decide)]
     refine function_eq (by decide +kernel) ?_
     rintro ⟨s, _⟩
     cases s <;> kernel_rfl
@@ -40,7 +39,6 @@ theorem constant_link : link [] (excerpt kernel 302 308) = some [constant] := by
     | signed =>
       simp only [pointBody, constant, point, decide_eq_true_eq]
       split <;> rfl
-    | float32 | float64 => rfl
 
 private def pairValues {α β : Type} (x : Option α) (y : Option β) : Option (α × β) :=
   do return (← x, ← y)
@@ -63,10 +61,10 @@ private def joinBody : Span → Span → Option (Option Span)
       (if decide (h > b) then some h else some b)).bind fun result => some (some result)
   | _, _ => some none
 
-theorem hull_link : link [Unsigned.hull] (excerpt kernel 335 345) =
+theorem hull_link : link [Unsigned.hull] (excerpt kernel 327 337) =
     some [hull, Unsigned.hull] := by
   refine install (fun f => joinBody f.1 f.2.1) ?_ ?_
-  · rw [read, read_range 335 345 (by decide)]
+  · rw [read, read_range 327 337 (by decide)]
     refine function_eq (by decide +kernel) ?_
     rintro ⟨s, t, _⟩
     cases s <;> cases t <;> kernel_rfl

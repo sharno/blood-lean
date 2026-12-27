@@ -7,7 +7,7 @@ open Blood.Surface.Tests Stamped
 /-- The complete input of the first eight span transfers and their callees. -/
 def declarations := Tests.sources ++ spanSources.take 8
 
-/-- The mathematical meanings of the thirty procedures in the group. -/
+/-- The mathematical meanings of the 33 procedures in the group. -/
 def library := Tagged.hull :: Tagged.reflect :: Tagged.constant :: Tagged.scale ::
   Tagged.library
 

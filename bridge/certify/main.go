@@ -12,6 +12,8 @@ import (
 	"os/exec"
 	"slices"
 	"strings"
+
+	"github.com/sharno/blood-lean/bridge/internal/probe"
 )
 
 // subprocess separates machine-readable output from progress and diagnostic text.
@@ -43,16 +45,20 @@ func references() (inventory, error) {
 
 var errSourceMismatch = errors.New("source selections differ from pinned locations")
 
-func compareRevisions(report *json.Encoder, repo repository, commits []revision) error {
+func (repo repository) scan(commits []revision) (sourceBatch, error) {
 	refs, err := references()
 	if err != nil {
-		return err
+		return sourceBatch{}, err
 	}
-	rows, err := refs.inspect(repo, commits)
+	return refs.scan(repo, commits)
+}
+
+func compareRevisions(report *json.Encoder, repo repository, commits []revision) error {
+	batch, err := repo.scan(commits)
 	if err != nil {
 		return err
 	}
-	result, err := refs.report(commits, rows)
+	result, err := batch.report()
 	if err != nil {
 		return err
 	}
@@ -74,8 +80,40 @@ func run(args []string, out io.Writer) error {
 			return err
 		}
 		return report.Encode(checked)
+	case len(args) == 4 && args[0] == "release":
+		refs, err := references()
+		if err != nil {
+			return err
+		}
+		repo := repository(args[1])
+		pinned, err := refs.release(repo, probe.Release, probe.Revision)
+		if err != nil {
+			return err
+		}
+		// Lake can reuse a module when only its include_str input changed.
+		// Release proofs must read the newly pinned excerpts and wire bytes.
+		if err := subprocess(os.Stderr, nil, "lake", "clean", "blood-lean"); err != nil {
+			return err
+		}
+		result, err := pinned.certify(args[2], args[3])
+		if err != nil {
+			return err
+		}
+		return report.Encode(struct {
+			Release string `json:"release"`
+			revisionReport
+		}{probe.Release, result})
 	case len(args) == 5 && args[0] == "revision":
-		result, err := repository(args[1]).certify(args[2], args[3], args[4])
+		repo := repository(args[1])
+		rev, err := repo.resolve(args[2])
+		if err != nil {
+			return err
+		}
+		batch, err := repo.scan([]revision{rev})
+		if err != nil {
+			return err
+		}
+		result, err := batch.certify(args[3], args[4])
 		if err != nil {
 			return err
 		}
@@ -117,7 +155,7 @@ func run(args []string, out io.Writer) error {
 		}
 		return compareRevisions(report, repo, commits)
 	default:
-		return errors.New("usage: go run ./bridge/certify (proofs | archive DIR | sources REPO REV | range REPO FROM TO | revision REPO REV SEED NEW-DIR | series REPO FROM TO SEED NEW-DIR)")
+		return errors.New("usage: go run ./bridge/certify (proofs | archive DIR | sources REPO REV | range REPO FROM TO | release REPO SEED NEW-DIR | revision REPO REV SEED NEW-DIR | series REPO FROM TO SEED NEW-DIR)")
 	}
 }
 

@@ -9,7 +9,7 @@ variable {s out : Span} {r : Range} {off : Int64}
 narrower clamp changes an endpoint. -/
 theorem shift_unsaturated (decoded : s.decode = some r) (fits : (r.translate off.toInt).Good) :
     (shiftSpan s off).decode = some (r.translate off.toInt) := by
-  cases s <;> simp only [Span.decode, Option.some.injEq, reduceCtorEq] at decoded
+  cases s <;> simp only [Span.decode, Option.some.injEq] at decoded
   · subst r
     simp only [Range.translate, Range.Good, Format.lo, Format.hi] at fits
     simp only [shiftSpan, Span.decode, shiftU_exact, Option.some.injEq, Range.translate,
@@ -31,8 +31,7 @@ private theorem shifted (decoded : s.decode = some r) (good : r.Good) :
     rw [id, and_iff_right good, Option.some.injEq]
     exact ⟨fun eq => eq ▸ decoded, fun eq => (encode_of_decode decoded).symm.trans
       (encode_of_decode eq)⟩
-  · rw [decoded, Option.isNone_some, Bool.false_or]
-    cases h : moveWraps s off with
+  · cases h : moveWraps s off with
     | true =>
       rw [← move_exact decoded good, h]
       simp
@@ -65,9 +64,5 @@ theorem shift_failure (decoded : s.decode = some r) (good : r.Good) :
   have order := good.2.1
   simp only [Range.translate, Range.Good, Format.Fits]
   omega
-
-theorem float_shift (floating : s.decode = none) :
-    shiftExact s off = (if off = 0 then some s else none) := by
-  simp [shiftExact, floating]
 
 end Blood.Prove.Stamped

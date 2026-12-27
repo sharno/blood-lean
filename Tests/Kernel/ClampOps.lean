@@ -29,18 +29,6 @@ def matchWord (v : Option Int64) (yes : Int64 → Answer) (no : Answer) : Answer
 theorem matchWord_eq (v : Option Int64) (yes : Int64 → Answer) (no : Answer) :
     matchWord v yes no = v.elim no yes := by cases v <;> rfl
 
-/-- An offset checked in the reverse direction for the right lower bound. -/
-def stepB (a b : Int64) (kind : Bound) (next : Option Int64 → Answer) :=
-  matchWord (checkedSub a b) (fun d =>
-    match kind with
-    | .strict => next (checkedAdd d 1)
-    | .inclusive => next (some d)) (next none)
-
-theorem stepB_eq (a b : Int64) (kind : Bound) (next : Option Int64 → Answer) :
-    stepB a b kind next = next (reverseWeight a b kind) := by
-  rw [stepB, matchWord_eq, reverseWeight]
-  cases checkedSub a b <;> cases kind <;> rfl
-
 /-- The two unsigned operations in the final branch of a clamp. -/
 def highWord (w : UInt8) (l h z : UInt64) (next : Resume) : Answer :=
   if decide (z < l) then some .conflict

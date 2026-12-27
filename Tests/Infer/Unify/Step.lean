@@ -7,7 +7,7 @@ open Unify
 set_option maxRecDepth 65536
 set_option maxHeartbeats 30000000
 
-/-- Lines 507–542 of the pinned compiler/check/types/infer.blood. -/
+/-- Lines 510–551 of the pinned compiler/check/types/infer.blood. -/
 def unifyGoText := include_str "../../../bridge/upstream/infer_unify_go.blood"
 
 theorem unify_go_source : Surface.parse unifyGoText =
@@ -16,9 +16,9 @@ theorem unify_go_source : Surface.parse unifyGoText =
 
 /-- A valid but incorrect edit would memoize reads in place of exact
 comparisons. The check must reject it even on a reflexive input. -/
-private def changedPolicy := Surface.Tests.excerpt unifyGoText 1 29 ++
+private def changedPolicy := Surface.Tests.excerpt unifyGoText 1 35 ++
   "\n            let memoize = rel is Rel.Read && infer_memoize_pair(mut seen)\n" ++
-  Surface.Tests.excerpt unifyGoText 31 36
+  Surface.Tests.excerpt unifyGoText 37 42
 
 example : (Surface.parse changedPolicy).isSome = true ∧
     Surface.parse changedPolicy ≠ some (Step.code.declare .priv "infer_unify_go" Step.passing) := by

@@ -30,7 +30,7 @@ def number (text : String) (expected : Option Kind) : Option (Term Γ) := do
     return literal .byte (UInt8.ofNat n)
   | .bool | .span | .tagged | .neResult | .tightening | .verdict
   | .arithmetic | .division | .comparison | .policy | .bound
-  | .maybe _ | .pair .. => none
+  | .delta | .ordered | .mulSub | .wide | .maybe _ | .pair .. => none
 
 /-- Standard library constants used by the proof kernel. -/
 def constant : String → String → Option (Term Γ)
@@ -41,6 +41,8 @@ def constant : String → String → Option (Term Γ)
 
 /-- Select a field of the interval record. -/
 def field : Term Γ → String → Option (Term Γ)
+  | ⟨.wide, p⟩, "lo" => some (unary p .uint fun r => some r.lo)
+  | ⟨.wide, p⟩, "hi" => some (unary p .uint fun r => some r.hi)
   | ⟨.span, s⟩, "lo" => some (unary s .uint fun r => some r.lo)
   | ⟨.span, s⟩, "hi" => some (unary s .uint fun r => some r.hi)
   | _, _ => none
@@ -119,6 +121,7 @@ def operation (op : Op) (lhs rhs : Term Γ) : Option (Term Γ) := do
     | .bitAnd | .bitOr | .bitXor | .shl | .shr => none
   | ⟨.tagged, _⟩ | ⟨.neResult, _⟩ | ⟨.tightening, _⟩ | ⟨.verdict, _⟩
   | ⟨.span, _⟩ | ⟨.arithmetic, _⟩ | ⟨.division, _⟩ | ⟨.comparison, _⟩ | ⟨.policy, _⟩
+  | ⟨.delta, _⟩ | ⟨.ordered, _⟩ | ⟨.wide, _⟩ | ⟨.mulSub, _⟩
   | ⟨.bound, _⟩ | ⟨.maybe _, _⟩ | ⟨.pair .., _⟩ => none
 
 /-- Supported unary operations, with overflow checking for negation. -/
@@ -130,6 +133,8 @@ def prefixOp : PrefixOp → Term Γ → Option (Term Γ)
 
 /-- Primitive conversions on words. -/
 def conversion : String → Term Γ → Option (Term Γ)
+  | "unsigned_abs", ⟨.sint, v⟩ => some (unary v .uint fun x => some (Witness.unsignedAbs x))
+  | "wrapping_neg", ⟨.uint, v⟩ => some (unary v .uint fun x => some (-x))
   | "to_u64", ⟨.sint, v⟩ => some (unary v .uint fun x => some x.toUInt64)
   | "to_u64", ⟨.byte, v⟩ => some (unary v .uint fun x => some x.toUInt64)
   | "to_i64", ⟨.uint, v⟩ => some (unary v .sint fun x => some x.toInt64)
