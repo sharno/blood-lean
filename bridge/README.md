@@ -209,6 +209,41 @@ checks the full mapping again after all the exported keys are available.
 through the checked initialization and insertion routines, then runs
 the checked traversal and both query functions.
 
+## Independent proof check
+
+Run these commands from the repository root with Go 1.24 or later and
+the pinned Lean toolchain. No Blood checkout is needed for this step.
+
+```sh
+go test ./...
+go vet ./...
+go run ./bridge/certify proofs
+```
+
+The command builds, runs tests and lint, and replays both libraries with
+`leanchecker`. It checks the list of replayed modules and the modules
+imported by [Audit.lean](certify/Audit.lean) against every source under
+`Blood` and `Tests`, including the two library roots. An abandoned source
+or an extra compiled module fails the check. For a stale object after a
+rename, run `lake clean` and build again.
+
+The audit collects transitive axioms for every declaration defined in
+these modules, including generated definitions, and permits only
+`propext`, `Quot.sound` and `Classical.choice`. It exports every theorem
+by its Lean name, including private declarations, along with the
+dependencies needed to check them. The independent kernel must reject
+the same export when `Classical.choice` is withheld. With all three axioms
+permitted it must check the export, print back each requested theorem
+in order and report success. This follows [Blood Oath's independent
+kernel check](https://github.com/komplexkonjugat/blood-oath/blob/v0.6.0/lean/README.md#independent-kernel-check).
+
+Standard output is a single JSON record on success. The two theorem
+counts include generated lemmas. The independent count includes imported
+dependencies and can omit project definitions unused by any theorem.
+Neither count measures the fraction of the Blood compiler covered.
+The Lean environment, export and driver still determine what is submitted
+to the independent checker.
+
 ## Native comparison
 
 After `lake test`, run the following from the repository root.

@@ -29,6 +29,15 @@ The [source tests](Tests/Kernel/Trees.lean) also use Lean's bundled elaborator
 to quote candidate syntax trees and construct reflexivity proofs. The kernel
 checks the trees against the parser and checks each proof.
 
+For an [independent check](bridge/README.md#independent-proof-check) of every
+theorem, including private and generated lemmas, run the following with
+Go 1.24 or later. It runs the commands above, audits axiom dependencies
+and checks the exported proofs with the bundled `nanoda` kernel.
+
+```sh
+go run ./bridge/certify proofs
+```
+
 Open [Tests.lean](Tests.lean) to change the examples. With a live view of
 `game.name`, a call to `advance(mut game)` can write `game.score`. If the
 callee instead writes `game.name`, two different checks can reject the call.
