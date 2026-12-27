@@ -103,6 +103,18 @@ lake build Tests.Infer.Union.Cross Tests.Infer.Occurs.Cross Tests.Infer.Bind.Cro
 lake build Tests.Infer.Unify.Controls Tests.Infer.Unify.Cross
 ```
 
+[`interner_tests.blood`](interner_tests.blood) runs in the IR namespace.
+It exports a hash example for every type constructor and eight calls to
+`intern_borrowed` on the same cache. The calls include an external
+duplicate, a linear miss, promotion on a hit, external appends, growth
+on insertion and two shrinks. The exported output includes every empty
+bucket as well as the actual cached hashes and the indexed count.
+
+```sh
+go run bridge/export.go "$BLOOD" --intern | cmp Tests/Infer/Intern/Fixtures.lean -
+lake build Tests.Infer.Intern.Replay
+```
+
 `REGION` bodies use the compiler test prelude for `std.slice.new`. The
 export retains provider entry, exit, slice allocation and index registers.
 Lean checks them separately with the scoped arena verifier.

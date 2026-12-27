@@ -81,6 +81,16 @@ func renderInference(transcript string) ([]byte, error) {
 	return renderSet(transcript, "Infer.Samples", "Infer.Fixtures", calls[0], calls[1:]...)
 }
 
+func renderIntern(transcript string) ([]byte, error) {
+	if !strings.Contains("\n"+transcript, "\nHASHES ") {
+		return nil, fmt.Errorf("missing structural hash observations")
+	}
+	return renderSet(transcript, "Infer.Intern.Sample", "Infer.Intern.Fixtures",
+		group{"INTERN", "calls", "Sample", "Borrowed interning", "Consecutive calls with shared cache state"},
+		group{"HASHES", "vectors", "HashVector", "Structural hashes", "Rows and native word hashes"},
+	)
+}
+
 func renderTypes(transcript string) ([]byte, error) {
 	return renderSet(transcript, "Types.Matrix", "Types.Fixtures",
 		group{"TYPES", "matrices", "Matrix", "Compiler responses", "Type comparison matrices"},
@@ -265,6 +275,14 @@ func withTypes(name string) ([]byte, error) {
 }
 
 func prepare(args []string) (harness, error) {
+	if slices.Equal(args, []string{"--intern"}) {
+		const name = "interner_tests.blood"
+		code, err := withTypes(name)
+		if err != nil {
+			return harness{}, err
+		}
+		return harness{filepath.Join("compiler", "ir", name), code, renderIntern}, nil
+	}
 	if slices.Equal(args, []string{"--inference"}) {
 		code, err := withTypes("inference_tests.blood")
 		if err != nil {
@@ -334,7 +352,7 @@ func export(repo string, probes []string) ([]byte, error) {
 
 func main() {
 	if len(os.Args) < 2 || len(os.Args) > 3 {
-		fmt.Fprintln(os.Stderr, "usage: go run bridge/export.go /path/to/blood [--paths|--types|--vacancies|--stores|--inference|probes.txt]")
+		fmt.Fprintln(os.Stderr, "usage: go run bridge/export.go /path/to/blood [--paths|--types|--vacancies|--stores|--inference|--intern|probes.txt]")
 		os.Exit(2)
 	}
 	data, err := export(os.Args[1], os.Args[2:])

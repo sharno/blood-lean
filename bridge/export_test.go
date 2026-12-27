@@ -74,6 +74,28 @@ func TestRenderStores(t *testing.T) {
 	}
 }
 
+func TestRenderIntern(t *testing.T) {
+	const first = "INTERN hit ⟨[0], 0, ⟨0⟩, [0], ⟨[], [], 0⟩⟩"
+	const second = "INTERN miss ⟨[0], 1, ⟨1⟩, [0, 1], ⟨[31, 17], [some ⟨1⟩, some ⟨0⟩, none], 2⟩⟩"
+	const hashes = "HASHES values ⟨[.infer 1], [17]⟩"
+	input := hashes + "\n" + first + "\nOCCURS unrelated ⟨[]⟩\n" + second + "\n"
+	got, err := renderIntern(input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"import Blood.Compiler.Infer.Intern.Sample", "def hit : Sample",
+		"def miss : Sample", "def values : HashVector", "[some ⟨1⟩, some ⟨0⟩, none]", "def calls : List Sample :=\n  [hit, miss]"} {
+		if !strings.Contains(string(got), want) {
+			t.Errorf("missing %q in %s", want, got)
+		}
+	}
+	for _, bad := range []string{"ok", hashes, first, input + "INTERN broken ⟨", strings.Replace(input, "none", ".unsupported", 1)} {
+		if data, err := renderIntern(bad); err == nil || len(data) != 0 {
+			t.Errorf("accepted invalid interner snapshot %q", bad)
+		}
+	}
+}
+
 func TestRenderInference(t *testing.T) {
 	const record = "UNION conflict ⟨⟨[], []⟩, ⟨3⟩, ⟨4⟩, some (.mismatch ⟨4⟩ ⟨5⟩), ⟨[], []⟩⟩"
 	const search = "OCCURS search ⟨[.unit], ⟨[], []⟩, ⟨0⟩, ⟨0⟩, false, ⟨[], []⟩⟩"

@@ -1,0 +1,74 @@
+/// Export borrowed calls in order so the next one observes the actual
+/// cache left by its predecessor. All keys are inference-variable IDs.
+namespace blood;
+
+// Insert type_rows.blood here.
+
+priv fn lean_ix_key(i: u64) -> TyNode { TyNode.Infer { var: Ordinal.of(i) } }
+
+priv fn lean_ix_value(node: TyNode) -> str {
+    match node {
+        TyNode.Infer { var } => "${Ordinal.index(var)}"
+        _ => ".unsupported"
+    }
+}
+
+priv fn lean_ix_bucket(cell: Option<u32>) -> str {
+    match cell {
+        .Some(id) => "some ⟨$id⟩"
+        .None => "none"
+    }
+}
+
+priv fn lean_ix_call(name: str, mut table: Types, mut ix: TypeInterner, key: u64) {
+    let before = lean_list([lean_ix_value(n) for n in table.nodes])
+    let id = Ordinal.index(ix.intern_borrowed(mut table, lean_ix_key(key)))
+    let after = lean_list([lean_ix_value(n) for n in table.nodes])
+    let hashes = lean_list(["$h" for h in ix.hashes])
+    let buckets = lean_list([lean_ix_bucket(b) for b in ix.buckets])
+    provide { std.sys.SystemStdio } {
+        std.sys.Stdio.eprintln("INTERN $name ⟨$before, $key, ⟨$id⟩, $after, ⟨$hashes, $buckets, ${ix.indexed}⟩⟩")
+    }
+}
+
+priv fn lean_hashes() {
+    let nodes: Vec<TyNode> = [
+        .Unit, .Never, .Bool, .Int { signed: true, bits: 64 }, .Float { bits: 32 }, .Str,
+        .Named { slot: SlotPath { slots: [0, 3] }, args: [Ordinal.of(5), Ordinal.of(200)] },
+        .Param { index: 33 }, .Slice { elem: Ordinal.of(1) },
+        .Array { len: std.u32.MAX, elem: Ordinal.of(2) },
+        .Tuple { items: [Ordinal.of(0), Ordinal.of(7), Ordinal.of(1)] },
+        .Simd { lane: Ordinal.of(3), width: 8 }, .Buf { elem: Ordinal.of(4) },
+        .Fn { params: [SigParam { binder: .View, ty: Ordinal.of(12) }], ret: Ordinal.of(3) },
+        .Closure { params: [SigParam { binder: .Mut, ty: Ordinal.of(1) },
+            SigParam { binder: .Move, ty: Ordinal.of(2) }], ret: Ordinal.of(3), forwards_fails: true },
+        .View { elem: Ordinal.of(6) }, .Mut { elem: Ordinal.of(7) },
+        .Variant { slot: SlotPath { slots: [], forwarded: true }, variant: 12 },
+        lean_ix_key(std.u32.MAX.to_u64())
+    ]
+    let types = lean_list([lean_type(n) for n in nodes])
+    let hashes = lean_list(["${ty_node_hash(n)}" for n in nodes])
+    provide { std.sys.SystemStdio } {
+        std.sys.Stdio.eprintln("HASHES constructors ⟨$types, $hashes⟩")
+    }
+}
+
+test "export first use, promotion, external growth and shrink in one arena" {
+    lean_hashes()
+    let table = Types { nodes: [] }
+    let ix = TypeInterner.new()
+    for i in 0..30 { table.nodes.push(lean_ix_key(i)) }
+    table.nodes.push(lean_ix_key(4))
+    lean_ix_call("scanHit", mut table, mut ix, 4)
+    lean_ix_call("scanMiss", mut table, mut ix, 30)
+    lean_ix_call("promoted", mut table, mut ix, 4)
+    lean_ix_call("stored", mut table, mut ix, 31)
+    for i in 32..42 { table.nodes.push(lean_ix_key(i)) }
+    table.nodes.push(lean_ix_key(31))
+    lean_ix_call("suffixHit", mut table, mut ix, 31)
+    lean_ix_call("resized", mut table, mut ix, 42)
+    table.nodes.truncate(33)
+    lean_ix_call("shrunkHashed", mut table, mut ix, 30)
+    table.nodes.truncate(1)
+    lean_ix_call("shrunkLinear", mut table, mut ix, 2)
+}

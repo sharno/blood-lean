@@ -985,6 +985,13 @@ return for every non-aggregate type, including inference variables.
 Arrays, tuples and SIMD rows enter a separate layout calculation.
 The current interpreter stops there.
 
+The [native replay](Tests/Infer/Intern/Replay.lean) compares eight
+consecutive borrowed calls against the parsed source. Each step uses
+the previous cache, checks the external edit, and compares the returned
+ID, node vector, cached hashes, buckets and indexed count. A separate
+vector compares the [word hash](Blood/Compiler/Infer/Intern/Structural.lean)
+with one native example of each of the nineteen type constructors.
+
 ### Place overlap and hole identity
 
 The [shared rule](Blood/Compiler/Overlap/Specification.lean) distinguishes
