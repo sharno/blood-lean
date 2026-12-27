@@ -1,0 +1,40 @@
+import Tests.Ownership.Batch
+import Tests.BIR.Scalar.Smoke
+
+-- Generated for anomalyco/blood@{{.Revision}} by bridge/certify.
+namespace Revision
+open Blood Blood.Compiler Blood.Scalar
+
+set_option maxRecDepth 65536
+set_option maxHeartbeats 16000000
+
+/-- Exact projections from the compiler test suite. -/
+def callers : Ownership.Tests.Batch.Rows :=
+{{.Ownership}}
+theorem ownership : Ownership.Tests.Batch.Certified callers :=
+  Ownership.Tests.Batch.certified (by decide +kernel)
+
+private def graphs : Scalar.Batch.Graphs :=
+{{.Graphs}}
+private def targets : List LLVM.Function :=
+{{.Targets}}
+
+/-- The Lean checker reconstructs the exact source inputs, probe list
+and LLVM text. Only the candidate supplies the two output tables. -/
+def files : Scalar.Batch.Files :=
+  { Scalar.Exports.files with
+    ir := include_str "Functions.ll"
+    graphs := graphs
+    functions := targets }
+
+/-- The entire original transport, including the two reference probes. -/
+def modules := include_str "Modules.hex"
+
+theorem basic : Scalar.BIR.Tests.smoke modules = true := by decide +kernel
+
+theorem scalar :
+    ∃ rows ts, Scalar.BIR.Tests.libraryRows modules = some rows ∧
+      Scalar.BIR.Certified ⟨128, 32, 64⟩ files rows ts :=
+  Scalar.BIR.Tests.batch (by decide +kernel)
+
+end Revision

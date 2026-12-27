@@ -26,14 +26,6 @@ func subprocess(stdout io.Writer, env []string, name string, args ...string) err
 	return nil
 }
 
-func output(name string, args ...string) ([]byte, error) {
-	var b bytes.Buffer
-	if err := subprocess(&b, nil, name, args...); err != nil {
-		return nil, err
-	}
-	return b.Bytes(), nil
-}
-
 func decode[T any](raw []byte) (T, error) {
 	var result T
 	if !json.Valid(raw) {
@@ -77,11 +69,17 @@ func run(args []string, out io.Writer) error {
 	report := json.NewEncoder(out)
 	switch {
 	case slices.Equal(args, []string{"proofs"}):
-		checked, err := proofCheck()
+		checked, err := (extraProofs{}).proofCheck()
 		if err != nil {
 			return err
 		}
 		return report.Encode(checked)
+	case len(args) == 5 && args[0] == "revision":
+		result, err := repository(args[1]).certify(args[2], args[3], args[4])
+		if err != nil {
+			return err
+		}
+		return report.Encode(result)
 	case len(args) == 2 && args[0] == "archive":
 		refs, err := references()
 		if err != nil {
@@ -113,7 +111,7 @@ func run(args []string, out io.Writer) error {
 		}
 		return compareRevisions(report, repo, commits)
 	default:
-		return errors.New("usage: go run ./bridge/certify (proofs | archive DIR | sources REPO REV | range REPO FROM TO)")
+		return errors.New("usage: go run ./bridge/certify (proofs | archive DIR | sources REPO REV | range REPO FROM TO | revision REPO REV SEED NEW-DIR)")
 	}
 }
 

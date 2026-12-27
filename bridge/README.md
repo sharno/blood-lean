@@ -196,8 +196,8 @@ Go 1.24 or later, Git, tar and a working Blood bootstrap compiler on PATH.
 Tested with Blood 0.0.19 (`54f5e63e`).
 
 ```sh
-go test bridge/export.go bridge/export_test.go
-go vet bridge/export.go bridge/export_test.go
+go test ./bridge/internal/probe
+go vet ./bridge/internal/probe
 go run bridge/export.go "$HOME/src-sharno/blood" > /tmp/blood-fixtures.lean
 diff -u Tests/Fixtures.lean /tmp/blood-fixtures.lean
 go run bridge/export.go "$HOME/src-sharno/blood" --paths > /tmp/blood-paths.lean
@@ -252,6 +252,53 @@ dependencies and can omit project definitions unused by any theorem.
 Neither count measures the fraction of the Blood compiler covered.
 The Lean environment, export and driver still determine what is submitted
 to the independent checker.
+
+## Certifying a Blood build
+
+Run the following at the root of this repository with a trusted local
+Blood clone. Choose the bootstrap executable for the revision, using
+that commit's `.github/release/seed.json` to identify its release. For
+example, the pinned commit below uses Blood 0.0.19. Blood
+`de1daa0132a7cba12e96d7d92bc313f8981c2433` uses 0.0.23.
+
+```sh
+BLOOD="$HOME/src-sharno/blood"
+rev=05c5a1ce22e43727360824d182130f9f1e2b1394
+seed="$(command -v blood)"
+mkdir -p "$TMPDIR/blood-lean/$rev"
+out="$TMPDIR/blood-lean/$rev/evidence"
+go run ./bridge/certify revision "$BLOOD" "$rev" "$seed" "$out"
+```
+
+The output directory must be new. The command resolves the commit once
+and extracts its compiler, standard library and bootstrap packages from
+Git. It builds the compiler and standard store in the output directory
+and removes the temporary build tree when the native checks finish.
+It leaves the source checkout and installed toolchain untouched.
+
+* The [native comparison](#native-comparison) requires all expected
+  results and exact trap codes from this executable.
+* One native compiler batch produces the ten scalar graphs, twelve linked
+  modules and ten ownership declarations. The [ownership theorem](../Tests/Ownership/Batch.lean)
+  requires the destructor and all nine callers with their separately
+  specified schedules. Each verified caller gets the combined invariant
+  for every reachable instruction. Unknown origin sources fail the export.
+* [Revision.lean](certify/Revision.lean.tmpl) contains the observed
+  graphs and LLVM syntax. It reads the actual `Modules.hex` and
+  `Functions.ll`, checks the two basic probes and proves the full scalar
+  batch for all inputs. These three files are enough to replay this
+  evidence with the same Lean project.
+* The [independent proof check](#independent-proof-check) includes the
+  new module and requires all three of its theorems by name. A successful
+  run emits a single JSON record with the exact revision, proof counts
+  and any differences from pinned source selections.
+
+To replay the saved evidence with Lean after the native build is gone,
+run `lake build Tests` and `lake env lean "$out/Revision.lean"`.
+Native agreement and the generated theorems concern these programs.
+Source differences are reported separately because the generated proofs
+apply to the new output even when earlier source theorems apply only to
+the pin. Run `certify sources` to require exact source agreement too.
 
 ## Native comparison
 

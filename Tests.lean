@@ -16,6 +16,7 @@ import Tests.CallbackView
 import Tests.Cleanup
 import Tests.Ownership.Executions
 import Tests.Ownership.Controls
+import Tests.Ownership.Snapshots
 import Tests.Scope
 import Tests.Witness
 import Tests.WitnessSource
@@ -42,6 +43,7 @@ import Tests.BIR.Wire.Mutations
 import Tests.BIR.Scalar.Basic
 import Tests.BIR.Scalar.Exports
 import Tests.BIR.Scalar.Current
+import Tests.BIR.Scalar.Smoke
 import Tests.BIR.Scalar.Optimizations
 import Tests.Infer.TrailCases
 import Tests.Infer.Resolve

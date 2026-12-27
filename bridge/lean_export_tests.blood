@@ -182,11 +182,12 @@ priv fn lean_block(c: CheckedBody, env: blood.Sigs, b: blood.cfg.Block) -> str {
 }
 
 priv fn lean_source(s: blood.OriginSource) -> str {
-    match s {
-        .Storage { input, steps } => ".storage $input ${lean_list([lean_path(p) for p in steps])}"
-        .Held { input, steps } => ".held $input ${lean_list([lean_path(p) for p in steps])}"
-        .TypeSlot { .. } | .CallableEnv { .. } | .ScopedService { .. } => ".unsupported"
-    }
+    // Only these two constructors carry formal lenders. In particular,
+    // a copied read-only authority must never become a fictitious loan.
+    // The transport rejects the entire row on any unsupported source.
+    if s is .Storage { input, steps } { ".storage $input ${lean_list([lean_path(p) for p in steps])}" }
+    else if s is .Held { input, steps } { ".held $input ${lean_list([lean_path(p) for p in steps])}" }
+    else { ".unsupported" }
 }
 
 priv fn lean_origin(r: blood.ResultOrigin) -> str {

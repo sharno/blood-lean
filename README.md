@@ -38,6 +38,14 @@ and checks the exported proofs with the bundled `nanoda` kernel.
 go run ./bridge/certify proofs
 ```
 
+To [certify a specific Blood revision](bridge/README.md#certifying-a-blood-build),
+use `go run ./bridge/certify revision` with a local Blood repository,
+commit, bootstrap compiler and new evidence directory. It builds that
+commit, checks native answers, proves properties of the observed ownership
+graphs, BIR and LLVM, and submits the new proofs to the independent kernel.
+The [source comparison](bridge/README.md#comparing-blood-revisions)
+reports which pinned source proofs need to be revisited.
+
 Open [Tests.lean](Tests.lean) to change the examples. With a live view of
 `game.name`, a call to `advance(mut game)` can write `game.score`. If the
 callee instead writes `game.name`, two different checks can reject the call.
