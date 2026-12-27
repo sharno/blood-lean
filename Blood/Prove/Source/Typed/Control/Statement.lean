@@ -96,6 +96,12 @@ inductive Stmt (A : Actions L) (r : Option L.Kind) : L.Scope → Type where
   /-- Bind an immutable expression's result. -/
   | bind {Γ k} (name : String) (note : Annotation) (value : Term L Γ k)
       (tail : Stmt A r ((name, k) :: Γ)) : Stmt A r Γ
+  /-- Destructure a pair in one evaluation. The pattern must bind
+  exactly the two names in the written order. -/
+  | bindPair {Γ k a b} (left right : String) (value : Term L Γ k)
+      (pattern : L.Pattern k [(left, a), (right, b)])
+      (pair : L.pattern pattern = .pair (.var left) (.var right))
+      (tail : Stmt A r ((left, a) :: (right, b) :: Γ)) : Stmt A r Γ
   /-- Bind the payload on success or leave with the indicated value. -/
   | bindOrReturn {Γ a b k} (name : String) (note : Annotation) (typed : r = some k)
       (wrap : A.Optional a b) (value : Term L Γ a) (fallback : Term L Γ k)
@@ -196,6 +202,7 @@ def Stmt.erase {Γ : L.Scope} : Stmt A r Γ → Surface.Expr
   | .loopResult _ body => .forever body.erase
   | @Stmt.bind _ _ _ _ k name note value tail =>
     .bind name (note.apply (L.spell k)) value.erase tail.erase
+  | .bindPair left right value _ _ tail => .bindPair left right value.erase tail.erase
   | @Stmt.bindOrReturn _ _ _ _ _ b _ name note _ _ value fallback tail =>
     .bind name (note.apply (L.spell b)) (.orReturn value.erase fallback.erase) tail.erase
   | @Stmt.effect _ _ _ _ k name note op tail =>

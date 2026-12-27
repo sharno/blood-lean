@@ -72,6 +72,9 @@ def Stmt.run (M : Runtime A) (fuel : Nat) {Γ : L.Scope} :
   | .bind _ _ value tail, env => do
     let x ← value.eval M.toMeaning env
     unbind (tail.run M fuel (x, env))
+  | .bindPair _ _ value pattern _ tail, env => do
+    let (left, right, ()) ← M.select pattern (← value.eval M.toMeaning env)
+    unbind (unbind (tail.run M fuel (left, right, env)))
   | .bindOrReturn _ _ h wrap value fallback tail, env => do
     match M.payload wrap (← value.eval M.toMeaning env) with
     | none => return (.returned (inject M h (← fallback.eval M.toMeaning env)), env)

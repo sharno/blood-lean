@@ -141,6 +141,10 @@ inductive Expr where
   | early (test result tail : Expr)
   /-- A fresh local and the rest of its block. -/
   | bind (name : String) (type : Option Ty) (value tail : Expr)
+  /-- Bind both projections after evaluating a pair exactly once. -/
+  | bindPair (first second : String) (value tail : Expr)
+  /-- A pair in Some binds both names. The fallback sees the old scope. -/
+  | unpackPair (first second : String) (value fallback tail : Expr)
   /-- Bind the payload of Some or return on None. -/
   | unpack (name : String) (value fallback tail : Expr)
   /-- Unpack or execute an explicit fallback block, which may fail. -/

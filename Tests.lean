@@ -21,6 +21,7 @@ import Tests.Interval
 import Tests.Signed
 import Tests.Surface
 import Tests.Surface.ControlValues
+import Tests.Surface.Bindings
 import Tests.SurfaceGraph
 import Tests.BlockOrder
 import Tests.BlockSource

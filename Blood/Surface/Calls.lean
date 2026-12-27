@@ -12,7 +12,7 @@ def Expr.calls : Expr → List String
   | .unitValue => []
   | .typeArgs e _ | .byMut e | .byMove e | .breakWith e | .forever e => e.calls
   | .vector args => args.calls
-  | .index a b | .pair a b | .binary _ a b | .bind _ _ a b | .sequence a b
+  | .index a b | .pair a b | .binary _ a b | .bind _ _ a b | .bindPair _ _ a b | .sequence a b
   | .update _ a b | .iterate _ _ a b
   | .orAssert a b | .orReturn a b | .orBreak a b | .requires a b | .loopElse a b
   | .comprehension _ a b | .whileLoop a b | .store a b | .forEach _ a b =>
@@ -22,7 +22,7 @@ def Expr.calls : Expr → List String
     | _ => f.calls ++ args.calls
   | .record head fields => head.calls ++ fields.calls
   | .branch test yes no | .early test yes no | .unpack _ test yes no
-  | .unpackBlock _ test yes no
+  | .unpackBlock _ test yes no | .unpackPair _ _ test yes no
   | .destructure _ test yes no | .rangeLoop _ _ test yes no | .rangeMap _ test yes no =>
     test.calls ++ yes.calls ++ no.calls
   | .casesOf subject arms | .handle subject arms => subject.calls ++ arms.calls

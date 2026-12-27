@@ -14,6 +14,14 @@ private def typeName (name : String) : Parser String
   | .punct '.' :: .word field :: rest => typeName (name ++ "." ++ field) rest
   | rest => some (name, rest)
 
+-- As in syntax/parse/type.blood's type_gt, consume just one closing
+-- angle in a type context. Arithmetic still sees the original >> or >=.
+private def closeAngle : Tokens → Option Tokens
+  | .op .gt :: tail => some tail
+  | .op .shr :: tail => some (.op .gt :: tail)
+  | .op .ge :: tail => some (.punct '=' :: tail)
+  | _ => none
+
 private def ty : Nat → Parser Ty
   | 0, _ => none
   | n+1, .punct '(' :: rest => do
@@ -28,11 +36,10 @@ private def ty : Nat → Parser Ty
     if let .op .lt :: input := rest then
       let (arg, after) ← ty n input
       match after with
-      | .op .gt :: tail => return (.app name arg, tail)
       | .punct ',' :: second =>
-        let (last, .op .gt :: tail) ← ty n second | none
-        return (.app2 name arg last, tail)
-      | _ => none
+        let (last, endArgs) ← ty n second
+        return (.app2 name arg last, ← closeAngle endArgs)
+      | _ => return (.app name arg, ← closeAngle after)
     return (.named name, rest)
   | _+1, _ => none
 
@@ -215,8 +222,8 @@ private def primary (sub : Rules) (pos : Position) : Parser Expr
   | .punct '!' :: rest => unary sub pos .not rest
   | .punct '~' :: rest => unary sub pos .bitNot rest
   | .word "Option" :: .op .lt :: rest => do
-    let (t, .op .gt :: tail) ← ty 8 rest | none
-    return (.specialize "Option" t, tail)
+    let (t, endArgs) ← ty 8 rest
+    return (.specialize "Option" t, ← closeAngle endArgs)
   | .word name :: rest => some (.var name, rest)
   | .number literal :: rest => some (.number literal, rest)
   | _ => none
@@ -326,6 +333,17 @@ private def statements (sub : Rules) : Parser Expr
   | .word "return" :: result => do
     let (value, rest) ← controlValue sub result
     continueBlock sub (.leave value) rest
+  | .word "let" :: .punct '(' :: .word left :: .punct ',' :: .word right ::
+      .punct ')' :: .punct '=' :: rest => do
+    let (value, after) ← rightHand sub rest
+    let (tail, more) ← sub.block (afterStatement after)
+    return (.bindPair left right value tail, more)
+  | .word "let" :: .punct '.' :: .word "Some" :: .punct '(' :: .punct '(' ::
+      .word left :: .punct ',' :: .word right :: .punct ')' :: .punct ')' :: .punct '=' :: rest => do
+    let (value, .word "else" :: .punct '{' :: alt) ← sub.expr .value 0 rest | none
+    let (fallback, after) ← sub.block alt
+    let (tail, more) ← sub.block (afterStatement after)
+    return (.unpackPair left right value fallback tail, more)
   | .word "let" :: .word owner :: .punct '.' :: rest => do
     let (pattern, .punct '=' :: rhs) ← sub.expr .value 0 (.word owner :: .punct '.' :: rest)
       | none
