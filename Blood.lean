@@ -68,6 +68,7 @@ import Blood.Compiler.Infer.Intern.Source.Probe
 import Blood.Compiler.Infer.Intern.Source.Borrow
 import Blood.Compiler.Infer.Intern.Checker.Execute
 import Blood.Compiler.Infer.Intern.Sample
+import Blood.Compiler.Infer.Zonk.Compose
 import Blood.Compiler.Infer.Unify.Vector.Binders
 import Blood.Compiler.Infer.Unify.Vector.Execute
 import Blood.Compiler.Infer.Unify.Nominal.Bounds

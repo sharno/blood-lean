@@ -48,16 +48,19 @@ theorem History.head (past : History nodes a x xs) (resolved : Resolves nodes a 
     exact ⟨past.unique, past.bounded, fun i h =>
       (TransGen.single (Dependency.binding row chain slot)).trans (past.below i h)⟩
 
+/-- A well-founded path cannot revisit an expanded ancestor. -/
+theorem History.fresh (past : History nodes a x xs) (wf : Acyclic nodes a) : x.index ∉ xs := by
+  intro seen
+  have no : ∀ z, ¬ TransGen (Dependency nodes a) z z := by
+    intro z
+    exact WellFounded.induction (C := fun t => ¬ TransGen (Dependency nodes a) t t)
+      (WellFounded.transGen wf) z fun t ih self => ih t self self
+  exact no x (past.below _ seen)
+
 theorem History.child (past : History nodes a x xs) (wf : Acyclic nodes a)
     (hit : nodes[x.index]? = some row) (mem : y.index ∈ row.children) :
     History nodes a y (x.index :: xs) := by
-  have fresh : x.index ∉ xs := by
-    intro seen
-    have no : ∀ z, ¬ TransGen (Dependency nodes a) z z := by
-      intro z
-      exact WellFounded.induction (C := fun t => ¬ TransGen (Dependency nodes a) t t)
-        (WellFounded.transGen wf) z fun t ih self => ih t self self
-    exact no x (past.below _ seen)
+  have fresh := past.fresh wf
   have one : TransGen (Dependency nodes a) y x := .single (.child hit mem)
   refine ⟨List.nodup_cons.mpr ⟨fresh, past.unique⟩, ?_, ?_⟩
   · intro i hi

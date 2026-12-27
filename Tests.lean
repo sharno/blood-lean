@@ -63,6 +63,8 @@ import Tests.Infer.Intern.Loops
 import Tests.Infer.Intern.Borrow
 import Tests.Infer.Intern.Checked
 import Tests.Infer.Intern.Replay
+import Tests.Infer.Zonk.Cases
+import Tests.Infer.Zonk.Pipeline
 import Tests.Types.Replay
 import Tests.Types.Walk
 import Tests.Types.Views

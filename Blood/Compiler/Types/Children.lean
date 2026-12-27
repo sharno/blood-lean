@@ -168,4 +168,10 @@ theorem withChildren_iff (t u : Ty) (xs : List Nat) :
       rw [← head, reconstruct]
   next bad => simp [bad]
 
+/-- A traversal that preserves arity can always reconstruct the constructor. -/
+theorem withChildren_total (t : Ty) {xs : List Nat} (len : xs.length = t.children.length) :
+    ∃ u, t.withChildren xs = some u := by
+  obtain ⟨u, label, kids⟩ := relabel t len
+  exact ⟨u, (withChildren_iff t u xs).mpr ⟨len, label, kids⟩⟩
+
 end Blood.Compiler.Ty

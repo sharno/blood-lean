@@ -992,6 +992,46 @@ ID, node vector, cached hashes, buckets and indexed count. A separate
 vector compares the [word hash](Blood/Compiler/Infer/Intern/Structural.lean)
 with one native example of each of the nineteen type constructors.
 
+#### Finalizing inferred types
+
+[Zonking](Blood/Compiler/Infer/Zonk/Model.lean) replaces inference
+variables by their solutions. Its [specification](Blood/Compiler/Infer/Zonk/Specification.lean)
+reads the original substitutions throughout a call. A closed result
+has no inference variables anywhere below it. It retains the constructor,
+dimensions, raw nominal paths, binder order and every child position.
+A blocked result identifies the first unbound representative in child
+order, including evidence that all earlier siblings were solvable.
+
+The [walk proof](Blood/Compiler/Infer/Zonk/Walk.lean) assumes an acyclic
+substitution graph, scoped child IDs, valid variable columns and a
+reusable memo and interner. A depth of one more than the original
+row count suffices. A generation can wrap, and stale entries can hold
+arbitrary values. Each active parent reserves one possible append.
+The [allocation bound](Blood/Compiler/Infer/Zonk/Budget.lean) limits
+the final table to twice its initial length even for an entire batch.
+
+[Single](Blood/Compiler/Infer/Zonk/Single.lean) covers the leaf fast
+path, exact origin lookup and out-of-range rejection.
+[Repeating a successful call](Blood/Compiler/Infer/Zonk/Repeat.lean)
+on its output returns the same ID and changes at most the memo, even
+with no space left. [Batch](Blood/Compiler/Infer/Zonk/Batch.lean)
+distinguishes skipped roots from blocked ones and forwards signature
+errors. For each requested position in a completed batch, an answer
+exists exactly when that root was solvable.
+
+[The composition theorem](Tests/Infer/Zonk/Pipeline.lean) feeds
+arbitrary sequences of parsed unification calls into this model.
+All successful equations still hold afterward. Resuming the solver
+also requires the new edge count to fit its queue bound.
+[The signature model](Blood/Compiler/Infer/Zonk/Signature.lean)
+uses the borrowed interner and type-count guard. With room for one
+append per original row, any rejection must come from an aggregate
+layout check. The aggregate calculation is a parameter. These
+finalization theorems concern the model. Connecting the public
+entry points and the memo loop to their parsed Blood bodies remains
+open. [Reduction tests](Tests/Infer/Zonk/Cases.lean) reuse the native
+binding fixture before and after solving its last free variable.
+
 ### Place overlap and hole identity
 
 The [shared rule](Blood/Compiler/Overlap/Specification.lean) distinguishes
