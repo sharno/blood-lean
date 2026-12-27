@@ -42,6 +42,7 @@ import Tests.BIR.Wire.Controls
 import Tests.BIR.Wire.Mutations
 import Tests.BIR.Ownership.Mutations
 import Tests.BIR.Ownership.RecordControls
+import Tests.BIR.Ownership.PackageControls
 import Tests.BIR.Scalar.Basic
 import Tests.BIR.Scalar.Exports
 import Tests.BIR.Scalar.Current

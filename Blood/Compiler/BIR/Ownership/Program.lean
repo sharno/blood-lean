@@ -79,6 +79,7 @@ destination between the two halves of a replacing store. -/
 def Action.steps (s : Storage) : Action → List Op
   | .run op => [op]
   | .drop target => s.release target
+  | .expire id => [.scopeEnd [id]]
   | .replace target src => s.release target ++ [.fill target src]
 
 /-- Flattening only expands implicit destruction. -/
@@ -88,7 +89,7 @@ def Code.expand (s : Storage) (c : Code) : Block :=
 /-- The original checked graph has no explicit destruction operation. -/
 def Action.source : Action → List Op
   | .run op => [op]
-  | .drop _ => []
+  | .drop _ | .expire _ => []
   | .replace target src => [.fill target src]
 
 /-- Source-level projection, for comparison only. -/
@@ -122,7 +123,7 @@ def claims (b : Body) : Claims := ⟨b.reads, b.changes, b.origins⟩
 /-- Full ownership execution, including drops and replacements. Slice
 element types and field projections come from the actual module. -/
 def Storage.body (s : Storage) (cs : List Code) (spec : Claims) : Body :=
-  ⟨s.types, fields s.physical, s.fn.code.params.map (binder ·.mode), s.locals,
+  ⟨s.types, graphFields s.physical, s.fn.code.params.map (binder ·.mode), s.locals,
     s.fn.code.regs.map Wire.Id.index ++ s.scratch,
     s.fn.code.result.index, 0, cs.map (Code.expand s),
     spec.reads, spec.changes, spec.origins, []⟩

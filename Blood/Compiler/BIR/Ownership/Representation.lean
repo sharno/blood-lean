@@ -6,7 +6,7 @@ open Compiler.Ownership (Subject Duties advance beginState Reached At discharge)
 open Cleanup (State)
 
 /-- A live register or slot in this fragment has exactly one of these
-three representations. A vacancy is never accepted as a value. -/
+representations. A vacancy is never accepted as a value. -/
 inductive Role where
   /-- A scalar or unit. -/
   | bits
@@ -14,6 +14,8 @@ inductive Role where
   | owner
   /-- A shared handle with a lender. -/
   | loan
+  /-- Shared views in declaration order, with physical type and arity. -/
+  | views (parent arity : Nat)
 deriving DecidableEq
 
 /-- Type of a live value in memory or a plain register. -/
@@ -34,7 +36,12 @@ def Storage.role (f : Storage) (b : Body) (p : Place) : Option Role :=
     | some .owned => some .owner
     | some (.borrowed _) => some .loan
     | some .permanent => none
-    | some .plain | none => natural b p
+    | some .plain => do
+      let ty ← f.fn.code.regs[i]?
+      match viewRecord f.physical ty.index with
+      | some d => return .views ty.index d.fields.length
+      | none => natural b p
+    | none => natural b p
   | ⟨.local _, _⟩ => natural b p
   | ⟨.temp _, _ :: _⟩ | ⟨.arena _, _⟩ => none
 
@@ -45,7 +52,9 @@ def agrees (r : Option Role) : Cell Place → Bool
   | .owner _ => r == some .owner
   | .loan _ => r == some .loan
   | .hole => true
-  | .package .. => false
+  | .package (.record parent ids) sources =>
+    r == some (.views parent sources.length) && ids.length == sources.length
+  | .package .array _ => false
 
 /-- Equality of ownership roles alone would let two unrelated
 records exchange their identities. Preserve the exact type ordinal
@@ -61,9 +70,19 @@ def fits (f : Storage) (x : Subject) (s : State) : Bool :=
 
 namespace Representation
 
+/-- An explicit view drop must end a live handle, even though the more
+general lexical scope operation also accepts already vacant slots. -/
+def active (s : State) : Op → Bool
+  | .scopeEnd ids => ids.all fun id =>
+    match s.store.lookup (slot id) with
+    | some (.loan lender) => !lender.affected (ending ids)
+    | none | some .hole | some .bits | some (.owner _) | some (.package ..) => false
+  | .read .. | .fill .. | .pure .. | .call .. | .make .. | .enter _ | .leave _ |
+    .bind .. | .closure .. | .invoke .. | .intrinsic .. => true
+
 /-- The representation test observes each step without changing it. -/
 def inspect (f : Storage) (x : Subject) (s : State) (op : Op) : Option State :=
-  (advance x s op).filter (fits f x)
+  (advance x s op).filter fun t => fits f x t && active s op
 
 /-- Check the input too, including for empty blocks. -/
 def block (f : Storage) (x : Subject) (blk : Block) (s : State) : Option State :=
@@ -94,7 +113,7 @@ theorem uncheck (start : fits f x s = true)
     rw [List.foldlM_cons] at ran ⊢
     obtain ⟨_, check, tail⟩ := Option.bind_eq_some_iff.mp ran
     have both := Option.filter_eq_some_iff.mp check
-    obtain ⟨done, good⟩ := ih both.2 tail
+    obtain ⟨done, good⟩ := ih (Bool.and_eq_true_iff.mp both.2).1 tail
     exact ⟨Option.bind_eq_some_iff.mpr ⟨_, both.1, done⟩, good⟩
 
 theorem replay (valid : Valid f x duty) (ran : At x pc s) :
@@ -125,6 +144,28 @@ theorem preserved (v : Compiler.Ownership.Verified x duty) (valid : Valid f x du
   cases same.symm.trans prefixRan
   exact good
 
+/-- A drop checked against the representation invariant can never
+expire the same handle twice without first installing a new one. -/
+theorem can_end (v : Compiler.Ownership.Verified x duty) (valid : Valid f x duty)
+    (ran : Reached x trace pc i s) (found : x.body.blocks[pc]? = some blk)
+    {id : Nat} (hit : blk.ops[i]? = some (.scopeEnd [id])) :
+    ∃ lender, s.store.lookup (slot id) = some (.loan lender) ∧
+      lender.affected (ending [id]) = false := by
+  obtain ⟨_, _, _, entered, part, _, prefixRan⟩ := (ran.located v).before found hit
+  obtain ⟨_, _, atPC, check⟩ := valid.progress (replay valid entered)
+  cases atPC.symm.trans found
+  simp only [block, part, List.foldlM_append] at check
+  split at check <;> try contradiction
+  rename_i start
+  obtain ⟨_, done, more⟩ := Option.bind_eq_some_iff.mp check
+  cases (uncheck start done).1.symm.trans prefixRan
+  rw [List.foldlM_cons] at more
+  obtain ⟨_, inspected, _⟩ := Option.bind_eq_some_iff.mp more
+  have live := (Bool.and_eq_true_iff.mp (Option.filter_eq_some_iff.mp inspected).2).2
+  simp only [active, List.all_cons, List.all_nil, Bool.and_true] at live
+  split at live <;> try contradiction
+  exact ⟨_, by assumption, by simpa using live⟩
+
 theorem checkedPlace {p : Place} {value : Cell Place} (ok : fits f x s = true)
     (hit : s.store.lookup p = some value) :
     agrees (f.role x.body p) value = true ∧ provenance x.body p value = true := by
@@ -147,7 +188,10 @@ theorem owner {p : Place} {value : Cell Place} (ok : fits f x s = true)
   obtain ⟨whereAt, present⟩ := Option.filter_eq_some_iff.mp hit
   have rep := atPlace ok whereAt
   rw [expected] at rep
-  cases value <;> first | contradiction | exact ⟨_, rfl⟩
+  cases value with
+  | owner => exact ⟨_, rfl⟩
+  | «package» shape _ => cases shape <;> contradiction
+  | bits | hole | loan => contradiction
 
 theorem borrowed {p : Place} {value : Cell Place} (ok : fits f x s = true)
     (expected : f.role x.body p = some .loan) (hit : Store.fetch p s.store = some value) :
@@ -155,7 +199,10 @@ theorem borrowed {p : Place} {value : Cell Place} (ok : fits f x s = true)
   obtain ⟨whereAt, present⟩ := Option.filter_eq_some_iff.mp hit
   have rep := atPlace ok whereAt
   rw [expected] at rep
-  cases value <;> first | contradiction | exact ⟨_, rfl⟩
+  cases value with
+  | loan => exact ⟨_, rfl⟩
+  | «package» shape _ => cases shape <;> contradiction
+  | bits | hole | owner => contradiction
 
 end Representation
 

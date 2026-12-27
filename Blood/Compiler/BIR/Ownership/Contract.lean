@@ -47,11 +47,12 @@ theorem Linked.view (run : Run v.program trace pc b.insts.length s)
   refine ⟨lender, hit, live, survives, ?_⟩
   simpa only [Declared, Grants, binders, v.effects.2.2] using declared
 
-/-- A physical drop cannot be mistaken for a no-op, a guarded drop
-or destruction of another slot. -/
+/-- A physical owner drop cannot be mistaken for a no-op, a guarded
+drop or destruction of another slot. Local views expire separately. -/
 theorem Linked.dropped (run : Run v.program trace pc i s)
     (found : v.program.storage.fn.code.blocks[pc]? = some b) (hit : b.insts[i]? = some ins)
-    {id : Wire.Id .slot} (op : ins.op = .drop id) :
+    {id : Wire.Id .slot} (op : ins.op = .drop id)
+    (owned : v.program.storage.localView id = false) :
     ∃ pos t old, v.program.storage.root id = some pos ∧
       Run v.program (trace ++ v.program.storage.release pos) pc (i+1) t ∧
       Released v.program.storage pos s t old := by
@@ -65,6 +66,7 @@ theorem Linked.dropped (run : Run v.program trace pc i s)
   simp only [Storage.instruction, op] at lifted
   split at lifted <;> try contradiction
   obtain ⟨_, _, more⟩ := Option.bind_eq_some_iff.mp lifted
+  simp only [owned, Bool.false_eq_true, ↓reduceIte] at more
   obtain ⟨pos, address, final⟩ := Option.bind_eq_some_iff.mp more
   cases final
   obtain ⟨old, released⟩ := release (v.visible address) done

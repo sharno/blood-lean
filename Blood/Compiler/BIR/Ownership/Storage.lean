@@ -81,7 +81,7 @@ def privateSlot (types : List Ty) (s : Wire.Slot) : Bool :=
 def register (m : Wire.Module) (types : List Ty) (r : Wire.Id .type) (mode : Wire.RegOwn) : Bool :=
   match mode with
   | .owned => types[r.index]? == some .text
-  | .plain => types[r.index]?.any Ty.copyable || ticket m r
+  | .plain => types[r.index]?.any Ty.copyable || ticket m r || (viewRecord m r.index).isSome
   | .borrowed _ => (types[r.index]? matches some .text | some (.view _))
   | .permanent => false
 
@@ -89,7 +89,8 @@ def register (m : Wire.Module) (types : List Ty) (r : Wire.Id .type) (mode : Wir
 def read (m : Wire.Module) (f : Wire.Function) : Option Storage := do
   guard (explicit f && Countdown.valid f.code.blocks)
   let types ← m.types.mapM (valueType m)
-  guard types.Nodup
+  -- Appended view nodes can duplicate an earlier type. Their ordinals remain distinct.
+  guard (types.filter fun t => !(t matches .view _)).Nodup
   let slots := f.code.slots
   guard (slots.all fun s => !s.guarded)
   guard (Wire.Layout.numbered (formal m types slots) f.code.params)

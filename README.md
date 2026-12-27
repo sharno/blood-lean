@@ -1528,7 +1528,7 @@ signature, register and slot layout, ownership instructions and control
 flow. Ordinary registers are disjoint from addressable spill slots and
 from both private temporaries used during destruction. The comparison
 with the graph accounts for lexical scope markers, implicit drops,
-replacement, additional unused type rows and a trailing internal never
+replacement, extra view type numbers and a trailing internal never
 type with no physical representation. The machine executes the
 destructions even though the graph projection omits them.
 
@@ -1548,13 +1548,24 @@ destructions even though the graph projection omits them.
   requires the wire's field ordinal and child type to match the actual
   declaration. This also lets `writePair` destroy the second string
   while a live view of the first crosses that write.
+* [`Linked.construction`](Blood/Compiler/BIR/Ownership/Packages.lean)
+  checks a record's reference, destination and every constructor argument
+  against the field table. In `nestedView` the graph uses type 3, the
+  instruction uses type 4 and the declaration uses type 7. The
+  [field proof](Blood/Compiler/BIR/Ownership/SharedFields.lean) requires
+  all three to be views of exactly the same element type.
+  `Linked.bundle` gives a live lender and the matching origin claim
+  at every returned field. Two fields may share a lender.
+* [`Linked.expired`](Blood/Compiler/BIR/Ownership/Expiration.lean)
+  distinguishes a private view drop from destruction of an owner. It
+  clears the local handle and preserves copies outside that scope.
 * [`Linked.view` and `Linked.covered`](Blood/Compiler/BIR/Ownership/Contract.lean)
   tie every returned handle and every access to the original graph's
   origin and effect claims. [`Bounds.endpoints`](Blood/Compiler/BIR/Ownership/Bounds.lean)
   proves the endpoints of a full-string slice when the four preceding
   operations execute successfully. A subscript still needs a dynamic check.
 
-The [fixtures](Tests/BIR/Ownership/Fixtures.lean) pair 24 graphs
+The [fixtures](Tests/BIR/Ownership/Fixtures.lean) pair 34 graphs
 with complete modules from each compiler version. They include both
 arms of a conditional move, a view kept across an unrelated write and
 two shared handles indexed by potentially equal arguments. [Flow controls](Tests/BIR/Ownership/Controls.lean)
@@ -1564,6 +1575,9 @@ loan IDs, runtime guards, register ownership modes and module names.
 The [record controls](Tests/BIR/Ownership/RecordControls.lean) include
 a bitwise copy of a linear ticket, destruction of the wrong sibling and
 a field-type mismatch between the instruction and the declaration.
+The [view controls](Tests/BIR/Ownership/PackageControls.lean) transpose
+the same two lenders in both the executable and the checked graph,
+leaving the origin claims unchanged. The check rejects the result.
 
 The [path evaluator](Blood/Compiler/BIR/Ownership/Replay.lean) runs
 the physical instructions without consulting the invariant. Every
@@ -1572,7 +1586,7 @@ the stated store with exactly its recorded actions. Every finite run
 has such a replay, including the intermediate instruction positions.
 [`finished`](Blood/Compiler/BIR/Ownership/Finish.lean) specializes both
 directions to returns. The [batch contract](Tests/BIR/Ownership/Routes.lean)
-requires 30 concrete returning paths per revision. Each one
+requires 42 concrete returning paths per revision. Each one
 supplies the expected payload, owners of the asserted slots and full
 exit obligations. An unreachable return cannot satisfy the contract.
 
@@ -1588,8 +1602,8 @@ executes both an immediate exit and two passes through the loop.
 
 This is an ownership semantics for successful instruction steps. It
 models destruction as transfer to a consumer and follows either side
-of a branch. Its record cases cover whole linear transfers and
-independently tracked fields of borrowed records. As in the graph
+of a branch. Its record cases cover whole linear transfers, records
+of views and independently tracked fields of borrowed records. As in the graph
 semantics, a formal with projected uses is represented by its accessed
 fields. It does not prove the native string runtime, exact string
 results, the source-to-graph translation, or the allocator. It requires

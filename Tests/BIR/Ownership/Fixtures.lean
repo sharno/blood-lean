@@ -1,4 +1,5 @@
 import Tests.BIR.Ownership.RecordGraphs
+import Tests.BIR.Ownership.PackageGraphs
 
 namespace Blood.Compiler.BIR.Ownership.Tests
 set_option maxRecDepth 65536
@@ -132,7 +133,7 @@ private def strings : Rows :=
        [[⟨0, [.element]⟩], [⟨1, []⟩], [⟨2, []⟩], [⟨3, []⟩]], [[], [], [], []], [[⟨[], .view, [.held 0 [.element]]⟩]], []⟩)]
 
 /-- Strings followed by closed record declarations. -/
-def original : Rows := strings ++ recordGraphs
+def original : Rows := strings ++ recordGraphs ++ packageGraphs
 
 /-- The later compiler reports the shared permission of the returned
 view even when the storage was lent mutably. All other rows agree. -/
@@ -142,7 +143,7 @@ def current : Rows := original.map fun (name, g) =>
 /-- Complete library modules produced by the pinned compiler. -/
 def input := include_str "Views.hex"
 
-/-- Complete library modules produced at de1daa01. -/
+/-- Complete library modules produced at 31507c83. -/
 def input31 := include_str "Views31.hex"
 
 theorem change : original ≠ current ∧ original.map Prod.fst = current.map Prod.fst := by

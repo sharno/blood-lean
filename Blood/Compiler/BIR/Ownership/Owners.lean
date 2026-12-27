@@ -75,6 +75,7 @@ whose input had exactly the same type ID. -/
 theorem Linked.plain_record (run : Run v.program trace pc i s)
     (get : v.program.storage.fn.code.regs[r.index]? = some idx)
     (node : v.wire.program.types[idx.index]? = some (.record ref))
+    (linear : ticket v.wire.program idx = true)
     (mode : v.program.storage.mode r = some .plain)
     (hit : Store.fetch (temp r.index) s.store = some value) :
     ∃ token, value = .owner token ∧ CurrentOwner v.program.subject.body s (temp r.index) token ∧
@@ -83,7 +84,9 @@ theorem Linked.plain_record (run : Run v.program trace pc i s)
   have ordinal := v.register_type get
   have role : v.program.storage.role v.program.subject.body (temp r.index) = some .owner := by
     simp only [Storage.mode] at mode
-    simp only [Storage.role, temp, mode]
+    have physical := (Storage.original v.layout).2.2.1
+    simp only [Storage.role, temp, mode, get, Option.bind_eq_bind, Option.bind_some,
+      physical, ticket_excludes_views linear]
     unfold natural Body.typeOf
     simp only [temp] at ordinal
     rw [ordinal]

@@ -73,7 +73,29 @@ def contracts : List (String × Duties × Routes) :=
     ("swapPair", .transfer,
       .straight ⟨.loan (.storage first), [(first, second), (second, first)]⟩),
     ("writePair", .scheduled { direct := [second] },
-      .straight ⟨.loan (.storage first), [(first, first), (second, slot 1)]⟩)]
+      .straight ⟨.loan (.storage first), [(first, first), (second, slot 1)]⟩),
+    ("bundle", .transfer, .straight
+      ⟨.package (.record 3 [2, 2]) [.held (slot 1), .held (slot 0)], []⟩),
+    ("copies", .transfer, .straight
+      ⟨.package (.record 3 [2, 2]) [.held (slot 0), .held (slot 0)], []⟩),
+    ("captured", .transfer, .straight
+      ⟨.package (.record 3 [2, 2]) [.storage (slot 0), .held (slot 1)], [(slot 0, slot 0)]⟩),
+    ("sides", .transfer, .straight
+      ⟨.package (.record 2 [3, 3]) [.storage (slot 1), .storage (slot 0)],
+        [(slot 0, slot 0), (slot 1, slot 1)]⟩),
+    ("chooseBundle", .transfer, .branch
+      ⟨.package (.record 4 [2, 2]) [.held (slot 1), .held (slot 0)], []⟩
+      ⟨.package (.record 4 [2, 2]) [.held (slot 0), .held (slot 1)], []⟩),
+    ("packChoice", .transfer, .branch
+      ⟨.package (.record 4 [2, 2]) [.held (slot 1), .held (slot 0)], []⟩
+      ⟨.package (.record 4 [2, 2]) [.held (slot 0), .held (slot 0)], []⟩),
+    ("nestedView", .transfer, .straight ⟨.loan (.held first), []⟩),
+    ("mixRecord", .transfer, .straight
+      ⟨.package (.record 4 [3, 3]) [.held (slot 1), .storage first], [(first, first)]⟩),
+    ("packIndex", .transfer, .straight
+      ⟨.package (.record 5 [2, 2]) [.held ⟨.local 0, [.index 0]⟩, .held ⟨.local 0, [.index 2]⟩], []⟩),
+    ("packedTrio", .transfer, .straight
+      ⟨.package (.record 3 [2, 2, 2]) [.held (slot 1), .held (slot 2), .held (slot 0)], []⟩)]
 
 /-- Each listed result must be witnessed by an actual return. -/
 def Routes.realized (paths : Routes) (p : Program) : Bool :=

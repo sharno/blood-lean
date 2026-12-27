@@ -27,6 +27,16 @@ test "emit ownership graphs and linked BIR" {
         ("scoreWhile", "struct Game { name: str, score: u64 }\nfn scoreWhile(mut g: Game) -> view str { while g.score > 0u64 { g.score -= 1u64 }; g.name }"),
         ("swapPair", "struct Pair { a: str, b: str }\nfn swapPair(mut p: Pair) -> view str { let a = move p.a; p.a = move p.b; p.b = move a; p.a }"),
         ("writePair", "struct Pair { a: str, b: str }\nfn writePair(mut p: Pair, move fresh: str) -> view str { let before = p.a; p.b = move fresh; before }"),
+        ("bundle", "struct Saved { first: view str, next: view str }\nfn bundle(a: view str, b: view str) -> Saved { Saved { first: b, next: a } }"),
+        ("copies", "struct Saved { first: view str, second: view str }\nfn copies(a: view str) -> Saved { Saved { first: a, second: a } }"),
+        ("captured", "struct Saved { first: view str, next: view str }\nfn captured(a: str, b: view str) -> Saved { Saved { first: a, next: b } }"),
+        ("sides", "struct Saved { first: view str, next: view str }\nfn sides(a: str, b: str) -> Saved { Saved { first: b, next: a } }"),
+        ("chooseBundle", "struct Saved { first: view str, next: view str }\nfn chooseBundle(a: view str, b: view str, swap: bool) -> Saved { if swap { Saved { first: b, next: a } } else { Saved { first: a, next: b } } }"),
+        ("packChoice", "struct Saved { first: view str, next: view str }\nfn packChoice(a: view str, b: view str, swap: bool) -> Saved { let part = if swap { b } else { a }; Saved { first: part, next: a } }"),
+        ("nestedView", "struct Saved { first: view str, next: view str }\nfn nestedView(src: Saved) -> view str { src.first }"),
+        ("mixRecord", "struct Saved { first: view str, next: view str }\nstruct Game { name: str, score: u64 }\nfn mixRecord(mut g: Game, v: view str) -> Saved { g.score += 1u64; Saved { first: v, next: g.name } }"),
+        ("packIndex", "struct Saved { first: view str, next: view str }\nfn packIndex(xs: [view str], i: u64, j: u64) -> Saved { Saved { first: xs[j], next: xs[i] } }"),
+        ("packedTrio", "struct Saved { first: view str, next: view str, third: view str }\nfn packedTrio(a: view str, b: view str, c: view str) -> Saved { Saved { first: b, next: c, third: a } }"),
     ]
     for (name, src) in cases {
         let p = compile_probe_closed("namespace p;\n$src", ".$name")?

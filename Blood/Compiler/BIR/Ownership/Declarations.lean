@@ -21,18 +21,72 @@ def ticket (m : Wire.Module) (id : Wire.Id .type) : Bool :=
       m.types[f.ty.index]?.any fun ty =>
         ty == .unit || ty == .bool || ty == .scalar .u64
 
+/-- Closed, nonempty plain records made solely of shared handles. A
+linear record carries an ownership obligation even when its layout
+happens to consist of the same views. -/
+def viewRecord (m : Wire.Module) (parent : Nat) : Option Wire.RecordDef := do
+  let d ← declaration m parent
+  guard (d.discipline == .plain && !d.fields.isEmpty && d.fields.all fun f =>
+    m.types[f.ty.index]? matches some (.view _))
+  return d
+
+/-- The linker can append several nodes for the same view. Compare the
+actual element ordinals without collapsing distinct nominal types. -/
+def viewField (m : Wire.Module) (f : Wire.Field) (ty : Wire.Id .type) : Bool :=
+  match m.types[f.ty.index]? with
+  | some (.view elem) => m.types[ty.index]? == some (.view elem)
+  | _ => false
+
+theorem viewField_same {m : Wire.Module} {f : Wire.Field} {ty : Wire.Id .type}
+    (ok : viewField m f ty = true) :
+    ∃ elem, m.types[f.ty.index]? = some (.view elem) ∧ m.types[ty.index]? = some (.view elem) := by
+  unfold viewField at ok
+  split at ok <;> try contradiction
+  exact ⟨_, by assumption, eq_of_beq ok⟩
+
+theorem viewRecord_declared {m : Wire.Module} {parent : Nat} {d : Wire.RecordDef}
+    (ok : viewRecord m parent = some d) :
+    declaration m parent = some d ∧ d.discipline = .plain ∧ d.fields ≠ [] ∧
+      ∀ field ∈ d.fields, ∃ elem, m.types[field.ty.index]? = some (.view elem) := by
+  obtain ⟨row, decl, more⟩ := Option.bind_eq_some_iff.mp ok
+  obtain ⟨_, accepted, result⟩ := Option.bind_eq_some_iff.mp more
+  cases result
+  simp [guard, List.all_eq_true] at accepted
+  refine ⟨decl, accepted.1, accepted.2.1, ?_⟩
+  intro field mem
+  have check := accepted.2.2 field mem
+  split at check <;> first | contradiction | exact ⟨_, by assumption⟩
+
+theorem ticket_excludes_views {m : Wire.Module} {ty : Wire.Id .type}
+    (linear : ticket m ty = true) : viewRecord m ty.index = none := by
+  simp only [ticket, Option.any_eq_true, Bool.and_eq_true, beq_iff_eq] at linear
+  obtain ⟨row, decl, kind, _⟩ := linear
+  simp [viewRecord, decl, kind, guard]
+
 /-- The field table is reconstructed without using the graph's paths. -/
 def fields (m : Wire.Module) : List Projection :=
   (List.range m.types.length).flatMap fun parent =>
     (declaration m parent).toList.flatMap fun d =>
       d.fields.zipIdx.map fun (f, i) => ⟨parent, .field i, f.ty.index⟩
 
+/-- A checked graph uses the earliest number for a view type. A linked
+declaration can use a separate appended number for the same handle. The
+original layout remains available in `fields` for checking store operands. -/
+def graphType (m : Wire.Module) (id : Nat) : Nat :=
+  match m.types[id]? with
+  | some (.view elem) => m.types.idxOf (.view elem)
+  | _ => id
+
+/-- Reindex only equivalent view children for the typing judgment. -/
+def graphFields (m : Wire.Module) : List Projection :=
+  (fields m).map fun p => {p with child := graphType m p.child}
+
 /-- The graph may list a field more than once in access order. Each
 such row must agree with the independently decoded layout. Indices
 derive their element type from the slice node in the ordinary checker. -/
 def acceptsProjection (m : Wire.Module) (p : Projection) : Bool :=
   match p.step with
-  | .field _ => (fields m).contains p
+  | .field _ => (graphFields m).contains p
   | .index _ => true
   | .unionField _ | .payload .. | .deref => false
 
