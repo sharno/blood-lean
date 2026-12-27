@@ -873,6 +873,29 @@ recorded pair. The native samples supply all hypotheses, including a
 the children and substitutions. The proof makes no claim that every
 rejection rules out every possible substitution.
 
+#### Repeated calls and initialization
+
+[`Checked.many`](Tests/Infer/Unify/Sequence.lean) runs an arbitrary
+list of equations on a single body, allowing further calls after a
+rejection. It preserves request order and proves every successful
+equation in the same final arena. The [budget](Blood/Compiler/Infer/Unify/Sequence.lean)
+for the entire sequence is still two journal entries per initially
+free root. `speculate_total` opens an extra mark and rolls back the
+whole sequence using that budget. The resulting arena is exactly the
+caller's, and its new scratch is safe for the next search.
+
+The [native replay](Tests/Infer/Unify/Replay.lean) joins seven successive
+calls in the [Blood harness](bridge/inference_tests.blood), including
+a merge, a failed occurs check and a binding. It checks the outer
+rollback against the next captured input and executes the eighth
+call from the restored state.
+
+The [constructor](Tests/Infer/Fresh/Initial.lean) supplies all the
+preconditions for an initially empty body. An existing type table
+can also start with this empty inference table given a checked
+acyclic order, no inference references and the arithmetic bounds.
+Both immutable columns stay aligned across calls.
+
 ### Place overlap and hole identity
 
 The [shared rule](Blood/Compiler/Overlap/Specification.lean) distinguishes
