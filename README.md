@@ -969,6 +969,22 @@ against the pinned constant. The hash remains an arbitrary pure
 function of the modeled row. The proof assumes the vector primitives
 can allocate the required storage.
 
+[`Tests.Signature.total`](Tests/Infer/Intern/Checked.lean) runs the
+parsed fresh allocator with the signature guards and the borrowed
+interner linked. In a valid state with no outstanding transaction, a
+table containing Unit and at most 2^32 rows either returns a new
+singleton and its canonical ID or reports the parsed malformed
+diagnostic without changing the three mutable arguments. Unit ensures
+the variable ordinal made before the count check is representable even
+on the first call with a full type table. With open marks the success
+theorem takes the additional journal bound explicitly.
+
+The signature layer preserves all other checker cache fields. Its
+[size guard](Tests/Infer/Intern/Wrapper.lean) checks the parsed early
+return for every non-aggregate type, including inference variables.
+Arrays, tuples and SIMD rows enter a separate layout calculation.
+The current interpreter stops there.
+
 ### Place overlap and hole identity
 
 The [shared rule](Blood/Compiler/Overlap/Specification.lean) distinguishes

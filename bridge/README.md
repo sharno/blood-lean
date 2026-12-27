@@ -312,6 +312,10 @@ sed -n '289,295p' "$work/compiler/ir/ty.blood" | cmp bridge/upstream/ty_ix_grow.
 sed -n '299,315p' "$work/compiler/ir/ty.blood" | cmp bridge/upstream/ty_ix_sync.blood -
 sed -n '339,344p' "$work/compiler/ir/ty.blood" | cmp bridge/upstream/ty_ix_record_hashed.blood -
 sed -n '419,433p' "$work/compiler/ir/ty.blood" | cmp bridge/upstream/ty_ix_intern_borrowed.blood -
+sed -n '4,4p' "$work/compiler/check/sig/type.blood" | cmp bridge/upstream/sig_type_gap.blood -
+sed -n '355,393p' "$work/compiler/check/sig/type.blood" | cmp bridge/upstream/sig_type_size_ok_with.blood -
+sed -n '395,397p' "$work/compiler/check/sig/type.blood" | cmp bridge/upstream/sig_type_rows_fit.blood -
+sed -n '505,509p' "$work/compiler/check/sig/type.blood" | cmp bridge/upstream/sig_type_intern_with.blood -
 sed -n '55,63p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream/infer_origin_site.blood -
 sed -n '186,195p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream/infer_fresh.blood -
 sed -n '198,198p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream/infer_ty_of.blood -

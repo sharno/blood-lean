@@ -1,0 +1,3 @@
+priv fn sig_type_rows_fit(table: blood.Types) fails { blood.Unsupported } {
+    if table.nodes.len() > std.u32.MAX.to_u64() { fail sig_gap(blood.Construct.Malformed) }
+}

@@ -1,0 +1,5 @@
+pub fn sig_type_intern_with(mut table: blood.Types, mut ix: TypeInterner, node: blood.TyNode) -> blood.TyId fails { blood.Unsupported } {
+    sig_type_rows_fit(table)?
+    sig_type_size_ok_with(table, mut ix, node)?
+    ix.inner.intern_borrowed(mut table, node)
+}

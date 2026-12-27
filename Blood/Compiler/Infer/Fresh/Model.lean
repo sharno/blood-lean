@@ -36,14 +36,29 @@ theorem absent (ready : Ready nodes a) : node a ∉ nodes := by
 
 /-- Distinct variables require distinct canonical rows, even if
 noncanonical duplicates also exist. -/
-theorem count (ready : Ready nodes a) : a.table.rows.slots.length ≤ nodes.length := by
+theorem count_variables (ready : Ready nodes a) :
+    a.table.rows.slots.length ≤ (nodes.filterMap variableOf).length := by
   have sub : List.range a.table.rows.slots.length ⊆ (nodes.filterMap variableOf).map Var.index := by
     intro i mem
     obtain ⟨t, _, hit⟩ := ready.canonical ⟨i⟩ (List.mem_range.mp mem)
     exact List.mem_map.mpr ⟨⟨i⟩, List.mem_filterMap.mpr ⟨_, List.mem_of_getElem? hit, rfl⟩, rfl⟩
   have bound := List.nodup_range.length_le_of_subset sub
   rw [List.length_range, List.length_map] at bound
-  exact Nat.le_trans bound (List.length_filterMap_le ..)
+  exact bound
+
+theorem count (ready : Ready nodes a) : a.table.rows.slots.length ≤ nodes.length :=
+  Nat.le_trans (count_variables ready) (List.length_filterMap_le ..)
+
+/-- A concrete row, for example the initial Unit, leaves a representable
+variable ordinal even when the last legal type ID is already in use. -/
+theorem count_strict {row : Ty} (ready : Ready nodes a) (member : row ∈ nodes)
+    (concrete : variableOf row = none) : a.table.rows.slots.length < nodes.length := by
+  obtain ⟨prefixRows, suffix, rfl⟩ := List.mem_iff_append.mp member
+  apply Nat.lt_of_le_of_lt (count_variables ready)
+  have left := List.length_filterMap_le (f := variableOf) (l := prefixRows)
+  have right := List.length_filterMap_le (f := variableOf) (l := suffix)
+  simp only [List.filterMap_append, List.filterMap_cons, concrete, List.length_append, List.length_cons]
+  omega
 
 /-- The source constructs the variable ordinal before calling the
 interner. Room for another type guarantees both ordinals fit in u32. -/
