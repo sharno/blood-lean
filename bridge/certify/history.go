@@ -193,18 +193,27 @@ type rangeReport struct {
 	Transitions []transition `json:"transitions"`
 }
 
-func (refs inventory) report(commits []revision, rows []results) (rangeReport, error) {
+func (refs inventory) validateRows(commits []revision, rows []results) error {
 	if len(commits) == 0 || len(rows) != len(commits) {
-		return rangeReport{}, errors.New("incomplete scan")
+		return errors.New("incomplete scan")
+	}
+	for _, row := range rows {
+		if len(refs) == 0 || len(row) != len(refs) {
+			return errors.New("incomplete comparison")
+		}
+		if slices.ContainsFunc(row, func(s correspondence) bool { return s < identical || s > missing }) {
+			return errors.New("unobserved source")
+		}
+	}
+	return nil
+}
+
+func (refs inventory) report(commits []revision, rows []results) (rangeReport, error) {
+	if err := refs.validateRows(commits, rows); err != nil {
+		return rangeReport{}, err
 	}
 	exact := 0
 	for _, row := range rows {
-		if len(refs) == 0 || len(row) != len(refs) {
-			return rangeReport{}, errors.New("incomplete comparison")
-		}
-		if slices.ContainsFunc(row, func(s correspondence) bool { return s < identical || s > missing }) {
-			return rangeReport{}, errors.New("unobserved source")
-		}
 		if !slices.ContainsFunc(row, func(s correspondence) bool { return s != identical }) {
 			exact++
 		}

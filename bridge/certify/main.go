@@ -80,6 +80,12 @@ func run(args []string, out io.Writer) error {
 			return err
 		}
 		return report.Encode(result)
+	case len(args) == 6 && args[0] == "series":
+		result, err := repository(args[1]).series(args[2], args[3], args[4], args[5])
+		if err != nil {
+			return err
+		}
+		return report.Encode(result)
 	case len(args) == 2 && args[0] == "archive":
 		refs, err := references()
 		if err != nil {
@@ -111,7 +117,7 @@ func run(args []string, out io.Writer) error {
 		}
 		return compareRevisions(report, repo, commits)
 	default:
-		return errors.New("usage: go run ./bridge/certify (proofs | archive DIR | sources REPO REV | range REPO FROM TO | revision REPO REV SEED NEW-DIR)")
+		return errors.New("usage: go run ./bridge/certify (proofs | archive DIR | sources REPO REV | range REPO FROM TO | revision REPO REV SEED NEW-DIR | series REPO FROM TO SEED NEW-DIR)")
 	}
 }
 

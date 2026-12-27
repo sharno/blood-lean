@@ -23,14 +23,13 @@ func TestWorkspace(t *testing.T) {
 }
 
 func TestRevisionEvidence(t *testing.T) {
-	const rev = revision("7360d62a84d75491b7709ec5ebbc60d05abd0123")
-	obs := observations{Revision: rev, Ownership: "ownerTable", Graphs: "graphTable",
+	obs := observations{Ownership: "ownerTable", Graphs: "graphTable",
 		Targets: "targetTable", ViewGraphs: "handleTable"}
 	var b bytes.Buffer
 	if err := obs.render(&b); err != nil {
 		t.Fatal(err)
 	}
-	for _, key := range []string{string(rev), "ownerTable", "graphTable", "targetTable", "handleTable",
+	for _, key := range []string{"ownerTable", "graphTable", "targetTable", "handleTable",
 		"theorem ownership ", "theorem scalar ", "theorem basic ", "theorem views ",
 		`include_str "Functions.ll"`, `include_str "Modules.hex"`, `include_str "Views.hex"`} {
 		if strings.Count(b.String(), key) != 1 {

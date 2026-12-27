@@ -45,6 +45,8 @@ use `go run ./bridge/certify revision` with a local Blood repository,
 commit, bootstrap compiler and new evidence directory. It builds that
 commit, checks native answers, proves properties of the observed ownership
 graphs, BIR and LLVM, and submits the new proofs to the independent kernel.
+To check every first-parent commit between two builds, use
+[`go run ./bridge/certify series`](bridge/README.md#certifying-a-series-of-builds).
 The [source comparison](bridge/README.md#comparing-blood-revisions)
 reports which pinned source proofs need to be revisited.
 

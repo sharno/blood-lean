@@ -18,7 +18,6 @@ import (
 var revisionTemplate string
 
 type observations struct {
-	Revision   revision
 	Ownership  string
 	Graphs     string
 	Targets    string
@@ -33,31 +32,41 @@ func (o observations) render(out io.Writer) error {
 	return code.Execute(out, o)
 }
 
-// Save exactly the evidence consumed by the replayable Lean module.
+// This is the entire input to one replay. Keep provenance separate so
+// equality compares every byte of the Lean module and its three imports.
+type proofInputs struct {
+	scalars, views, functions, module string
+}
+
 // The IR decoder is an untrusted producer of terms. The proof checks
 // that printing those terms reproduces the original LLVM definitions.
-func writeEvidence(dir string, rev revision, rows probe.Transcript, ir []byte) error {
+func inputs(rows probe.Transcript, ir []byte) (proofInputs, error) {
 	decode := exec.Command("go", "run", "bridge/ir/decode/main.go", "--batch")
 	decode.Stdin = bytes.NewReader(ir)
 	decode.Stderr = os.Stderr
 	terms, err := decode.Output()
 	if err != nil {
-		return fmt.Errorf("decoding LLVM: %w", err)
+		return proofInputs{}, fmt.Errorf("decoding LLVM: %w", err)
 	}
-	o := observations{Revision: rev, Ownership: string(rows.Ownership),
+	o := observations{Ownership: string(rows.Ownership),
 		Graphs: string(rows.Graphs), Targets: string(terms), ViewGraphs: string(rows.ViewGraphs)}
 	var code bytes.Buffer
 	if err := o.render(&code); err != nil {
-		return err
+		return proofInputs{}, err
 	}
+	return proofInputs{string(rows.Modules), string(rows.ViewModules), string(ir), code.String()}, nil
+}
+
+func (p proofInputs) save(dir string, rev revision) error {
 	for _, file := range []struct {
 		name string
-		data []byte
+		data string
 	}{
-		{"Modules.hex", rows.Modules}, {"Views.hex", rows.ViewModules},
-		{"Functions.ll", ir}, {"Revision.lean", code.Bytes()},
+		{"Modules.hex", p.scalars}, {"Views.hex", p.views},
+		{"Functions.ll", p.functions}, {"Revision.lean", p.module},
+		{"source-revision", string(rev) + "\n"},
 	} {
-		if err := os.WriteFile(filepath.Join(dir, file.name), file.data, 0600); err != nil {
+		if err := os.WriteFile(filepath.Join(dir, file.name), []byte(file.data), 0600); err != nil {
 			return err
 		}
 	}

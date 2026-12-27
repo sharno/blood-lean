@@ -306,6 +306,7 @@ It leaves the source checkout and installed toolchain untouched.
   graphs and cleanup contracts. This includes 30 returning paths
   with independently specified payloads and retained owners. These four
   files are enough to replay this evidence with the same Lean project.
+  The adjacent `source-revision` file records the full Git commit.
 * The [independent proof check](#independent-proof-check) includes the
   new module and requires all four of its public theorems by name. A successful
   run emits a single JSON record with the exact revision, proof counts
@@ -317,6 +318,35 @@ Native agreement and the generated theorems concern these programs.
 Source differences are reported separately because the generated proofs
 apply to the new output even when earlier source theorems apply only to
 the pin. Run `certify sources` to require exact source agreement too.
+
+## Certifying a series of builds
+
+Choose a range whose commits build with the same seed compiler. For example,
+the following run assumes `blood` on the path is version 0.0.23.
+
+```sh
+BLOOD="$HOME/src-sharno/blood"
+first=de1daa0132a7cba12e96d7d92bc313f8981c2433
+last=31507c83e957b5b1c220c00c715a7f4a460e11ac
+out="$TMPDIR/blood-series-$first-$last"
+go run ./bridge/certify series "$BLOOD" "$first" "$last" "$(command -v blood)" "$out"
+```
+
+The command verifies the first-parent chain including both endpoints.
+For each commit it builds a fresh compiler and standard store, compares
+native behavior and saves the newly observed evidence under
+`$out/<commit>/`. It removes that build before moving to the next commit.
+Keep the Lean checkout fixed throughout the run.
+
+The kernel checks run once for each distinct set of proof inputs.
+Sharing requires byte equality of the complete `Revision.lean`,
+`Modules.hex`, `Views.hex` and `Functions.ll` within this invocation.
+The output directory must be new. The command stops at the first failure
+and emits a JSON report only after every commit has passed.
+`revisions` lists each build in order with its own source differences
+and the `proof_revision` that first passed the identical inputs.
+`proof_runs` counts independent replays. Run `certify range` to require
+exact agreement with the pinned source text throughout the same interval.
 
 ## Native comparison
 
@@ -454,8 +484,8 @@ longer matches. `missing` means the path was absent.
 
 These checks cover the selected text including comments and whitespace.
 They cannot establish the identity of a moved definition or the semantics
-of unexamined callees. Native comparisons require a build of the chosen
-revision and are a separate step.
+of unexamined callees. Use [`certify series`](#certifying-a-series-of-builds)
+for the native comparisons and proof checks on every revision in a range.
 
 ## Verifier source
 
