@@ -1,5 +1,5 @@
 // Command certify rechecks the project from the repository root.
-// A successful command writes one JSON record, suitable for a build log.
+// A completed comparison writes one JSON record, including mismatches.
 package main
 
 import (
@@ -45,6 +45,34 @@ func decode[T any](raw []byte) (T, error) {
 	return result, err
 }
 
+func references() (inventory, error) {
+	return parseInventory(os.DirFS("bridge/upstream"), selections)
+}
+
+var errSourceMismatch = errors.New("source selections differ from pinned locations")
+
+func compareRevisions(report *json.Encoder, repo repository, commits []revision) error {
+	refs, err := references()
+	if err != nil {
+		return err
+	}
+	rows, err := refs.inspect(repo, commits)
+	if err != nil {
+		return err
+	}
+	result, err := refs.report(commits, rows)
+	if err != nil {
+		return err
+	}
+	if err := report.Encode(result); err != nil {
+		return err
+	}
+	if result.Exact != result.Revisions {
+		return errSourceMismatch
+	}
+	return nil
+}
+
 func run(args []string, out io.Writer) error {
 	report := json.NewEncoder(out)
 	switch {
@@ -54,8 +82,38 @@ func run(args []string, out io.Writer) error {
 			return err
 		}
 		return report.Encode(checked)
+	case len(args) == 2 && args[0] == "archive":
+		refs, err := references()
+		if err != nil {
+			return err
+		}
+		rs, err := refs.archive(os.DirFS(args[1]))
+		if err != nil {
+			return err
+		}
+		if err := report.Encode(refs.describe(rs)); err != nil {
+			return err
+		}
+		if slices.ContainsFunc(rs, func(s correspondence) bool { return s != identical }) {
+			return errSourceMismatch
+		}
+		return nil
+	case len(args) == 3 && args[0] == "sources":
+		repo := repository(args[1])
+		commit, err := repo.resolve(args[2])
+		if err != nil {
+			return err
+		}
+		return compareRevisions(report, repo, []revision{commit})
+	case len(args) == 4 && args[0] == "range":
+		repo := repository(args[1])
+		commits, err := repo.history(args[2], args[3])
+		if err != nil {
+			return err
+		}
+		return compareRevisions(report, repo, commits)
 	default:
-		return errors.New("usage: go run ./bridge/certify proofs")
+		return errors.New("usage: go run ./bridge/certify (proofs | archive DIR | sources REPO REV | range REPO FROM TO)")
 	}
 }
 

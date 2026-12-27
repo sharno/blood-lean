@@ -353,6 +353,36 @@ must accept the file. The generated proof uses 128 ownership search
 steps, 32 graph blocks and 64 target blocks. Unsupported lowerings and
 exhausted budgets fail certification.
 
+## Comparing Blood revisions
+
+The [source manifest](certify/sources.tsv) pairs every file in
+`bridge/upstream` with an upstream path and one or more inclusive line
+ranges, or `*` for an entire file. Tabs separate the three fields. The
+manifest has one row per file, sorted by fixture name. To check an
+individual commit or a sequence of revisions in a local Blood clone, run
+
+```sh
+pin=05c5a1ce22e43727360824d182130f9f1e2b1394
+go run ./bridge/certify sources "$BLOOD" "$pin"
+go run ./bridge/certify range "$BLOOD" "$pin" origin/dev
+```
+
+The range includes both endpoints and checks every first-parent commit.
+It verifies the parent links and reads the source blob for each path
+directly from Git. Identical blobs share comparisons. The JSON record
+includes the initial result and every change of result, even when a
+later revision restores the original bytes. A nonzero exit status signals
+a difference anywhere in the range or an incomplete scan.
+`relocated` means each selected region still occurs as consecutive,
+complete lines, in order. The check still fails because the recorded
+line numbers have changed. `changed` means at least one region no
+longer matches. `missing` means the path was absent.
+
+These checks cover the selected text including comments and whitespace.
+They cannot establish the identity of a moved definition or the semantics
+of unexamined callees. Native comparisons require a build of the chosen
+revision and are a separate step.
+
 ## Verifier source
 
 [witness.blood](upstream/witness.blood) is the complete upstream file
@@ -361,68 +391,7 @@ upstream tests with the bootstrap compiler, set `work` to an unpacked
 archive of the revision above and run
 
 ```sh
-cmp bridge/upstream/LICENSE "$work/LICENSE"
-cmp bridge/upstream/witness.blood "$work/compiler/prove/witness.blood"
-cmp bridge/upstream/kernel.blood "$work/compiler/prove/kernel.blood"
-cmp bridge/upstream/place_overlap.blood "$work/compiler/ir/place_overlap.blood"
-sed -n '1,118p' "$work/compiler/own/types/paths.blood" | cmp bridge/upstream/own_paths.blood -
-sed -n '1,318p' "$work/compiler/own/sig/paths.blood" | cmp bridge/upstream/sig_paths.blood -
-sed -n '111,125p' "$work/compiler/own/sig/ceiling.blood" | cmp bridge/upstream/sig_prefix.blood -
-sed -n '69,112p' "$work/compiler/own/flow/slots.blood" | cmp bridge/upstream/flow_slots.blood -
-sed -n '113,166p' "$work/compiler/own/flow/solve.blood" | cmp bridge/upstream/flow_join.blood -
-sed -n '155,179p' "$work/compiler/own/flow/step.blood" | cmp bridge/upstream/flow_refill.blood -
-sed -n '1074,1088p' "$work/compiler/bir/types.blood" | cmp bridge/upstream/bir_place_ty.blood -
-sed -n '96p' "$work/compiler/prove/verify_bir_own.blood" | cmp bridge/upstream/bir_own_fail.blood -
-sed -n '151,183p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream/infer_trail.blood -
-sed -n '198,269p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream/infer_find.blood -
-sed -n '274,310p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream/infer_occurs.blood -
-sed -n '316,361p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream/infer_union.blood -
-sed -n '364,382p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream/infer_bind.blood -
-sed -n '269,269p' "$work/compiler/ir/ty.blood" | cmp bridge/upstream/ty_ix_new.blood -
-sed -n '271,287p' "$work/compiler/ir/ty.blood" | cmp bridge/upstream/ty_ix_place.blood -
-sed -n '317,321p' "$work/compiler/ir/ty.blood" | cmp bridge/upstream/ty_ix_find_linear.blood -
-sed -n '323,337p' "$work/compiler/ir/ty.blood" | cmp bridge/upstream/ty_ix_probe.blood -
-sed -n '201,201p' "$work/compiler/ir/ty.blood" | cmp bridge/upstream/ty_ix_limit.blood -
-sed -n '289,295p' "$work/compiler/ir/ty.blood" | cmp bridge/upstream/ty_ix_grow.blood -
-sed -n '299,315p' "$work/compiler/ir/ty.blood" | cmp bridge/upstream/ty_ix_sync.blood -
-sed -n '339,344p' "$work/compiler/ir/ty.blood" | cmp bridge/upstream/ty_ix_record_hashed.blood -
-sed -n '419,433p' "$work/compiler/ir/ty.blood" | cmp bridge/upstream/ty_ix_intern_borrowed.blood -
-sed -n '4,4p' "$work/compiler/check/sig/type.blood" | cmp bridge/upstream/sig_type_gap.blood -
-sed -n '355,393p' "$work/compiler/check/sig/type.blood" | cmp bridge/upstream/sig_type_size_ok_with.blood -
-sed -n '395,397p' "$work/compiler/check/sig/type.blood" | cmp bridge/upstream/sig_type_rows_fit.blood -
-sed -n '505,509p' "$work/compiler/check/sig/type.blood" | cmp bridge/upstream/sig_type_intern_with.blood -
-sed -n '55,63p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream/infer_origin_site.blood -
-sed -n '186,195p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream/infer_fresh.blood -
-sed -n '198,198p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream/infer_ty_of.blood -
-sed -n '238,240p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream/infer_origin_of.blood -
-sed -n '387,401p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream/infer_strip_view.blood -
-sed -n '791,793p' "$work/compiler/ir/sig.blood" | cmp bridge/upstream/sig_count.blood -
-sed -n '909,915p' "$work/compiler/ir/sig.blood" | cmp bridge/upstream/sig_hop.blood -
-sed -n '920,928p' "$work/compiler/ir/sig.blood" | cmp bridge/upstream/sig_walk.blood -
-sed -n '935,937p' "$work/compiler/ir/sig.blood" | cmp bridge/upstream/row_at.blood -
-sed -n '405,412p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream/infer_same_nominal.blood -
-sed -n '414,420p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream/infer_binders_same.blood -
-sed -n '431,435p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream/infer_memoize_pair.blood -
-sed -n '440,443p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream/infer_same_read.blood -
-sed -n '445,473p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream/infer_same_read_at.blood -
-sed -n '475,477p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream/infer_same_read_all_at.blood -
-sed -n '479,481p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream/infer_unify_list.blood -
-sed -n '483,485p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream/infer_unify_params.blood -
-sed -n '487,505p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream/infer_unify_concrete.blood -
-sed -n '507,542p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream/infer_unify_go.blood -
-sed -n '545,555p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream/infer_unify.blood -
-sed -n '581p;2683,2685p;10418,10424p' "$work/compiler/prove/verify_bir_own.blood" | cmp bridge/upstream/bir_store_guard.blood -
-sed -n '107,154p' "$work/compiler/own/flow/sources.blood" | cmp bridge/upstream/flow_sources.blood -
-sed -n '270,289p' "$work/compiler/own/flow.blood" | cmp bridge/upstream/flow_formals.blood -
-sed -n '454,464p' "$work/compiler/own/types.blood" | cmp bridge/upstream/flow_handles.blood -
-sed -n '421,425p' "$work/compiler/own/types/queries.blood" | cmp bridge/upstream/flow_queries.blood -
-sed -n '1,21p' "$work/compiler/ir/facts.blood" | cmp bridge/upstream/path_step.blood -
-sed -n '128,194p' "$work/compiler/ir/ty.blood" | cmp bridge/upstream/type_step.blood -
-sed -n '565,631p' "$work/compiler/ir/ty.blood" | cmp bridge/upstream/type_children.blood -
-sed -n '19,34p' "$work/compiler/check/types/infer.blood" | cmp bridge/upstream/type_rel.blood -
-sed -n '18,27p' "$work/compiler/ir/ty.blood" | cmp bridge/upstream/type_builtin.blood -
-sed -n '382,400p' "$work/compiler/prove/kernel/propagate.blood" | cmp bridge/upstream/signed_mul_span.blood -
-cmp bridge/upstream/grammar.blood "$work/compiler/syntax/parse/expr/grammar.blood"
+go run ./bridge/certify archive "$work"
 (cd "$work" && blood test compiler/prove/witness_tests.blood --engine native)
 (cd "$work" && blood test compiler/own/place_overlap_tests.blood --engine vm)
 (cd "$work" && blood test compiler/own/place_overlap_tests.blood --engine native)
