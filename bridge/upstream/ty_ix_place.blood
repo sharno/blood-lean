@@ -1,0 +1,17 @@
+priv fn ty_ix_place(nodes: Vec<TyNode>, hashes: Vec<u64>, mut buckets: Vec<Option<u32>>, idx: u64) {
+    let mask = buckets.len() - 1
+    let h = hashes[idx]
+    let node = nodes[idx]
+    let slot = h & mask
+    loop {
+        match buckets[slot] {
+            Option.None => { buckets[slot] = Option.Some(idx.to_u32()); break }
+            Option.Some(cand) => {
+                let c = cand.to_u64()
+                if hashes[c] == h && nodes[c] == node { break }
+                slot = (slot + 1) & mask
+                continue
+            }
+        }
+    }
+}

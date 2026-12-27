@@ -1,0 +1,15 @@
+priv fn ty_ix_probe(nodes: Vec<TyNode>, ix: TypeInterner, node: TyNode, h: u64) -> (Option<u64>, u64) {
+    let mask = ix.buckets.len() - 1
+    let slot = h & mask
+    loop {
+        match ix.buckets[slot] {
+            Option.None => break (Option<u64>.None, slot)
+            Option.Some(cand) => {
+                let c = cand.to_u64()
+                if ix.hashes[c] == h && nodes[c] == node { break (Option<u64>.Some(c), slot) }
+                slot = (slot + 1) & mask
+                continue
+            }
+        }
+    }
+}

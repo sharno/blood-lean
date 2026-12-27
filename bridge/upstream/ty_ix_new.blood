@@ -1,0 +1,1 @@
+pub fn TypeInterner.new() -> TypeInterner { TypeInterner {} }

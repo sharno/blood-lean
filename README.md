@@ -948,6 +948,15 @@ combines this model with the parsed allocation body. The type-count
 error case assumes that the variable ordinal made before the call
 fits its own 32-bit representation.
 
+The [parsed constructor and linear search](Tests/Infer/Intern/Linear.lean)
+and [both parsed bucket loops](Tests/Infer/Intern/Loops.lean) implement
+the model on its successful paths. The probe returns the exact terminal
+bucket even on a miss. Placement checks the narrowing conversion, writes
+only on a miss and preserves the original ID on a duplicate. The proofs
+account for short-circuiting the row read when hashes differ and for
+wrapping the slot after a collision. The interpreter fails on any call
+to an unlinked function.
+
 ### Place overlap and hole identity
 
 The [shared rule](Blood/Compiler/Overlap/Specification.lean) distinguishes

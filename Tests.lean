@@ -58,6 +58,7 @@ import Tests.Infer.Fresh.Growth
 import Tests.Infer.Fresh.Execute
 import Tests.Infer.Intern.Allocate
 import Tests.Infer.Intern.Collision
+import Tests.Infer.Intern.Loops
 import Tests.Types.Replay
 import Tests.Types.Walk
 import Tests.Types.Views

@@ -1,0 +1,5 @@
+priv fn ty_ix_find_linear(nodes: Vec<TyNode>, node: TyNode) -> Option<u64> {
+    for i in 0..nodes.len() {
+        if nodes[i] == node { break Option.Some(i) }
+    } else { Option<u64>.None }
+}
