@@ -896,6 +896,26 @@ can also start with this empty inference table given a checked
 acyclic order, no inference references and the arithmetic bounds.
 Both immutable columns stay aligned across calls.
 
+#### Adding variables and structural types
+
+The [allocation proof](Blood/Compiler/Infer/Fresh/Correct.lean) starts
+at the point where the interner appends the requested inference row.
+No earlier row can name the new variable. The number of variables is
+bounded by the number of type rows, so room for a new type ID also
+provides room for its variable ID. A fresh root adds two potential
+undo entries. With no open caller mark the row limit already implies
+the required journal space.
+
+Adding this row preserves all old paths, class populations, dependency
+edges and normalized heads. The [composition theorem](Tests/Infer/Fresh/Growth.lean)
+runs the checked comparisons after allocation and keeps all earlier
+solutions, the new name and the diagnostic origin. Two native inputs
+are reconstructed from the empty table and the initial unit type.
+[Structural rows](Blood/Compiler/Infer/Fresh/Concrete.lean) may use
+variables as children. Their acyclicity proof requires old child IDs
+to be in bounds and the new children to point into the existing body.
+The tests exhibit a two-row cycle when the first requirement is dropped.
+
 ### Place overlap and hole identity
 
 The [shared rule](Blood/Compiler/Overlap/Specification.lean) distinguishes
