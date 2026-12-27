@@ -74,6 +74,7 @@ private def record (infer : Infer) (scope : Context) : Expr → Fields → Optio
 private def cases (infer : Infer) (scope : Context) (pos : Position) (k : Kind) :
     Arms → Option (Table scope k)
   | .nil => some []
+  | .forward => none
   | .cons key body tail => do
     let code ← check infer scope pos k body
     return (key, code) :: (← cases infer scope pos k tail)
@@ -82,6 +83,7 @@ private def cases (infer : Infer) (scope : Context) (pos : Position) (k : Kind) 
 private def alternatives (infer : Infer) (scope : Context) (pos : Position) (k r : Kind) :
     Arms → Option (List (Alternative scope k r))
   | .nil => some []
+  | .forward => none
   | .cons key body tail => do
     let p ← Pattern.read k key
     let code ← check infer (p.names ++ scope) pos r body
@@ -260,20 +262,22 @@ private theorem cases_eq (rec : Respects l r f g) (env : Context) (pos : Positio
     (arms : Arms) (h : Agree l r arms.calls) : cases f env pos k arms = cases g env pos k arms := by
   induction arms using cases.induct with
   | case1 => rfl
-  | case2 key body tail ih =>
+  | case2 => rfl
+  | case3 key body tail ih =>
     rw [Arms.calls, agree_append] at h
     simp only [cases, check, rec body h.1, ih h.2]
-  | case3 => rfl
+  | case4 => rfl
 
 private theorem alternatives_eq (rec : Respects l r f g) (env : Context) (pos : Position)
     (k t : Kind) (arms : Arms) (h : Agree l r arms.calls) :
     alternatives f env pos k t arms = alternatives g env pos k t arms := by
   induction arms using alternatives.induct with
   | case1 => rfl
-  | case2 key body tail ih =>
+  | case2 => rfl
+  | case3 key body tail ih =>
     rw [Arms.calls, agree_append] at h
     simp only [alternatives, check, rec body h.1, ih h.2]
-  | case3 key test body tail ih =>
+  | case4 key test body tail ih =>
     simp only [Arms.calls, agree_append] at h
     simp only [alternatives, check, rec test h.1.1, rec body h.1.2, ih h.2]
 

@@ -31,6 +31,7 @@ private def result (read : Infer) (Γ : Context) (k : Option Kind) (e : Expr) :
 private def rows (build : Build r) (Γ : Context) (k : Option Kind) (t : Kind) :
     Arms → Option (List (Row Γ r k t))
   | .nil => some []
+  | .forward => none
   | .cons key body tail => do
     let pat ← Pattern.read t key
     let code ← build (pat.names ++ Γ) k body
@@ -38,7 +39,7 @@ private def rows (build : Build r) (Γ : Context) (k : Option Kind) (t : Kind) :
   | .guarded .. => none
 
 private def guarded : Arms → Bool
-  | .nil => false
+  | .nil | .forward => false
   | .cons _ _ tail => guarded tail
   | .guarded .. => true
 

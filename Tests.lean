@@ -22,6 +22,7 @@ import Tests.Signed
 import Tests.Surface
 import Tests.Surface.ControlValues
 import Tests.Surface.Bindings
+import Tests.Surface.Forward
 import Tests.SurfaceGraph
 import Tests.BlockOrder
 import Tests.BlockSource

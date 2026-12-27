@@ -89,6 +89,8 @@ match can have a different type from the errors raised in its arms. -/
 inductive Branches (A : Actions L) (err : L.Kind) : L.Kind → L.Scope → Option L.Kind → Type where
   /-- Reaching the end is outside the supported exhaustive fragment. -/
   | nil {a Γ k} : Branches A err a Γ k
+  /-- Re-raise the caught value without changing the current environment. -/
+  | forward {Γ k} : Branches A err err Γ k
   /-- Try this pattern before the remaining patterns. -/
   | cons {a Γ k Δ} (pat : L.Pattern a Δ) (body : Fallible A err (Δ ++ Γ) k)
       (tail : Branches A err a Γ k) : Branches A err a Γ k
@@ -133,6 +135,7 @@ def erase {Γ : L.Scope} {k : Option L.Kind} : Fallible A err Γ k → Surface.E
 def eraseArms {a : L.Kind} {Γ : L.Scope} {k : Option L.Kind} :
     Branches A err a Γ k → Surface.Arms
   | .nil => .nil
+  | .forward => .forward
   | .cons pat body tail => .cons (L.pattern pat) body.erase (eraseArms tail)
 end
 
@@ -245,11 +248,22 @@ def runArms (M : Runtime A) (fuel : Nat) :
     {a : L.Kind} → {Γ : L.Scope} → {k : Option L.Kind} → Branches A err a Γ k → M.Value a → M.Env Γ →
       Execution M err Γ k
   | _, _, _, .nil, _, _ => none
+  | _, _, _, .forward, e, env => some (.failed e, env)
   | _, _, _, .cons pat body tail, e, env =>
     match M.select pat e with
     | some locals => pop _ (body.run M fuel (prepend locals env))
     | none => runArms M fuel tail e env
 end
+
+/-- A forwarding catch leaves every result, including its post-state,
+identical to that of its protected operation. -/
+theorem handle_forward {k : Option L.Kind} (q : Fallible A err Γ k)
+    (M : Runtime A) (fuel : Nat) (env : M.Env Γ) :
+    (Fallible.handle q .forward).run M fuel env = q.run M fuel env := by
+  rw [run]
+  cases q.run M fuel env with
+  | none => rfl
+  | some pair => obtain ⟨result, _⟩ := pair; cases result <;> rfl
 
 /-- Expose a typed error or successful return and the final environment. -/
 def exec (q : Fallible A err Γ none) (M : Runtime A) (fuel : Nat) (env : M.Env Γ) :

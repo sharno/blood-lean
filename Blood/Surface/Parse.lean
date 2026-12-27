@@ -66,10 +66,15 @@ private inductive Position where
   | condition
   | value
 
+-- Blood only permits a final unguarded _ => ? in a catch.
+private inductive Dispatch where
+  | cases
+  | handlers
+
 private structure Rules where
   expr : Position → Nat → Parser Expr
   block : Parser Expr
-  arms : Parser Arms
+  arms : Dispatch → Parser Arms
 
 private def component (sub : Rules) : Parser (Option (String × Expr))
   | .punct '.' :: .punct '.' :: rest => some (none, rest)
@@ -174,7 +179,7 @@ private def forLoop (sub : Rules) (name : String) : Parser Expr := fun input => 
 private def primary (sub : Rules) (pos : Position) : Parser Expr
   | .word "try" :: .punct '{' :: inside => do
     let (body, .word "catch" :: .punct '{' :: cases) ← sub.block inside | none
-    let (handlers, tail) ← sub.arms cases
+    let (handlers, tail) ← sub.arms .handlers cases
     return (.handle body handlers, tail)
   | .word "loop" :: .punct '(' :: .word name :: rest => do
     let (note, .punct '=' :: start) ← annotation rest | none
@@ -207,7 +212,7 @@ private def primary (sub : Rules) (pos : Position) : Parser Expr
   | .word "if" :: rest => conditional sub rest
   | .word "match" :: rest => do
     let (subject, .punct '{' :: cases) ← sub.expr .condition 0 rest | none
-    let (arms, tail) ← sub.arms cases
+    let (arms, tail) ← sub.arms .cases cases
     return (.casesOf subject arms, tail)
   | .punct '(' :: .punct ')' :: rest => some (.unitValue, rest)
   | .punct '(' :: rest => do
@@ -392,12 +397,17 @@ private def statements (sub : Rules) : Parser Expr
     | .call .., .coalesce :: .word "assert" :: rest =>
       let (condition, tail) ← sub.expr .value 0 rest
       continueBlock sub (.orAssert value condition) tail
-    | .call .., _ | .propagate .., _ => continueBlock sub value after
+    | .call .., _ | .propagate .., _ | .iterate .., _ => continueBlock sub value after
     | _, .punct '}' :: rest => return (value, rest)
     | _, _ => none
 
-private def arms (sub : Rules) : Parser Arms
+private def arms (sub : Rules) (dispatch : Dispatch) : Parser Arms
   | .punct '}' :: tail => some (.nil, tail)
+  | .word "_" :: .arm :: .punct '?' :: .punct '}' :: tail
+  | .word "_" :: .arm :: .punct '?' :: .punct ',' :: .punct '}' :: tail =>
+    match dispatch with
+    | .handlers => some (.forward, tail)
+    | .cases => none
   | input => do
     let (key, clause) ← sub.expr .value 0 input
     let (make, body) ← match clause with
@@ -419,13 +429,13 @@ private def arms (sub : Rules) : Parser Arms
     let rest := match more with
       | .punct ',' :: tail => tail
       | _ => more
-    let (tail, result) ← sub.arms rest
+    let (tail, result) ← sub.arms dispatch rest
     return (make value tail, result)
 
 -- A smaller layer parses every nested expression, branch or subsequent
 -- statement. Exhaustion is failure, even in the middle of a suffix.
 private def rules : Nat → Rules
-  | 0 => ⟨fun _ _ _ => none, fun _ => none, fun _ => none⟩
+  | 0 => ⟨fun _ _ _ => none, fun _ => none, fun _ _ => none⟩
   | n+1 =>
     let sub := rules n
     ⟨expression sub (n+1), statements sub, arms sub⟩

@@ -39,7 +39,7 @@ def Fields.calls : Fields → List String
 
 /-- Patterns are static keys. Only the bodies of arms can call functions. -/
 def Arms.calls : Arms → List String
-  | .nil => []
+  | .nil | .forward => []
   | .cons _ x xs => x.calls ++ xs.calls
   | .guarded _ c x xs => c.calls ++ x.calls ++ xs.calls
 end

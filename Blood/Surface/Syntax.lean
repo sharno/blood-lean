@@ -219,6 +219,8 @@ deriving DecidableEq, Repr
 inductive Arms where
   /-- No more alternatives. -/
   | nil
+  /-- A final unguarded wildcard propagates the original failure. -/
+  | forward
   /-- A pattern, its branch and the remaining alternatives. -/
   | cons (key body : Expr) (tail : Arms)
   /-- Conditional alternative. The guard can use pattern bindings. -/
