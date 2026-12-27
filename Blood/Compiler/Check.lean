@@ -23,14 +23,14 @@ instance (p q : Place) : Decidable (Separate p q) := by
   unfold Separate
   infer_instance
 
-/-- A scalar subscript of a shared parameter is only an initialization
-fact. Its bits always come from memory at the evaluated address. -/
+/-- Shared elements carry scalar bits or a handle to an external lender.
+Neither case allocates an ownership right per index expression. -/
 def Body.sharedIndex (b : Body) (p : Place) : Bool :=
   match p.root, p.steps with
-  | .local i, [.index _] => b.binders[i]? == some .view && (b.typeOf p).any Ty.bits
+  | .local i, [.index _] => b.binders[i]? == some .view && (b.typeOf p).any Ty.copyable
   | _, _ => false
 
-/-- Distinct registers may address the same read-only scalar element.
+/-- Distinct registers may address the same read-only element.
 Overlapping ownership or mutable permissions still require separation. -/
 def Body.Compatible (b : Body) (p q : Place) : Prop :=
   p ≠ q ∧ (Separate p q ∨ (b.sharedIndex p = true ∧ b.sharedIndex q = true))

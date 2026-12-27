@@ -18,7 +18,7 @@ instead propagates the original lender in the store operation. -/
 def anchors (s : Store α) : Intrinsic → List Arg → Bool
   | .lend, [.site site] => (s.lookup site.place).any fun v => decide (Anchor v)
   | .lend, _ | .len, _ | .slice, _ | .borrow, _ | .regionSlice, _ |
-    .unwindBegin, _ | .unwindEnd, _ => true
+    .unwindBegin, _ | .unwindEnd, _ | .releaseText, _ => true
 
 /-- This guard is used to check a graph. The original store
 operations remain independent of the proof and the summaries. -/

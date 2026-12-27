@@ -93,14 +93,19 @@ def Place.indexed (p : Place) : Bool :=
   | .index _ => true
   | .field _ | .deref | .payload .. | .unionField _ => false
 
-/-- A check on the resolved release, independent of liveness and occupancy. -/
-def Site.permits (s : Site) (ty : Ty) : Bool :=
-  match s.how, s.release with
-  | .value, .copy | .copy, .copy => ty.bits || (match ty with
+/-- Copying a shared handle forwards the lender. It cannot create an
+independent owner, even when two subscripts name the same element. -/
+def Ty.copyable (ty : Ty) : Bool :=
+  ty.bits || (match ty with
     | .view _ => true
     | .unit | .never | .bool | .int .. | .text | .array .. | .slice _ | .named .. | .mut _ |
       .closure .. |
       .float _ | .param _ | .tuple _ | .simd .. | .buf _ | .fn .. | .variant .. | .infer _ => false)
+
+/-- A check on the resolved release, independent of liveness and occupancy. -/
+def Site.permits (s : Site) (ty : Ty) : Bool :=
+  match s.how, s.release with
+  | .value, .copy | .copy, .copy => ty.copyable
   | .value, .take | .move, .take => !s.place.indexed
   | .view, .read | .value, .read => !s.place.indexed
   | .mut, _ | .move, _ | .copy, _ | .view, _ | .value, .dropAfter => false
@@ -151,7 +156,7 @@ def Body.intrinsicOK (b : Body) (out : Ty) (op : Intrinsic) (args : List Arg) : 
     b.typeOf (temp n) == some (.int false 64) &&
       (b.temps[init]?).any fun elem => out == .slice elem && (b.types[elem]?).any Ty.bits
   | .lend, _ | .len, _ | .slice, _ | .borrow, _ | .regionSlice, _ |
-    .unwindBegin, _ | .unwindEnd, _ => false
+    .unwindBegin, _ | .unwindEnd, _ | .releaseText, _ => false
 
 /-- Each operand must be a shared view. A record carries the declared field
 types translated into this body's table. Arrays supply a length and element. -/

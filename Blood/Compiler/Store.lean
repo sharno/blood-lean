@@ -150,7 +150,7 @@ def Store.primitive (s : Store α) (op : Intrinsic) (args : List Arg) : Option (
       | some .hole | some .bits | some (.package ..) | none => none
     else none
   | .lend, _ | .len, _ | .slice, _ | .borrow, _ | .regionSlice, _ |
-    .unwindBegin, _ | .unwindEnd, _ => none
+    .unwindBegin, _ | .unwindEnd, _ | .releaseText, _ => none
 
 /-- Collect a shared reference from each operand. A hole or owner cannot
 be smuggled into a view package by claiming a view type for a temporary. -/

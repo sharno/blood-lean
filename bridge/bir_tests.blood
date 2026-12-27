@@ -1,6 +1,25 @@
 /// Emit the linker's exact bytes. No compiler-provided table projection is used.
 namespace blood.own;
 
+// The selected function must be the final definition before the sentinel.
+// Isolated probes supply their own in-memory identities, as in the linker tests.
+priv fn lean_linked(name: str, p: ProbeBody, checked: CheckedBody, move all: blood.Sigs, faults: blood.link.UnitFaults)
+    -> blood.link.LinkedBir fails { blood.Unsupported, std.Malformed, compiler.InvalidBir, compiler.BodyGap, blood.link.RtMissing } {
+    all.lineages = [blood.DefSubject.Instance { id: h } for h in all.defs]
+    let id = all.defs[p.env.defs.len()]
+    let planned = blood.link.plan_unit(checked, [], p.env)?
+    let scan = blood.link.instance_scan(planned.unit, id, p.env)?
+    let unit = blood.link.LinkUnit { id, unit: planned.unit, refs: scan.refs, nominals: scan.nominals, symbol: .Some(compiler.public_symbol(name)) }
+    blood.link.link_bir_named([unit], all, [], [], [], "x86_64-unknown-linux-gnu",
+        compiler.EntryAbi.Library, .None, blood.link.LinearPolicy.AllowWithProof, faults)?
+}
+
+priv fn lean_wire(move linked: blood.link.LinkedBir) -> str fails { std.Malformed } {
+    let wire = blood.link.write_module(linked.wire, linked.frames, compiler.WIRE_VERSION)?
+    let _ = compiler.decode_version(wire.view_of(), compiler.WIRE_VERSION)?
+    std.text.to_hex(wire)
+}
+
 test "emit linked BIR to Lean" {
     let cases = [
         ("constant", "fn constant() -> u64 { 42u64 }"),
@@ -15,19 +34,10 @@ test "emit linked BIR to Lean" {
         let after = compile_probe_closed("namespace p;\n$src\nfn endOfUnit() {}", ".endOfUnit")?
         let all = after.env
         assert all.defs.len() == p.env.defs.len() + 1
-        // The isolated probe has no store. Give each definition the same
-        // instance identity as the linker's own in-memory fixtures.
-        all.lineages = [blood.DefSubject.Instance { id: h } for h in all.defs]
-        let id = all.defs[p.env.defs.len()]
-        let checked = check_body_full(p.cfg, p.env, p.callees, .None)?
-        let planned = blood.link.plan_unit(checked, [], p.env)?
-        let scan = blood.link.instance_scan(planned.unit, id, p.env)?
-        let unit = blood.link.LinkUnit { id, unit: planned.unit, refs: scan.refs, nominals: scan.nominals, symbol: .Some(compiler.public_symbol(name)) }
-        let linked = blood.link.link_bir_named([unit], all, [], [], [], "x86_64-unknown-linux-gnu",
-            compiler.EntryAbi.Library, .None, blood.link.LinearPolicy.AllowWithProof, blood.link.UnitFaults.Refuse)?
-        let wire = blood.link.write_module(linked.wire, linked.frames, compiler.WIRE_VERSION)?
-        let _ = compiler.decode_version(wire.view_of(), compiler.WIRE_VERSION)?
-        let bytes = std.text.to_hex(wire)
+        let checked = check_body_full(p.cfg.clone(), p.env, p.callees, .None)?
+        let linked = lean_linked(name, p, checked, move all, .Refuse)?
+        assert linked.gaps.len() == 0
+        let bytes = lean_wire(move linked)?
         provide { std.sys.SystemStdio } { std.sys.Stdio.eprintln("BIR $name $bytes") }
     }
 }

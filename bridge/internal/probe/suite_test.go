@@ -15,6 +15,7 @@ func TestSuite(t *testing.T) {
 	for _, marker := range []string{
 		"namespace blood.own;", `test "export scalar batch"`,
 		`test "emit linked BIR to Lean"`, `test "export mixed ownership graphs to Lean"`,
+		`test "emit ownership graphs and linked BIR"`, `priv fn lean_linked(`,
 	} {
 		if bytes.Count(suite, []byte(marker)) != 1 {
 			t.Errorf("missing or repeated %s", marker)
@@ -29,16 +30,23 @@ func TestProject(t *testing.T) {
 	const live = "UNIFIED finish ⟨14, [], ⟨1, [], []⟩⟩\n"
 	const graph = "LEAN example ⟨[], []⟩\n"
 	const bir = "BIR example 424952011e\n"
-	got, err := Project(bir + live + graph)
+	const view = "VIEWGRAPH borrow ⟨[], []⟩\n"
+	const wire = "VIEWBIR borrow 424952011f\n"
+	const full = bir + live + graph + view + wire
+	got, err := Project(full)
 	if err != nil || string(got.Modules) != "example 424952011e\n" ||
+		string(got.ViewGraphs) != "[(\"borrow\", ⟨[], []⟩)]\n" ||
+		string(got.ViewModules) != "borrow 424952011f\n" ||
 		string(got.Ownership) != "[(\"finish\", ⟨14, [], ⟨1, [], []⟩⟩)]\n" ||
 		string(got.Graphs) != "[(\"example\", ⟨[], []⟩)]\n" {
 		t.Fatalf("%s %s %s: %v", got.Modules, got.Graphs, got.Ownership, err)
 	}
-	bad := strings.Replace(live, "[]", "[.unsupported]", 1)
-	for _, partial := range []string{graph + live, graph + bir, live + bir, bad + bir + graph, bir + "BIR z f\n" + live + graph} {
-		if _, err := Project(partial); err == nil {
-			t.Errorf("accepted incomplete projection %q", partial)
+	for _, line := range []string{graph, live, bir, view, wire} {
+		for _, replacement := range []string{"", strings.Fields(line)[0] + " bad .unsupported\n"} {
+			partial := strings.Replace(full, line, replacement, 1)
+			if _, err := Project(partial); err == nil {
+				t.Errorf("accepted incomplete projection %q", partial)
+			}
 		}
 	}
 }

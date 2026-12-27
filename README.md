@@ -9,7 +9,9 @@ linear ownership, effects and cleanup along the same execution.
 The [binary reader](#reading-linked-bir) also checks a fragment of
 serialized BIR directly in Lean. For ten scalar exports it connects
 the [actual linked bytes](#checking-optimized-bir) to the source,
-ownership graph and emitted LLVM.
+ownership graph and emitted LLVM. For fourteen [ownership examples](#ownership-from-linked-bir)
+it reconstructs the operations from those bytes and checks ownership,
+lender lifetimes, replacement and destruction on every path.
 
 ## Try it
 
@@ -520,8 +522,10 @@ elements. It assumes the supplied graph and uses the tree memory model.
 initialized at the point of use. Separate slots stay disjoint under any
 runtime indices, even across visits to a block. The caller protects the
 parent collection at a wildcard. Element reads copy a scalar or forward a
-shared view. Element writes require scalars. Two shared scalar reads can
-name the same element. `overlapping_reads` proves that every access to the
+shared view. Element writes require scalars. Two reads of a shared
+scalar or handle may name the same element. `shared_index_value` proves
+that no ownership right is duplicated in the initial store.
+`overlapping_reads` proves that every access to the
 parent must then be a read. [Tests](Tests/CompilerIndices.lean) reject
 overlapping mutable slots and missing index operands.
 
@@ -1498,6 +1502,57 @@ positions. It also preserves the distinction between checked and
 proof-specialized operations. Structural validation alone does not
 justify a removed check, establish an ownership invariant, or prove
 that the Blood writer implements the Lean format for arbitrary programs.
+
+### Ownership from linked BIR
+
+Consider `editAndLend(mut x: str, move y: str)`. The checked graph
+contains a store to `x`. The [linked BIR](Tests/BIR/Ownership/Views31.hex)
+also says what happens to the previous value. [`Linked.replacement`](Blood/Compiler/BIR/Ownership/Replace.lean)
+proves that every reachable replacing store consumes the old identity
+once, invalidates loans of its storage and installs the distinct owner
+from the actual source register. The register is empty afterwards.
+A subsequent view of `x` must be justified by a new loan.
+
+The [reader](Blood/Compiler/BIR/Ownership/Check.lean) reconstructs the
+signature, register and slot layout, ownership instructions and control
+flow. Ordinary registers are disjoint from addressable spill slots and
+from both private temporaries used during destruction. The comparison
+with the graph accounts for lexical scope markers, implicit drops,
+replacement and additional unused type rows. The machine executes the
+destructions even though the graph projection omits them.
+
+* [`Linked.sound`](Blood/Compiler/BIR/Ownership/Safety.lean) applies to
+  every finite prefix of the physical instruction stream. It gives
+  [the combined ownership invariant](#ownership-at-every-instruction)
+  and progress at the original instruction numbers. `Linked.cut` also
+  covers every intermediate step of a replacement.
+* [Register checks](Blood/Compiler/BIR/Ownership/Representation.lean)
+  replay the same flow invariant with a representation check at each
+  step. Occupied owned registers contain owners. Usable borrowed
+  registers carry a lender that is still live.
+* [`Linked.view` and `Linked.covered`](Blood/Compiler/BIR/Ownership/Contract.lean)
+  tie every returned handle and every access to the original graph's
+  origin and effect claims. [`Bounds.endpoints`](Blood/Compiler/BIR/Ownership/Bounds.lean)
+  proves the endpoints of a full-string slice when the four preceding
+  operations execute successfully. A subscript still needs a dynamic check.
+
+The [fixtures](Tests/BIR/Ownership/Fixtures.lean) pair fourteen graphs
+with complete modules from each compiler version. They include both
+arms of a conditional move, a view kept across an unrelated write and
+two shared handles indexed by potentially equal arguments. [Flow controls](Tests/BIR/Ownership/Controls.lean)
+change the graph and bytecode together to exercise stale handles and
+second moves. [Further tests](Tests/BIR/Ownership/Mutations.lean) alter
+loan IDs, runtime guards, registration modes and module names.
+
+This is an ownership semantics for successful instruction steps. It
+models destruction as transfer to a consumer and follows either side
+of a branch. It does not prove the native string runtime, exact string
+results, the source-to-graph translation, or the allocator. It requires
+one closed library function, no side-table lifetime transitions, and
+the [supported instruction forms](Blood/Compiler/BIR/Ownership/Lift.lean).
+The graph provides the claims and the tests supply the expected cleanup
+order. Compressed reference-counting and liveness rows are structurally
+checked. The execution computes its own store and live loans.
 
 ## Concrete scalar execution
 

@@ -1,5 +1,6 @@
 import Tests.Ownership.Batch
 import Tests.BIR.Scalar.Smoke
+import Tests.BIR.Ownership.Batch
 
 -- Generated for anomalyco/blood@{{.Revision}} by bridge/certify.
 namespace Revision
@@ -13,6 +14,15 @@ def callers : Ownership.Tests.Batch.Rows :=
 {{.Ownership}}
 theorem ownership : Ownership.Tests.Batch.Certified callers :=
   Ownership.Tests.Batch.certified (by decide +kernel)
+
+/-- Checked graphs from the string ownership probes. -/
+def handles : Compiler.BIR.Ownership.Tests.Rows :=
+{{.ViewGraphs}}
+/-- Linked modules for the same string ownership probes. -/
+def viewModules := include_str "Views.hex"
+
+theorem views : Compiler.BIR.Ownership.Tests.Certified handles viewModules :=
+  Compiler.BIR.Ownership.Tests.certified (by decide +kernel)
 
 private def graphs : Scalar.Batch.Graphs :=
 {{.Graphs}}

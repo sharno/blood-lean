@@ -20,7 +20,7 @@ func (r compiledRevision) scope() extraProofs {
 	return extraProofs{
 		modules:  []string{"Revision"},
 		env:      []string{"LEAN_PATH=" + r.dir},
-		required: []string{"Revision.ownership", "Revision.basic", "Revision.scalar"},
+		required: []string{"Revision.basic", "Revision.ownership", "Revision.scalar", "Revision.views"},
 	}
 }
 

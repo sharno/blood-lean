@@ -24,12 +24,15 @@ func TestWorkspace(t *testing.T) {
 
 func TestRevisionEvidence(t *testing.T) {
 	const rev = revision("7360d62a84d75491b7709ec5ebbc60d05abd0123")
-	obs := observations{rev, "ownerTable", "graphTable", "targetTable"}
+	obs := observations{Revision: rev, Ownership: "ownerTable", Graphs: "graphTable",
+		Targets: "targetTable", ViewGraphs: "handleTable"}
 	var b bytes.Buffer
 	if err := obs.render(&b); err != nil {
 		t.Fatal(err)
 	}
-	for _, key := range []string{string(rev), "ownerTable", "graphTable", "targetTable", "theorem ownership ", "theorem scalar ", "theorem basic ", `include_str "Functions.ll"`, `include_str "Modules.hex"`} {
+	for _, key := range []string{string(rev), "ownerTable", "graphTable", "targetTable", "handleTable",
+		"theorem ownership ", "theorem scalar ", "theorem basic ", "theorem views ",
+		`include_str "Functions.ll"`, `include_str "Modules.hex"`, `include_str "Views.hex"`} {
 		if strings.Count(b.String(), key) != 1 {
 			t.Errorf("expected one %q", key)
 		}
@@ -40,7 +43,7 @@ func TestRevisionCoverage(t *testing.T) {
 	original := sample(t).manifest
 	modules := slices.Sorted(slices.Values(slices.Concat(original.Modules, []string{"Revision"})))
 	extra := compiledRevision{t.TempDir()}.scope()
-	names := []string{"Revision.basic", "Revision.ownership", "Revision.scalar"}
+	names := []string{"Revision.basic", "Revision.ownership", "Revision.scalar", "Revision.views"}
 	candidate := func(tests, proofs []string) audit {
 		return audit{original.Declarations + len(names), modules, original.Axioms, original.Blood, tests, proofs}
 	}
@@ -55,10 +58,11 @@ func TestRevisionCoverage(t *testing.T) {
 		original,
 		candidate(original.Tests, nil),
 		candidate(original.Tests, names[1:]),
+		candidate(original.Tests, names[:3]),
 		candidate(original.Tests, slices.Concat(names, names)),
 		candidate(slices.Concat(original.Tests, names[:1]), names[1:]),
-		candidate(original.Tests, []string{names[1], names[0], names[2]}),
-		candidate(original.Tests, []string{names[0], names[1], "Revision.unrelated"}),
+		candidate(original.Tests, []string{names[1], names[0], names[2], names[3]}),
+		candidate(original.Tests, []string{names[0], names[1], names[2], "Revision.unrelated"}),
 	} {
 		if _, err := extra.verify(bad, modules); err == nil {
 			t.Errorf("accepted wrong revision evidence %#v", bad)

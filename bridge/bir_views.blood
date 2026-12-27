@@ -1,0 +1,37 @@
+// A standalone library may name implicit string helpers unavailable
+// in the in-memory environment. The gap policy lets us serialize such
+// libraries. Reject every actual gap, including any stubbed function.
+test "emit ownership graphs and linked BIR" {
+    let cases = [
+        ("identity", "fn identity(p: view str) -> view str { p }"),
+        ("passStr", "fn passStr(move s: str) -> str { move s }"),
+        ("expose", "fn expose(s: str) -> view str { s }"),
+        ("exclusive", "fn exclusive(mut s: str) -> view str { s }"),
+        ("whichever", "fn whichever(a: view str, b: view str, first: bool) -> view str { if first { a } else { b } }"),
+        ("branchView", "fn branchView(a: str, b: str, first: bool) -> view str { if first { a } else { b } }"),
+        ("sliceLoan", "fn sliceLoan(xs: [view str], i: u64) -> view str { xs[i] }"),
+        ("strSwap", "fn strSwap(mut x: str, move y: str) -> str { let old = move x; x = move y; move old }"),
+        ("strSwapWhen", "fn strSwapWhen(mut x: str, move y: str, flag: bool) -> str { if flag { let old = move x; x = move y; move old } else { move y } }"),
+        ("editAndLend", "fn editAndLend(mut x: str, move y: str) -> view str { x = move y; x }"),
+        ("borrowAndWrite", "fn borrowAndWrite(a: str, mut x: str, move y: str) -> view str { let result = a; x = move y; result }"),
+        ("discard", "fn discard(move x: str) -> u64 { x.len }"),
+        ("reorder", "fn reorder(mut x: str, mut y: str) -> view str { let a = move x; x = move y; y = move a; x }"),
+        ("twoElements", "fn twoElements(xs: [view str], i: u64, j: u64, choose: bool) -> view str { if choose { xs[i] } else { xs[j] } }"),
+    ]
+    for (name, src) in cases {
+        let p = compile_probe_closed("namespace p;\n$src", ".$name")?
+        assert p.verdict == "accepted"
+        let checked = check_body_full(p.cfg.clone(), p.env, p.callees, .None)?
+        let graph = lean_graph(name, p.cfg.paths.rows, checked, p.env)
+        let after = compile_probe_closed("namespace p;\n$src\nfn endOfUnit() {}", ".endOfUnit")?
+        let all = after.env
+        assert all.defs.len() == p.env.defs.len() + 1
+        let linked = lean_linked(name, p, checked, move all, .Gap)?
+        assert linked.gaps.len() == 0
+        let bytes = lean_wire(move linked)?
+        provide { std.sys.SystemStdio } {
+            std.sys.Stdio.eprintln("VIEWGRAPH $name $graph")
+            std.sys.Stdio.eprintln("VIEWBIR $name $bytes")
+        }
+    }
+}

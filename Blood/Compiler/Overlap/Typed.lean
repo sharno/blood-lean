@@ -161,6 +161,6 @@ theorem alias_read_only (v : Verified b) (left : p ∈ b.parameters) (right : q 
     obtain ⟨_, c⟩ := slot_type v right
     rw [(cfgAlias_iff v.typed a c).mpr apart] at possible
     contradiction
-  exact (shared_index_safe v.typed shared.1).2
+  exact (shared_index_safe (typed_effects v.typed) shared.1).2
 
 end Blood.Compiler.Overlap

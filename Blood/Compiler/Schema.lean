@@ -217,6 +217,9 @@ inductive Intrinsic where
   | unwindBegin
   /-- Restore the depth saved on cleanup entry. -/
   | unwindEnd
+  /-- Explicit destruction introduced when interpreting BIR drops and
+  replacing stores. The argument is an owned string temporary. -/
+  | releaseText
 deriving DecidableEq
 
 /-- Shapes supported by the checked view constructors. -/

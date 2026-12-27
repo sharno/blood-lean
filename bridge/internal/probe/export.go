@@ -98,22 +98,26 @@ func renderTypes(transcript string) ([]byte, error) {
 
 // Hex is only the transport through the test runner. Lean independently
 // decodes the raw module, including the name that binds it to a source.
-var wireLine = regexp.MustCompile(`^BIR [a-z][A-Za-z0-9]* (?:[0-9a-f]{2})+$`)
+var wireLine = regexp.MustCompile(`^[a-z][A-Za-z0-9]* (?:[0-9a-f]{2})+$`)
 
 func renderWire(transcript string) ([]byte, error) {
+	return wireRows(transcript, "BIR")
+}
+
+func wireRows(transcript, tag string) ([]byte, error) {
 	var out bytes.Buffer
 	for line := range strings.Lines(transcript) {
-		if !strings.HasPrefix(line, "BIR ") {
+		record, found := strings.CutPrefix(strings.TrimSuffix(line, "\n"), tag+" ")
+		if !found {
 			continue
 		}
-		record := strings.TrimSuffix(line, "\n")
 		if !wireLine.MatchString(record) {
-			return nil, fmt.Errorf("malformed BIR transport")
+			return nil, fmt.Errorf("malformed %s transport", tag)
 		}
-		fmt.Fprintln(&out, strings.TrimPrefix(record, "BIR "))
+		fmt.Fprintln(&out, record)
 	}
 	if out.Len() == 0 {
-		return nil, fmt.Errorf("missing BIR modules")
+		return nil, fmt.Errorf("missing %s modules", tag)
 	}
 	return out.Bytes(), nil
 }

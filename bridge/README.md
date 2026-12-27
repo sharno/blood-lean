@@ -70,6 +70,18 @@ the new slot format and the optimization in `twiceDiv`. These proofs
 cover this compiler output. The original source proofs still use the
 pinned revision.
 
+The [string probes](bir_views.blood) use the same linker helper with
+fourteen more closed functions. The in-memory environment lacks implicit
+string runtime bindings. The library link uses `UnitFaults.Gap` so the
+older compiler can omit these helpers. Both test batches require an
+empty gap list. The [ownership reader](../Blood/Compiler/BIR/Ownership/Check.lean)
+rejects stub traps, checks each instruction from the bytes, and uses
+the exported graph to check correspondence and obtain its effect and
+lender claims. The [batch](../Tests/BIR/Ownership/Batch.lean) specifies
+the cleanup schedule separately. To check the captured bytes, run
+`lake build Tests.BIR.Ownership.Mutations`. To generate and validate
+new ones, use the [revision command](#certifying-a-blood-build).
+
 The [vacancy probes](vacancies_tests.blood) run the closed compiler harness
 and export both accepting and rejecting examples of indexed linear stores.
 Each snapshot includes the paths, temporary value names, reachable blocks,
@@ -278,18 +290,20 @@ It leaves the source checkout and installed toolchain untouched.
 
 * The [native comparison](#native-comparison) requires all expected
   results and exact trap codes from this executable.
-* One native compiler batch produces the ten scalar graphs, twelve linked
-  modules and ten ownership declarations. The [ownership theorem](../Tests/Ownership/Batch.lean)
+* One native compiler batch produces ten scalar graphs, twelve scalar
+  modules, ten ownership declarations and fourteen more pairs of linked
+  modules and checked graphs. The [ownership theorem](../Tests/Ownership/Batch.lean)
   requires the destructor and all nine callers with their separately
   specified schedules. Each verified caller gets the combined invariant
   for every reachable instruction. Unknown origin sources fail the export.
 * [Revision.lean](certify/Revision.lean.tmpl) contains the observed
-  graphs and LLVM syntax. It reads the actual `Modules.hex` and
-  `Functions.ll`, checks the two basic probes and proves the full scalar
-  batch for all inputs. These three files are enough to replay this
+  graphs and LLVM syntax. It reads `Modules.hex`, `Views.hex` and
+  `Functions.ll`, checks the two basic probes, proves the scalar batch
+  for all inputs and verifies the new ownership modules against their
+  graphs and cleanup contracts. These four files are enough to replay this
   evidence with the same Lean project.
 * The [independent proof check](#independent-proof-check) includes the
-  new module and requires all three of its theorems by name. A successful
+  new module and requires all four of its public theorems by name. A successful
   run emits a single JSON record with the exact revision, proof counts
   and any differences from pinned source selections.
 

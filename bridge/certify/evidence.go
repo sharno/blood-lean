@@ -18,10 +18,11 @@ import (
 var revisionTemplate string
 
 type observations struct {
-	Revision  revision
-	Ownership string
-	Graphs    string
-	Targets   string
+	Revision   revision
+	Ownership  string
+	Graphs     string
+	Targets    string
+	ViewGraphs string
 }
 
 func (o observations) render(out io.Writer) error {
@@ -43,7 +44,8 @@ func writeEvidence(dir string, rev revision, rows probe.Transcript, ir []byte) e
 	if err != nil {
 		return fmt.Errorf("decoding LLVM: %w", err)
 	}
-	o := observations{rev, string(rows.Ownership), string(rows.Graphs), string(terms)}
+	o := observations{Revision: rev, Ownership: string(rows.Ownership),
+		Graphs: string(rows.Graphs), Targets: string(terms), ViewGraphs: string(rows.ViewGraphs)}
 	var code bytes.Buffer
 	if err := o.render(&code); err != nil {
 		return err
@@ -52,7 +54,8 @@ func writeEvidence(dir string, rev revision, rows probe.Transcript, ir []byte) e
 		name string
 		data []byte
 	}{
-		{"Modules.hex", rows.Modules}, {"Functions.ll", ir}, {"Revision.lean", code.Bytes()},
+		{"Modules.hex", rows.Modules}, {"Views.hex", rows.ViewModules},
+		{"Functions.ll", ir}, {"Revision.lean", code.Bytes()},
 	} {
 		if err := os.WriteFile(filepath.Join(dir, file.name), file.data, 0600); err != nil {
 			return err

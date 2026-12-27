@@ -50,10 +50,37 @@ theorem held_indices {input : Nat} {pattern : List (Step Unit)} {place : Place}
 
 variable {b : Body} {i : Nat} {block : Block}
 
-/-- A shared index slot can carry no resource. Every operation touching
-its entire parent allocation is a read, even through another register. -/
-theorem shared_index_safe {p : Place} (typed : b.typed = true) (shared : b.sharedIndex p = true) :
-    (∃ ty, b.typeOf p = some ty ∧ ty.bits = true) ∧
+/-- Copying preserves the distinction between scalar data and handles. -/
+theorem Ty.copyable_cases {ty : Ty} (copy : ty.copyable = true) :
+    ty.bits = true ∨ ∃ elem, ty = .view elem := by
+  rcases Bool.or_eq_true_iff.mp copy with bits | view
+  · exact .inl bits
+  · right
+    cases ty <;> first | contradiction | exact ⟨_, rfl⟩
+
+/-- An indexed input may be represented twice when two indices coincide.
+The two representatives can only duplicate bits or a shared handle. -/
+theorem shared_index_value {p : Place} {α : Type} (labels : Place → α)
+    (shared : b.sharedIndex p = true) :
+    b.initialCell labels p = .bits ∨ b.initialCell labels p = .loan (.held p) := by
+  unfold Body.sharedIndex at shared
+  split at shared <;> try contradiction
+  simp only [Bool.and_eq_true, Option.any_eq_true] at shared
+  obtain ⟨ty, found, copy⟩ := shared.2
+  rw [Body.initialCell, found]
+  rcases Ty.copyable_cases copy with bits | ⟨_, rfl⟩
+  · cases ty <;> first | contradiction | exact .inl rfl
+  · exact .inr rfl
+
+theorem typed_effects (typed : b.typed = true) : b.checkEffects = true := by
+  simp only [Body.typed, Bool.and_eq_true] at typed
+  exact typed.1.1.1.1.2
+
+/-- Every access to the entire parent allocation is read-only, even
+through another register. Only the effect check is needed for this. -/
+theorem shared_index_safe {p : Place} (valid : b.checkEffects = true)
+    (shared : b.sharedIndex p = true) :
+    (∃ ty, b.typeOf p = some ty ∧ ty.copyable = true) ∧
     ∀ t ∈ b.touches, t.place.root = p.root → t.mode = .read := by
   unfold Body.sharedIndex at shared
   split at shared <;> try contradiction
@@ -61,9 +88,6 @@ theorem shared_index_safe {p : Place} (typed : b.typed = true) (shared : b.share
   simp only [Bool.and_eq_true, beq_iff_eq, Option.any_eq_true] at shared
   refine ⟨shared.2, ?_⟩
   intro t member same
-  have valid : b.checkEffects = true := by
-    simp only [Body.typed, Bool.and_eq_true] at typed
-    exact typed.1.1.1.1.2
   have allowed := List.all_eq_true.mp (Bool.and_eq_true_iff.mp valid).2 t member
   have inside : j < b.binders.length := (List.getElem?_eq_some_iff.mp shared.1).choose
   cases action : t.mode with
@@ -83,7 +107,7 @@ theorem overlapping_reads {p q : Place} (typed : b.typed = true)
   rcases slots.2 with separate | shared
   · have disjoint := separate.evaluated same left right
     exact False.elim (overlap.elim disjoint.1 disjoint.2)
-  · exact (shared_index_safe typed shared.1).2
+  · exact (shared_index_safe (typed_effects typed) shared.1).2
 
 /-- Indexing cannot move ownership out of the selected element in the
 supported slice fragment. The result is a bit copy or a forwarded handle. -/
@@ -97,12 +121,7 @@ theorem indexed_read (typed : b.typed = true) (found : b.blocks[i]? = some block
   obtain ⟨ty, src, mode, dest⟩ := ok
   cases h : site.release <;> cases u : site.how <;>
     simp [Site.permits, indexed, h, u] at mode
-  all_goals
-    refine ⟨rfl, ty, src, dest, ?_⟩
-    rcases mode with bits | handle
-    · exact .inl bits
-    · right
-      cases ty <;> first | contradiction | exact ⟨_, rfl⟩
+  all_goals exact ⟨rfl, ty, src, dest, Ty.copyable_cases mode⟩
 
 /-- A supported element write can only replace a scalar, regardless of
 the numeric index chosen at runtime. -/

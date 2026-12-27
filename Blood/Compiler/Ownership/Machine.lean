@@ -23,19 +23,40 @@ def Subject.body : Subject → Body
   | .plain b => b
   | .linked _ proc => proc.decl.body
 
+/-- The untyped action of a standalone operation. A BIR destructor
+consumes its argument. Its register types are checked separately. -/
+def standalone (op : Op) : Action :=
+  match op with
+  | .intrinsic dst .releaseText args =>
+    match args with
+    | [.temp src] => .consume dst src
+    | [] | [.site _] | _ :: _ :: _ => .ordinary op
+  | .read .. | .fill .. | .scopeEnd _ | .pure .. | .call .. | .make .. | .enter _ |
+    .leave _ | .bind .. | .closure .. | .invoke .. | .intrinsic _ .len _ |
+    .intrinsic _ .slice _ | .intrinsic _ .lend _ | .intrinsic _ .borrow _ |
+    .intrinsic _ .regionSlice _ | .intrinsic _ .unwindBegin _ | .intrinsic _ .unwindEnd _ =>
+    .ordinary op
+
+/-- The only nonordinary operation here is the built-in text destructor. -/
+def primitiveOK (b : Body) : Action → Bool
+  | .ordinary op => b.opOK op
+  | .consume dst src => b.typeOf (temp dst) == some .unit && b.typeOf (temp src) == some .text
+  | .push _ | .pop .. => false
+
 /-- Calls and unwind intrinsics use the existing resolved destructor
 semantics. The ordinary machine handles shared loans, including the
 text primitives executed before or after cleanup. -/
 def decode (subject : Subject) (op : Op) : Option Action :=
   let ordinary := if subject.body.opOK op then some (.ordinary op) else none
   match subject with
-  | .plain _ => ordinary
+  | .plain b => (some (standalone op)).filter (primitiveOK b)
   | .linked library caller =>
     match op with
     | .intrinsic _ .len _ | .intrinsic _ .slice _ | .intrinsic _ .lend _ => ordinary
     | .read .. | .fill .. | .scopeEnd _ | .pure .. | .call .. | .make .. | .enter _ |
       .leave _ | .bind .. | .closure .. | .invoke .. | .intrinsic _ .borrow _ |
-      .intrinsic _ .regionSlice _ | .intrinsic _ .unwindBegin _ | .intrinsic _ .unwindEnd _ =>
+      .intrinsic _ .regionSlice _ | .intrinsic _ .unwindBegin _ | .intrinsic _ .unwindEnd _ |
+      .intrinsic _ .releaseText _ =>
       Cleanup.decode library caller op
 
 /-- One entry state, including every retained argument. -/
@@ -127,8 +148,9 @@ theorem ordinary_eq {actual : Op} (decoded : decode x op = some (.ordinary actua
   cases x with
   | plain =>
     simp only [decode] at decoded
-    split at decoded <;> cases decoded
-    rfl
+    have obs := Option.some.inj (Option.filter_eq_some_iff.mp decoded).1
+    simp only [standalone] at obs
+    split at obs <;> repeat' first | contradiction | split at obs | cases obs | rfl
   | linked program d =>
     simp only [decode] at decoded
     split at decoded
