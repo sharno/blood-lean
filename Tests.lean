@@ -59,6 +59,7 @@ import Tests.Infer.Fresh.Execute
 import Tests.Infer.Intern.Allocate
 import Tests.Infer.Intern.Collision
 import Tests.Infer.Intern.Loops
+import Tests.Infer.Intern.Borrow
 import Tests.Types.Replay
 import Tests.Types.Walk
 import Tests.Types.Views

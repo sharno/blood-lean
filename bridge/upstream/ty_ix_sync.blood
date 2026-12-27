@@ -1,0 +1,17 @@
+priv fn ty_ix_sync(nodes: Vec<TyNode>, mut ix: TypeInterner) -> bool {
+    let n = nodes.len()
+    if ix.indexed > n {
+        ix.hashes = []
+        ix.buckets = []
+        ix.indexed = 0
+    }
+    if ix.buckets.len() == 0 && n < TY_INTERN_LINEAR_LIMIT { return false }
+    if ix.indexed == n { return true }
+    if ix.buckets.len() == 0 || n * 10 > ix.buckets.len() * 7 { ty_ix_grow(nodes, mut ix, n) }
+    for i in ix.indexed..n {
+        ix.hashes.push(ty_node_hash(nodes[i]))
+        ty_ix_place(nodes, ix.hashes, mut ix.buckets, i)
+    }
+    ix.indexed = n
+    true
+}

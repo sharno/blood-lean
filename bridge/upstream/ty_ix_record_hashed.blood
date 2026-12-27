@@ -1,0 +1,6 @@
+priv fn ty_ix_record_hashed(nodes: Vec<TyNode>, mut ix: TypeInterner, h: u64, slot: u64, idx: u64) {
+    ix.hashes.push(h)
+    ix.indexed = idx + 1
+    if (idx + 1) * 10 > ix.buckets.len() * 7 { ty_ix_grow(nodes, mut ix, idx + 1) }
+    else { ix.buckets[slot] = Option.Some(idx.to_u32()) }
+}

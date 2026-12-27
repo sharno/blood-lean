@@ -957,6 +957,18 @@ account for short-circuiting the row read when hashes differ and for
 wrapping the slot after a collision. The interpreter fails on any call
 to an unlinked function.
 
+[`Tests.Intern.correct`](Tests/Infer/Intern/Borrow.lean) connects
+`TypeInterner.intern_borrowed` to all its parsed interning helpers.
+Starting with the caller invariant and space for one more ordinal,
+execution returns the first equal ID or appends exactly once. The
+updated index is usable on the next call. This includes synchronization
+that changes the cache on a hit, growth with up to 29 doublings,
+and replaying every cached ordinal when the insertion itself triggers
+growth. The [threshold](Tests/Infer/Intern/Sync.lean) is checked
+against the pinned constant. The hash remains an arbitrary pure
+function of the modeled row. The proof assumes the vector primitives
+can allocate the required storage.
+
 ### Place overlap and hole identity
 
 The [shared rule](Blood/Compiler/Overlap/Specification.lean) distinguishes

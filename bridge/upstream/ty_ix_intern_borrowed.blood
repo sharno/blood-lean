@@ -1,0 +1,15 @@
+pub fn TypeInterner.intern_borrowed(mut ix: TypeInterner, mut table: Types, node: TyNode) -> TyId {
+    if !ty_ix_sync(table.nodes, mut ix) {
+        if ty_ix_find_linear(table.nodes, node) is Option.Some(i) { return Ordinal.of(i) }
+        let n = table.nodes.len()
+        table.nodes.push(node.clone())
+        return Ordinal.of(n)
+    }
+    let h = ty_node_hash(node)
+    let (found, slot) = ty_ix_probe(table.nodes, ix, node, h)
+    if found is Option.Some(c) { return Ordinal.of(c) }
+    let n = table.nodes.len()
+    table.nodes.push(node.clone())
+    ty_ix_record_hashed(table.nodes, mut ix, h, slot, n)
+    Ordinal.of(n)
+}

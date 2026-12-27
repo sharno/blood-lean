@@ -65,6 +65,7 @@ import Blood.Compiler.Infer.Intern.Source.Linear
 import Blood.Compiler.Infer.Intern.Source.Links
 import Blood.Compiler.Infer.Intern.Source.Place
 import Blood.Compiler.Infer.Intern.Source.Probe
+import Blood.Compiler.Infer.Intern.Source.Borrow
 import Blood.Compiler.Infer.Unify.Vector.Binders
 import Blood.Compiler.Infer.Unify.Vector.Execute
 import Blood.Compiler.Infer.Unify.Nominal.Bounds

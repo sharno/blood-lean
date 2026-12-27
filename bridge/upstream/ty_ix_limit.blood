@@ -1,0 +1,1 @@
+pub const TY_INTERN_LINEAR_LIMIT: u64 = 32

@@ -1,0 +1,7 @@
+priv fn ty_ix_grow(nodes: Vec<TyNode>, mut ix: TypeInterner, min_entries: u64) {
+    let cap: u64 = 16
+    while min_entries * 10 > cap * 7 { cap = cap * 2 }
+    let buckets: Vec<Option<u32>> = Vec.filled(cap, Option<u32>.None)
+    for i in 0..ix.hashes.len() { ty_ix_place(nodes, ix.hashes, mut buckets, i) }
+    ix.buckets = buckets
+}
