@@ -1,0 +1,29 @@
+// Each graph resolves the same Ticket row and destructor. Returning a
+// view can now cross both a write to a different field and real cleanup.
+test "export mixed ownership graphs to Lean" {
+    let pre = "namespace p;\nlinear struct Ticket { raw: u64 }\nstruct Bad {}\nstruct Game { name: str, score: u64 }\nstruct Pair { a: str, b: str }\nstruct Saved { first: view str, next: view str }\n"
+    let cases = [
+        ("finish", "fn finish(move t: Ticket) { let Ticket { raw } = move t }"),
+        ("report", "fn report(move t: Ticket, mut g: Game) -> view str { defer finish(move t); g.score += 1; g.name }"),
+        ("fallible", "fn fallible(move t: Ticket, mut g: Game, bad: bool) -> view str fails { Bad } { defer finish(move t); g.score = 3u64; if bad { fail Bad {} }; g.name }"),
+        ("relay", "fn relay(move t: Ticket, name: view str) -> view str { defer finish(move t); name }"),
+        ("bundle", "fn bundle(move t: Ticket, a: view str, b: view str) -> Saved { defer finish(move t); Saved { first: b, next: a } }"),
+        ("choose", "fn choose(move a: Ticket, move b: Ticket, p: Pair, left: bool) -> view str { defer finish(move a); defer finish(move b); if left { p.a } else { p.b } }"),
+        ("drain", "fn drain(move t: Ticket, mut g: Game) -> view str { defer finish(move t); while g.score > 0u64 { g.score -= 1 }; g.name }"),
+        ("swap", "fn swap(move t: Ticket, mut p: Pair) -> view str { defer finish(move t); let a = move p.a; p.a = move p.b; p.b = move a; p.a }"),
+        ("deliver", "fn deliver(move a: Ticket, move b: Ticket, mut g: Game, bad: bool) -> Ticket fails { Bad } { defer finish(move a); errdefer finish(move b); g.score = 2u64; if bad { fail Bad {} }; move b }"),
+        ("direct", "fn direct(move t: Ticket, g: Game) -> view str { finish(move t); g.name }"),
+    ]
+    let src = std.text.join([code.clone() for (_, code) in cases], "\n")
+    let program = "$pre$src"
+    for (name, _) in cases {
+        let p = compile_probe_closed(program, ".$name")?
+        assert p.verdict == "accepted"
+        let c = check_body_full(p.cfg.clone(), p.env, p.callees, .None)?
+        let slots = lean_list(["$i" for i in p.env.slot])
+        let record = lean_resource(c.cfg, p.env)
+        provide { std.sys.SystemStdio } {
+            std.sys.Stdio.eprintln("UNIFIED $name ⟨$record, ⟨${p.env.defs.len()}, $slots, ${lean_graph(name, p.cfg.paths.rows, c, p.env)}⟩⟩")
+        }
+    }
+}

@@ -18,6 +18,23 @@ func TestRender(t *testing.T) {
 	}
 }
 
+func TestRenderOwnership(t *testing.T) {
+	const first = "UNIFIED finish ⟨14, [.int false 64], ⟨19, [], []⟩⟩"
+	const second = "UNIFIED report ⟨14, [], ⟨20, [19], []⟩⟩"
+	data, err := renderOwnership("LEAN ignore ⟨[], []⟩\n" + first + "\n" + second + "\n")
+	if err != nil || strings.Contains(string(data), "ignore") ||
+		!strings.Contains(string(data), "namespace Blood.Compiler.Ownership.Fixtures") ||
+		!strings.Contains(string(data), "def finish : ResourceProc") ||
+		!strings.Contains(string(data), "def program : List ResourceProc :=\n  [finish, report]") {
+		t.Fatalf("unexpected linked program %q (%v)", data, err)
+	}
+	for _, bad := range []string{"LEAN ignore ⟨[], []⟩", "UNIFIED x ⟨.unsupported⟩", first + "\nUNIFIED report ⟨[]"} {
+		if data, err := renderOwnership(bad); err == nil || len(data) != 0 {
+			t.Errorf("accepted malformed ownership export %q", bad)
+		}
+	}
+}
+
 func TestRenderTypes(t *testing.T) {
 	const matrix = "TYPES comparison ⟨[.infer 2], [.float 32], [], [⟨[], [], [(1, .kid 2 3 .collapse)]⟩]⟩"
 	data, err := renderTypes("LEAN ignore ⟨[], []⟩\n" + matrix + "\n")

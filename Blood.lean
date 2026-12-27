@@ -5,6 +5,7 @@ import Blood.Compiler.Exits
 import Blood.Compiler.Region.Safety
 import Blood.Compiler.Callback.View
 import Blood.Compiler.Cleanup.Safety
+import Blood.Compiler.Ownership.Replay
 import Blood.Compiler.Scope.Safety
 import Blood.Prove.Source.Correct
 import Blood.Prove.Source.Typed.Control.Query

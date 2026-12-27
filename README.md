@@ -4,6 +4,8 @@ This project formalizes parts of [Blood's ownership rules 2–5, 8–9, 11 and 1
 The view checker protects the original borrowed value through its last use.
 The move checker requires a whole mutable input and no abandoned linear
 temporaries on every structured exit.
+The [combined checker](#ownership-at-every-instruction) checks loans,
+linear ownership, effects and cleanup along the same execution.
 
 ## Try it
 
@@ -1704,6 +1706,58 @@ transfers the second to the caller on success. The proof covers the
 compiler's mask markers, leaving the runtime interrupt implementation
 and fallible destructors outside its scope.
 
+## Ownership at every instruction
+
+[`Ownership.Verified.sound`](Blood/Compiler/Ownership/Safety.lean)
+applies at every instruction boundary on every finite path through a
+certified graph. A path may visit the same block any number of times.
+The [machine](Blood/Compiler/Ownership/Machine.lean) runs the actual
+projected operations with a store, a stack of saved mask registers
+and a history of consuming calls. The [checker](Blood/Compiler/Ownership/Check.lean)
+uses a finite flow certificate. Its search budget does not bound execution.
+
+For example, [`drain`](bridge/ownership_tests.blood) writes a score in
+a loop, returns a view of the adjacent name and defers destruction of
+a ticket. [`every_iteration`](Tests/Ownership/Executions.lean) proves
+that the name slot keeps the same owner at every point, even inside the
+loop and during cleanup. The general theorem gives the following guarantees.
+
+* A [direct loan](Blood/Compiler/Ownership/Continuity.lean) traces back
+  to an instruction that borrowed its current anchor. No intervening
+  instruction has written that slot. A [refill](Blood/Compiler/Ownership/Revocation.lean)
+  cannot revive the old loan, even inside a package. Forwarded handles
+  refer to loans supplied by the caller.
+* Every incoming owner occurs exactly once across live slots and
+  [consumed identities](Blood/Compiler/Ownership/Consumption.lean).
+  This includes partially moved inputs while fields are empty.
+* The [access trace](Blood/Compiler/Ownership/Protection.lean) stays
+  within the read and write summaries under any index valuations.
+  Shared parameter cells and retained slots disjoint from the declared
+  changes keep their original ownership contents.
+* The next instruction can execute, all enabled branches can transfer,
+  the graph explicitly traps, or a [structured exit](Blood/Compiler/Ownership/Exits.lean)
+  discharges its obligations. Both returns and declared failures restore
+  borrowed inputs, reconcile the payload and cleanup order, and close the
+  mask stack. Each returned view has a surviving declared source. Blood
+  can describe a read-only result with a mutable origin on a mutable
+  parameter. [The rule](Blood/Compiler/Ownership/Origins.lean) requires
+  actual storage in that parameter and excludes forwarded handles.
+
+[Kernel tests](Tests/Ownership/Examples.lean) cover 50 original standalone
+bodies, seven earlier cleanup callers and nine new callers sharing one
+destructor. [Negative tests](Tests/Ownership/Controls.lean) separate
+static rejections from failures that need execution or exit checks.
+The [path evaluator](Blood/Compiler/Ownership/Replay.lean) also witnesses
+specific branches, output registers and destructor orders.
+
+This theorem concerns the projected graph. It assumes the input layout
+and represents contents by scalar availability, owner identity or loan
+source. It explores both sides of a branch and makes no termination claim.
+Cleanup schedules are supplied separately. Consuming calls use the
+one-field non-failing destructor fragment. The theorem excludes arbitrary
+aliasing between formals, mutable references as values, concurrency,
+runtime interrupts and the source and machine-code translations.
+
 ## Scoped workers
 
 In [Blood's ownership probe](https://github.com/anomalyco/blood/blob/05c5a1ce22e43727360824d182130f9f1e2b1394/compiler/own/probes_tests.blood#L363-L369),
@@ -1756,4 +1810,4 @@ paths. It doesn't prove termination or that every path exists.
 The move fragment uses explicit consumption. The graph accepts multiple
 pre-existing holders and a fixed assignment of lender paths to each one.
 The move fragment excludes destructors, indexed moves and concurrency.
-The cleanup and task checkers above use separate semantics.
+The combined checker includes cleanup. Scoped tasks still use their own semantics.

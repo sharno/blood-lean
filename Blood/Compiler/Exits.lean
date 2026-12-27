@@ -27,6 +27,17 @@ private theorem payload {v : Cell α} (accepted : v.erase.errorOK = true) :
     | record n fields =>
       cases fields <;> cases parts <;> first | contradiction | exact .empty n
 
+/-- A failing exit cannot leak a reference to a discarded frame. -/
+theorem output_failure {check : List (Step Unit) → Lender → Bool}
+    (ok : b.outputWith check (.raise row t) (Store.erase out) = true) :
+    ∃ value, Store.fetch (temp t) out = some value ∧ ErrorPayload value := by
+  simp only [Body.outputWith, fetch_erase] at ok
+  cases got : Store.fetch (temp t) out with
+  | none => simp [got] at ok
+  | some val =>
+    rw [got] at ok
+    exact ⟨val, rfl, payload ok⟩
+
 /-- Every actual raise uses a declared error row, supplies a matching
 non-borrowing payload, restores the retained arguments, and accounts for
 all identities across the failure boundary. -/
@@ -41,12 +52,8 @@ theorem Verified.failure (v : Verified b)
   refine ⟨typed_raise v.typed found raised, ?_, v.clean_raise ran found step raised,
     v.linear ran found step (.inr ⟨row, raised⟩)⟩
   have ok := (v.checked_post ran found step).1
-  simp only [Body.outputOK, raised, fetch_erase] at ok
-  cases got : Store.fetch (temp t) out with
-  | none => simp [got] at ok
-  | some val =>
-    rw [got] at ok
-    exact ⟨val, rfl, payload ok⟩
+  rw [raised, Body.outputOK] at ok
+  exact output_failure ok
 
 /-- A resource left in any slot other than a retained argument or the
 outgoing register would be abandoned. No such owner is reachable. -/

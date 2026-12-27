@@ -76,7 +76,7 @@ theorem Verified.reports_candidate (v : Verified b)
   split at included
   all_goals try contradiction
   rename_i t ret
-  simp only [Body.outputOK, ret] at ok
+  simp only [Body.outputOK, Body.outputWith, ret] at ok
   split at included
   · rename_i l val
     simp only [List.mem_singleton] at included

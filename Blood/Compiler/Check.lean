@@ -135,15 +135,17 @@ def Cell.errorOK {α : Type} : Cell α → Bool
   | .owner _ | .package (.record _ []) [] => true
   | .package .. | .loan _ | .bits | .hole => false
 
-/-- Check the complete output operand, including every contained view. -/
-def Body.outputOK (b : Body) (term : Term) (s : Store Unit) : Bool :=
+/-- Check the complete output operand. The caller supplies the origin
+and lifetime test to apply at each returned loan. -/
+def Body.outputWith (b : Body) (check : List (Step Unit) → Lender → Bool)
+    (term : Term) (s : Store Unit) : Bool :=
   match term with
   | .ret t =>
     match b.types[b.result]?, Store.fetch (temp t) s with
-    | some (.view _), some (.loan lender) => b.loanOK s [] lender
+    | some (.view _), some (.loan lender) => check [] lender
     | some ty, some (.package shape sources) =>
       shape.fits sources.length ty &&
-        sources.zipIdx.all fun (l, i) => b.loanOK s (shape.output i) l
+        sources.zipIdx.all fun (l, i) => check (shape.output i) l
     | some ty, some .bits => ty.bits
     | some ty, some (.owner _) => ty.resource
     | none, _ | some _, none | some _, some .hole |
@@ -151,6 +153,10 @@ def Body.outputOK (b : Body) (term : Term) (s : Store Unit) : Bool :=
   | .raise _ t => (Store.fetch (temp t) s).any Cell.errorOK
   | .jump _ | .branch .. | .trap => true
   | .unreachable => false
+
+/-- The standalone checker requires a shared origin row. -/
+def Body.outputOK (b : Body) (term : Term) (s : Store Unit) : Bool :=
+  b.outputWith (b.loanOK s) term s
 
 /-- Inspect the states after each block's instructions, before dispatch. -/
 def Routed.checkOutputs (p : Routed) (cert : Graph.Certificate (Store Unit) (p.size + p.size)) :

@@ -97,6 +97,12 @@ func renderTypes(transcript string) ([]byte, error) {
 	)
 }
 
+func renderOwnership(transcript string) ([]byte, error) {
+	return renderSet(transcript, "Schema", "Ownership.Fixtures",
+		group{"UNIFIED", "program", "ResourceProc", "Ownership graph", "Linked declarations sharing one destructor"},
+	)
+}
+
 func render(transcript string) ([]byte, error) {
 	return renderSet(transcript, "Schema", "Fixtures",
 		group{"LEAN", "bodies", "Body", "Checked body", "Standalone checked bodies"},
@@ -250,11 +256,16 @@ func refillHarness(head, name string, decode func(string) ([]byte, error)) (harn
 	if err != nil {
 		return harness{}, err
 	}
+	return probeHarness(head, name, decode, cases)
+}
+
+func probeHarness(head, name string, decode func(string) ([]byte, error), extras ...[]byte) (harness, error) {
 	probes, err := os.ReadFile(filepath.Join("bridge", name+"_tests.blood"))
 	if err != nil {
 		return harness{}, err
 	}
-	return ownership(bytes.Join([][]byte{[]byte(head), probes, cases}, []byte("\n")), decode), nil
+	parts := slices.Concat([][]byte{[]byte(head), probes}, extras)
+	return ownership(bytes.Join(parts, []byte("\n")), decode), nil
 }
 
 // Both namespaces encode every type constructor with the same payload order.
@@ -306,10 +317,13 @@ func prepare(args []string) (harness, error) {
 			return ownership(code, renderPaths), nil
 		case "--types":
 			return ownership(code, renderTypes), nil
-		case "--vacancies":
+		case "--ownership", "--vacancies":
 			head, _, ok := strings.Cut(string(code), firstTest)
 			if !ok {
 				return harness{}, fmt.Errorf("missing test boundary")
+			}
+			if args[0] == "--ownership" {
+				return probeHarness(head, "ownership", renderOwnership)
 			}
 			return refillHarness(head, "vacancies", renderVacancies)
 		}
@@ -352,7 +366,7 @@ func export(repo string, probes []string) ([]byte, error) {
 
 func main() {
 	if len(os.Args) < 2 || len(os.Args) > 3 {
-		fmt.Fprintln(os.Stderr, "usage: go run bridge/export.go /path/to/blood [--paths|--types|--vacancies|--stores|--inference|--intern|probes.txt]")
+		fmt.Fprintln(os.Stderr, "usage: go run bridge/export.go /path/to/blood [--paths|--types|--ownership|--vacancies|--stores|--inference|--intern|probes.txt]")
 		os.Exit(2)
 	}
 	data, err := export(os.Args[1], os.Args[2:])

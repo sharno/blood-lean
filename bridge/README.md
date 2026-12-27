@@ -33,6 +33,18 @@ go run bridge/export.go "$BLOOD" --types | cmp Tests/Types/Fixtures.lean -
 
 Here `BLOOD` names a local checkout with the pinned commit available.
 
+The [ownership probes](ownership_tests.blood) compile nine callers with
+one shared linear record and one destructor. The exporter keeps their
+definition and dependency slots in a single program, together with the
+ordinary body, effect and origin tables. Lean [checks the callers](../Tests/Ownership/Examples.lean)
+against separately specified cleanup schedules. The projection still
+depends on Blood's checked graph and the test harness.
+
+```sh
+go run bridge/export.go "$BLOOD" --ownership | cmp Tests/Ownership/Fixtures.lean -
+lake build Tests.Ownership.Executions Tests.Ownership.Controls
+```
+
 The [vacancy probes](vacancies_tests.blood) run the closed compiler harness
 and export both accepting and rejecting examples of indexed linear stores.
 Each snapshot includes the paths, temporary value names, reachable blocks,

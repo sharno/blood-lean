@@ -43,7 +43,7 @@ inductive Survives (b : Body) (s : Store α) : Lender → Prop where
   /-- The input itself supplied this handle. -/
   | held {p} : p ∈ b.parameters → b.input.lookup p = some (.loan (.held p)) → Survives b s (.held p)
 
-private theorem survives_of_check {l : Lender} (h : b.survives (Store.erase st) l = true) :
+theorem survives_of_check {l : Lender} (h : b.survives (Store.erase st) l = true) :
     Survives b st l := by
   cases l with
   | storage p =>
@@ -69,6 +69,39 @@ theorem reports_of_check {l : Lender} {path : List (Step Unit)}
     beq_iff_eq] at h
   obtain ⟨rows, found, row, mem, ⟨root, shared⟩, claim, listed, covered⟩ := h
   exact ⟨rows, found, row, mem, root, shared, claim, listed, source_covers covered⟩
+
+/-- A declared view result must be an actual loan that passed the
+given test, independently of how the flow certificate was built. -/
+theorem output_view {check : List (Step Unit) → Lender → Bool}
+    (checked : b.outputWith check (.ret t) (Store.erase out) = true)
+    {elem : Nat} (result : b.types[b.result]? = some (.view elem)) :
+    ∃ l, Store.fetch (temp t) out = some (.loan l) ∧ check [] l = true := by
+  simp only [Body.outputWith, result, fetch_erase] at checked
+  cases hit : Store.fetch (temp t) out with
+  | none => simp [hit] at checked
+  | some value =>
+    cases value with
+    | hole | owner | bits => simp [hit, Cell.erase, Ty.bits, Ty.resource] at checked
+    | «package» shape _ => cases shape <;> simp [hit, Cell.erase, Shape.fits] at checked
+    | loan l =>
+      simp [hit, Cell.erase] at checked
+      exact ⟨l, rfl, checked⟩
+
+/-- Each actual component passed the test at its own output path. -/
+theorem output_component {check : List (Step Unit) → Lender → Bool}
+    (checked : b.outputWith check (.ret t) (Store.erase out) = true)
+    {shape : Shape} {sources : List Lender}
+    (packed : Store.fetch (temp t) out = some (.package shape sources))
+    {index : Nat} {lender : Lender} (atIndex : sources[index]? = some lender) :
+    check (shape.output index) lender = true := by
+  simp only [Body.outputWith, fetch_erase, packed, Option.map_some, Cell.erase] at checked
+  have hit : sources.zipIdx[index]? = some (lender, index) := by
+    simp [List.getElem?_zipIdx, atIndex]
+  cases hty : b.types[b.result]? with
+  | none => simp [hty] at checked
+  | some ty =>
+    simp only [hty, Bool.and_eq_true, List.all_eq_true] at checked
+    exact checked.2 _ (List.mem_of_getElem? hit)
 
 namespace Verified
 
@@ -152,16 +185,10 @@ theorem view (v : Verified b)
     {elem : Nat} (result : b.types[b.result]? = some (.view elem)) :
     ∃ l, Store.fetch (temp t) out = some (.loan l) ∧ Survives b out l ∧ Reports b l := by
   have checked := (v.checked_post ran found step).1
-  simp only [Body.outputOK, returned, result, fetch_erase] at checked
-  cases hit : Store.fetch (temp t) out with
-  | none => simp [hit] at checked
-  | some value =>
-    cases value with
-    | hole | owner | bits => simp [hit, Cell.erase, Ty.bits, Ty.resource] at checked
-    | «package» shape _ => cases shape <;> simp [hit, Cell.erase, Shape.fits] at checked
-    | loan l =>
-      simp [hit, Cell.erase, Body.loanOK] at checked
-      exact ⟨l, rfl, survives_of_check checked.2, reports_of_check checked.1⟩
+  rw [returned, Body.outputOK] at checked
+  obtain ⟨l, foundLoan, ok⟩ := output_view checked result
+  obtain ⟨listed, alive⟩ := Bool.and_eq_true_iff.mp ok
+  exact ⟨l, foundLoan, survives_of_check alive, reports_of_check listed⟩
 
 /-- Every field or array element of an actual view package survives the
 return. Two fields can have the same source without losing a proof for either. -/
@@ -174,15 +201,9 @@ theorem component (v : Verified b)
     {index : Nat} {lender : Lender} (atIndex : sources[index]? = some lender) :
     Survives b out lender ∧ ReportsAt b (shape.output index) lender := by
   have checked := (v.checked_post ran found step).1
-  simp only [Body.outputOK, returned, fetch_erase, packed, Option.map_some, Cell.erase] at checked
-  have hit : sources.zipIdx[index]? = some (lender, index) := by
-    simp [List.getElem?_zipIdx, atIndex]
-  cases hty : b.types[b.result]? with
-  | none => simp [hty] at checked
-  | some ty =>
-    simp only [hty, Bool.and_eq_true, List.all_eq_true, Body.loanOK] at checked
-    have h := checked.2 _ (List.mem_of_getElem? hit)
-    exact ⟨survives_of_check h.2, reports_of_check h.1⟩
+  rw [returned, Body.outputOK] at checked
+  obtain ⟨listed, alive⟩ := Bool.and_eq_true_iff.mp (output_component checked packed atIndex)
+  exact ⟨survives_of_check alive, reports_of_check listed⟩
 
 end Verified
 end Blood.Compiler

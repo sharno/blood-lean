@@ -14,6 +14,8 @@ import Tests.Region
 import Tests.Callback
 import Tests.CallbackView
 import Tests.Cleanup
+import Tests.Ownership.Executions
+import Tests.Ownership.Controls
 import Tests.Scope
 import Tests.Witness
 import Tests.WitnessSource
